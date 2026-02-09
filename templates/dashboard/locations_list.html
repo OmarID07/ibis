@@ -1,0 +1,326 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta http-equiv="X-UA-Compatible" content="IE=edge" />
+    <title>All Locations - KDF GEOINT</title>
+    <meta content="width=device-width, initial-scale=1.0, shrink-to-fit=no" name="viewport" />
+    <link rel="icon" href="{% static 'assets/img/logo.png' %}" type="image/png" />
+    
+    <script src="{% static 'kaiadmin-lite-1.2.0/assets/js/plugin/webfont/webfont.min.js' %}"></script>
+    <script>
+      WebFont.load({
+        google: { families: ["Public Sans:300,400,500,600,700"] },
+        custom: {
+          families: ["Font Awesome 5 Solid", "Font Awesome 5 Regular", "Font Awesome 5 Brands", "simple-line-icons"],
+          urls: ["{% static 'kaiadmin-lite-1.2.0/assets/css/fonts.min.css' %}"],
+        },
+        active: function () { sessionStorage.fonts = true; },
+      });
+    </script>
+
+    <link rel="stylesheet" href="{% static 'kaiadmin-lite-1.2.0/assets/css/bootstrap.min.css' %}" />
+    <link rel="stylesheet" href="{% static 'kaiadmin-lite-1.2.0/assets/css/plugins.min.css' %}" />
+    <link rel="stylesheet" href="{% static 'kaiadmin-lite-1.2.0/assets/css/kaiadmin.min.css' %}" />
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  </head>
+  <body>
+    <div class="wrapper">
+      {% include 'dashboard/includes/sidebar.html' %}
+
+      <div class="main-panel">
+        {% include 'dashboard/includes/header.html' %}
+
+        <div class="container">
+          <div class="page-inner">
+            <div class="page-header">
+              <h3 class="fw-bold mb-3">Locations Management</h3>
+              <ul class="breadcrumbs mb-3">
+                <li class="nav-home"><a href="{% url 'dashboard:dashboard' %}"><i class="icon-home"></i></a></li>
+                <li class="separator"><i class="icon-arrow-right"></i></li>
+                <li class="nav-item"><a href="#">Locations</a></li>
+                <li class="separator"><i class="icon-arrow-right"></i></li>
+                <li class="nav-item"><a href="#">All Locations</a></li>
+              </ul>
+            </div>
+
+            <div class="row">
+              <div class="col-md-12">
+                <div class="card">
+                  <div class="card-header">
+                    <div class="d-flex align-items-center">
+                      <h4 class="card-title">All Locations</h4>
+                      <button class="btn btn-primary btn-round ms-auto" data-bs-toggle="modal" data-bs-target="#addLocationModal">
+                        <i class="fa fa-plus"></i> Add Location
+                      </button>
+                    </div>
+                  </div>
+                  <div class="card-body">
+                    {% if messages %}
+                      {% for message in messages %}
+                        <div class="alert alert-{% if message.tags == 'error' %}danger{% else %}{{ message.tags }}{% endif %} alert-dismissible fade show" role="alert">
+                          {{ message }}
+                          <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                        </div>
+                      {% endfor %}
+                    {% endif %}
+                    
+                    <div class="table-responsive">
+                      <table id="locations-table" class="display table table-striped table-hover">
+                        <thead>
+                          <tr>
+                            <th>ID</th>
+                            <th>Name</th>
+                            <th>Country</th>
+                            <th>Coordinates</th>
+                            <th>Elevation (m)</th>
+                            <th>Created</th>
+                            <th>Actions</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {% for location in locations %}
+                          <tr>
+                            <td>{{ location.id }}</td>
+                            <td><strong>{{ location.name }}</strong></td>
+                            <td>{{ location.country.name }}</td>
+                            <td><code>{{ location.coordinates|default:"N/A" }}</code></td>
+                            <td>{{ location.elevation|default:"N/A" }}</td>
+                            <td>{{ location.created_at|date:"Y-m-d" }}</td>
+                            <td>
+                              <div class="form-button-action">
+                                <a href="{% url 'dashboard:location_edit' location.id %}" class="btn btn-link btn-primary btn-lg" title="Edit">
+                                  <i class="fa fa-edit"></i>
+                                </a>
+                                <button onclick="deleteLocation({{ location.id }}, '{{ location.name }}')" class="btn btn-link btn-danger" title="Delete">
+                                  <i class="fa fa-times"></i>
+                                </button>
+                              </div>
+                            </td>
+                          </tr>
+                          {% empty %}
+                          <tr>
+                            <td colspan="7" class="text-center">No locations found</td>
+                          </tr>
+                          {% endfor %}
+                        </tbody>
+                      </table>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+            
+            <!-- Add Location Modal -->
+            <div class="modal fade" id="addLocationModal" tabindex="-1" aria-labelledby="addLocationModalLabel" aria-hidden="true">
+              <div class="modal-dialog modal-lg">
+                <div class="modal-content">
+                  <div class="modal-header">
+                    <h5 class="modal-title" id="addLocationModalLabel">Add New Location</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                  </div>
+                  <form method="POST">
+                    {% csrf_token %}
+                    <div class="modal-body">
+                      <div class="alert alert-info">
+                        <i class="fas fa-info-circle"></i> Click on the map to select a location. Details will be filled automatically.
+                      </div>
+                      
+                      <!-- Map Container -->
+                      <div class="form-group">
+                        <label>Select Location on Map <span class="text-danger">*</span></label>
+                        <div id="locationMap" style="height: 350px; width: 100%; border: 2px solid #ddd; border-radius: 5px;"></div>
+                      </div>
+                      
+                      <div class="form-group">
+                        <label for="name">Name <span class="text-danger">*</span></label>
+                        <input type="text" class="form-control" id="name" name="name" required readonly />
+                        <small class="form-text text-muted">Auto-filled from map selection</small>
+                      </div>
+                      <div class="form-group">
+                        <label for="country">Country <span class="text-danger">*</span></label>
+                        <select class="form-select form-control" id="country" name="country" required>
+                          <option value="">Select Country</option>
+                          {% for country in countries %}
+                            <option value="{{ country.id }}">{{ country.name }}</option>
+                          {% endfor %}
+                        </select>
+                      </div>
+                      <div class="form-group">
+                        <label for="coordinates">Coordinates <span class="text-danger">*</span></label>
+                        <input type="text" class="form-control" id="coordinates" name="coordinates" placeholder="e.g., -1.2921,36.8219" required readonly />
+                        <small class="form-text text-muted">Format: latitude,longitude</small>
+                      </div>
+                      <div class="form-group">
+                        <label for="elevation">Elevation (meters)</label>
+                        <input type="number" class="form-control" id="elevation" name="elevation" step="0.01" readonly />
+                        <small class="form-text text-muted">Auto-filled from map selection</small>
+                      </div>
+                      <div class="form-group">
+                        <label for="address">Address</label>
+                        <textarea class="form-control" id="address" name="address" rows="3"></textarea>
+                        <small class="form-text text-muted">Auto-filled from map selection (editable)</small>
+                      </div>
+                    </div>
+                    <div class="modal-footer">
+                      <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                      <button type="submit" class="btn btn-primary">Save Location</button>
+                    </div>
+                  </form>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <footer class="footer">
+          <div class="container-fluid d-flex justify-content-between">
+            <div class="copyright">2026, KDF GEOINT Operations Center</div>
+          </div>
+        </footer>
+      </div>
+    </div>
+
+    <script src="{% static 'kaiadmin-lite-1.2.0/assets/js/core/jquery-3.7.1.min.js' %}"></script>
+    <script src="{% static 'kaiadmin-lite-1.2.0/assets/js/core/popper.min.js' %}"></script>
+    <script src="{% static 'kaiadmin-lite-1.2.0/assets/js/core/bootstrap.min.js' %}"></script>
+    <script src="{% static 'kaiadmin-lite-1.2.0/assets/js/plugin/jquery-scrollbar/jquery.scrollbar.min.js' %}"></script>
+    <script src="{% static 'kaiadmin-lite-1.2.0/assets/js/plugin/datatables/datatables.min.js' %}"></script>
+    <script src="{% static 'kaiadmin-lite-1.2.0/assets/js/kaiadmin.min.js' %}"></script>
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    
+    <script>
+      $(document).ready(function () {
+        $("#locations-table").DataTable({
+          pageLength: 10,
+        });
+        
+        // Check if we should open the modal (from Add New link)
+        if (window.location.hash === '#addLocation') {
+          setTimeout(() => {
+            const modal = new bootstrap.Modal(document.getElementById('addLocationModal'));
+            modal.show();
+          }, 500);
+        }
+      });
+      
+      function deleteLocation(locationId, locationName) {
+        if (confirm(`Are you sure you want to delete "${locationName}"? This action cannot be undone.`)) {
+          window.location.href = `/dashboard/locations/delete/${locationId}/`;
+        }
+      }
+
+      // Initialize map when modal is shown
+      let locationMap;
+      let selectedMarker;
+      
+      $('#addLocationModal').on('shown.bs.modal', function () {
+        if (!locationMap) {
+          // Initialize map centered on Kenya
+          locationMap = L.map('locationMap', {
+            minZoom: 2,
+            maxZoom: 22
+          }).setView([-1.2921, 36.8219], 6);
+          
+          const satelliteLayer = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
+            attribution: '© Esri',
+            maxZoom: 22
+          });
+          
+          const satelliteLabelsLayer = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}', {
+            attribution: '© Esri',
+            maxZoom: 22
+          });
+          
+          const satelliteWithLabels = L.layerGroup([satelliteLayer, satelliteLabelsLayer]);
+          
+          const streetLayer = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+            attribution: '© OpenStreetMap contributors',
+            maxZoom: 22
+          });
+          
+          satelliteWithLabels.addTo(locationMap);
+          
+          const baseLayers = {
+            "🛰️ Satellite + Labels": satelliteWithLabels,
+            "🗺️ Street Map": streetLayer
+          };
+          L.control.layers(baseLayers).addTo(locationMap);
+          L.control.scale({ imperial: false, metric: true }).addTo(locationMap);
+          
+          // Add click event to map
+          locationMap.on('click', function(e) {
+            const lat = e.latlng.lat.toFixed(6);
+            const lng = e.latlng.lng.toFixed(6);
+            
+            // Remove previous marker if exists
+            if (selectedMarker) {
+              locationMap.removeLayer(selectedMarker);
+            }
+            
+            // Add new marker
+            selectedMarker = L.marker([lat, lng]).addTo(locationMap);
+            
+            // Fill coordinates field
+            $('#coordinates').val(lat + ',' + lng);
+            
+            // Fetch location details using reverse geocoding
+            fetch(`https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lng}&zoom=18&addressdetails=1`)
+              .then(response => response.json())
+              .then(data => {
+                // Auto-fill name
+                let locationName = data.display_name.split(',')[0] || data.address.suburb || data.address.village || data.address.town || data.address.city || 'Unknown Location';
+                $('#name').val(locationName).prop('readonly', false);
+                
+                // Auto-fill address
+                $('#address').val(data.display_name);
+                
+                // Auto-select country if exists in the dropdown
+                const countryName = data.address.country;
+                if (countryName) {
+                  $('#country option').filter(function() {
+                    return $(this).text().toLowerCase() === countryName.toLowerCase();
+                  }).prop('selected', true);
+                }
+              })
+              .catch(error => {
+                console.error('Error fetching location details:', error);
+                $('#name').val('Location at ' + lat + ', ' + lng).prop('readonly', false);
+              });
+            
+            // Fetch elevation data
+            fetch(`https://api.open-elevation.com/api/v1/lookup?locations=${lat},${lng}`)
+              .then(response => response.json())
+              .then(data => {
+                if (data.results && data.results.length > 0) {
+                  $('#elevation').val(data.results[0].elevation);
+                }
+              })
+              .catch(error => {
+                console.error('Error fetching elevation:', error);
+              });
+          });
+        } else {
+          // Invalidate map size when modal is shown again
+          setTimeout(function() {
+            locationMap.invalidateSize();
+          }, 100);
+        }
+      });
+      
+      // Reset form when modal is hidden
+      $('#addLocationModal').on('hidden.bs.modal', function () {
+        $('#name').val('').prop('readonly', true);
+        $('#coordinates').val('');
+        $('#elevation').val('');
+        $('#address').val('');
+        $('#country').val('');
+        
+        if (selectedMarker) {
+          locationMap.removeLayer(selectedMarker);
+          selectedMarker = null;
+        }
+      });
+    </script>
+  </body>
+</html>

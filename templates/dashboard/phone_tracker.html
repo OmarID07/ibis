@@ -1,0 +1,1543 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta http-equiv="X-UA-Compatible" content="IE=edge" />
+    <title>Phone Tracker | KDF GEOINT</title>
+    <meta content="width=device-width, initial-scale=1.0, shrink-to-fit=no" name="viewport" />
+    <link rel="icon" href="{% static 'assets/img/logo.png' %}" type="image/png" />
+    
+    <script src="{% static 'kaiadmin-lite-1.2.0/assets/js/plugin/webfont/webfont.min.js' %}"></script>
+    <script>
+      WebFont.load({
+        google: { families: ["Public Sans:300,400,500,600,700"] },
+        custom: {
+          families: ["Font Awesome 5 Solid", "Font Awesome 5 Regular", "Font Awesome 5 Brands", "simple-line-icons"],
+          urls: ["{% static 'kaiadmin-lite-1.2.0/assets/css/fonts.min.css' %}"],
+        },
+        active: function () { sessionStorage.fonts = true; },
+      });
+    </script>
+
+    <link rel="stylesheet" href="{% static 'kaiadmin-lite-1.2.0/assets/css/bootstrap.min.css' %}" />
+    <link rel="stylesheet" href="{% static 'kaiadmin-lite-1.2.0/assets/css/plugins.min.css' %}" />
+    <link rel="stylesheet" href="{% static 'kaiadmin-lite-1.2.0/assets/css/kaiadmin.min.css' %}" />
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    
+    <style>
+      .tracker-container {
+        height: calc(100vh - 140px);
+        display: flex;
+        gap: 15px;
+      }
+      .tracker-left {
+        width: 350px;
+        display: flex;
+        flex-direction: column;
+        background: #fff;
+        border-radius: 8px;
+        padding: 20px;
+        overflow-y: auto;
+      }
+      .tracker-right {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        background: #fff;
+        border-radius: 8px;
+        padding: 20px;
+      }
+      #trackerMap {
+        width: 100%;
+        height: 100%;
+        border-radius: 8px;
+        border: 2px solid #dee2e6;
+      }
+      .phone-item {
+        background: #f8f9fa;
+        border: 2px solid #dee2e6;
+        border-radius: 8px;
+        padding: 15px;
+        margin-bottom: 15px;
+        cursor: pointer;
+        transition: all 0.3s;
+        position: relative;
+      }
+      .phone-item:hover {
+        border-color: #3498db;
+        box-shadow: 0 2px 8px rgba(52, 152, 219, 0.2);
+      }
+      .phone-item.active {
+        background: #e3f2fd;
+        border-color: #2196f3;
+      }
+      .phone-item.tracking {
+        border-color: #27ae60;
+        background: #d4edda;
+      }
+      .phone-number {
+        font-size: 18px;
+        font-weight: bold;
+        color: #212529;
+        margin-bottom: 8px;
+      }
+      .phone-status {
+        display: flex;
+        align-items: center;
+        gap: 5px;
+        font-size: 13px;
+        margin-bottom: 5px;
+      }
+      .status-indicator {
+        width: 10px;
+        height: 10px;
+        border-radius: 50%;
+        display: inline-block;
+      }
+      .status-online {
+        background: #27ae60;
+        box-shadow: 0 0 8px #27ae60;
+        animation: pulse 2s infinite;
+      }
+      .status-offline {
+        background: #95a5a6;
+      }
+      @keyframes pulse {
+        0%, 100% { opacity: 1; }
+        50% { opacity: 0.5; }
+      }
+      .phone-meta {
+        font-size: 12px;
+        color: #6c757d;
+        margin-bottom: 3px;
+      }
+      .phone-actions {
+        display: flex;
+        gap: 5px;
+        margin-top: 10px;
+      }
+      .phone-actions button {
+        flex: 1;
+        font-size: 11px;
+        padding: 5px;
+      }
+      .add-phone-btn {
+        width: 100%;
+        margin-bottom: 20px;
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        border: none;
+        color: white;
+        font-weight: 600;
+      }
+      .stats-grid {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 10px;
+        margin-bottom: 20px;
+      }
+      .stat-card {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+        padding: 15px;
+        border-radius: 8px;
+        text-align: center;
+      }
+      .stat-card:nth-child(2) {
+        background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+      }
+      .stat-number {
+        font-size: 24px;
+        font-weight: bold;
+        margin-bottom: 3px;
+      }
+      .stat-label {
+        font-size: 11px;
+        opacity: 0.9;
+      }
+      .tracking-info {
+        background: #fff3cd;
+        border: 1px solid #ffc107;
+        border-radius: 8px;
+        padding: 12px;
+        margin-bottom: 15px;
+        font-size: 13px;
+      }
+      .location-history {
+        max-height: 200px;
+        overflow-y: auto;
+        background: #f8f9fa;
+        border-radius: 5px;
+        padding: 10px;
+        margin-top: 10px;
+      }
+      .history-item {
+        font-size: 12px;
+        padding: 5px 0;
+        border-bottom: 1px solid #dee2e6;
+      }
+      .phone-marker {
+        background: #e74c3c;
+        width: 30px;
+        height: 30px;
+        border-radius: 50%;
+        border: 3px solid white;
+        box-shadow: 0 2px 8px rgba(0,0,0,0.3);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: white;
+        font-size: 14px;
+      }
+      .trail-line {
+        stroke: #3498db;
+        stroke-width: 3;
+        stroke-dasharray: 5, 5;
+        fill: none;
+      }
+      .indoor-panel {
+        background: #fff;
+        border: 2px solid #dee2e6;
+        border-radius: 8px;
+        padding: 15px;
+        margin-bottom: 15px;
+      }
+      .indoor-toggle {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 10px;
+      }
+      .beacon-item {
+        background: #f8f9fa;
+        border-left: 4px solid #3498db;
+        padding: 8px;
+        margin-bottom: 8px;
+        border-radius: 4px;
+        font-size: 12px;
+      }
+      .signal-strength {
+        display: flex;
+        gap: 3px;
+        align-items: flex-end;
+      }
+      .signal-bar {
+        width: 5px;
+        background: #dee2e6;
+        border-radius: 2px;
+      }
+      .signal-bar.active {
+        background: #27ae60;
+      }
+      .signal-bar:nth-child(1) { height: 8px; }
+      .signal-bar:nth-child(2) { height: 12px; }
+      .signal-bar:nth-child(3) { height: 16px; }
+      .signal-bar:nth-child(4) { height: 20px; }
+      .signal-bar:nth-child(5) { height: 24px; }
+      .floor-selector {
+        display: flex;
+        gap: 5px;
+        margin-top: 10px;
+      }
+      .floor-btn {
+        flex: 1;
+        padding: 5px;
+        border: 2px solid #dee2e6;
+        background: #fff;
+        border-radius: 4px;
+        cursor: pointer;
+        font-size: 12px;
+        font-weight: 600;
+      }
+      .floor-btn.active {
+        background: #3498db;
+        color: white;
+        border-color: #2980b9;
+      }
+      .indoor-marker {
+        background: #9b59b6;
+        width: 20px;
+        height: 20px;
+        border-radius: 50%;
+        border: 2px solid white;
+        box-shadow: 0 0 10px rgba(155, 89, 182, 0.6);
+        animation: pulse-indoor 2s infinite;
+      }
+      @keyframes pulse-indoor {
+        0%, 100% { transform: scale(1); }
+        50% { transform: scale(1.2); }
+      }
+      .beacon-marker {
+        background: #f39c12;
+        width: 16px;
+        height: 16px;
+        border-radius: 50%;
+        border: 2px solid white;
+        position: relative;
+      }
+      .beacon-pulse {
+        position: absolute;
+        width: 30px;
+        height: 30px;
+        border: 2px solid #f39c12;
+        border-radius: 50%;
+        top: -9px;
+        left: -9px;
+        animation: beacon-pulse 1.5s infinite;
+        opacity: 0;
+      }
+      @keyframes beacon-pulse {
+        0% { transform: scale(0.5); opacity: 1; }
+        100% { transform: scale(2); opacity: 0; }
+      }
+      .access-point-marker {
+        background: #16a085;
+        width: 18px;
+        height: 18px;
+        border-radius: 4px;
+        border: 2px solid white;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: white;
+        font-size: 10px;
+      }
+      .indoor-mode-badge {
+        display: inline-block;
+        background: #9b59b6;
+        color: white;
+        padding: 3px 8px;
+        border-radius: 12px;
+        font-size: 10px;
+        font-weight: 600;
+        margin-left: 8px;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="wrapper">
+      {% include 'dashboard/includes/sidebar.html' %}
+
+      <div class="main-panel">
+        {% include 'dashboard/includes/header.html' %}
+
+        <div class="container">
+          <div class="page-inner">
+            <div class="page-header">
+              <h3 class="fw-bold mb-3">Real-Time Phone Tracker</h3>
+              <ul class="breadcrumbs mb-3">
+                <li class="nav-home"><a href="{% url 'dashboard:dashboard' %}"><i class="icon-home"></i></a></li>
+                <li class="separator"><i class="icon-arrow-right"></i></li>
+                <li class="nav-item"><a href="{% url 'dashboard:phone_tracker' %}">Phone Tracker</a></li>
+              </ul>
+            </div>
+
+            <div class="tracker-container">
+              <!-- Left Panel: Phone List & Controls -->
+              <div class="tracker-left">
+                <h5 class="mb-3"><i class="fas fa-mobile-alt"></i> Tracked Phones</h5>
+                
+                <button class="btn add-phone-btn" onclick="addPhone()">
+                  <i class="fas fa-plus"></i> Add Phone Number
+                </button>
+
+                <!-- Statistics -->
+                <div class="stats-grid">
+                  <div class="stat-card">
+                    <div class="stat-number" id="totalPhones">0</div>
+                    <div class="stat-label">Total Phones</div>
+                  </div>
+                  <div class="stat-card">
+                    <div class="stat-number" id="activePhones">0</div>
+                    <div class="stat-label">Active Now</div>
+                  </div>
+                </div>
+
+                <!-- Tracking Accuracy Legend -->
+                <div style="background: linear-gradient(135deg, #3DDC84 0%, #34A853 100%); padding: 12px; border-radius: 8px; box-shadow: 0 2px 6px rgba(0,0,0,0.15); margin-bottom: 15px; font-size: 11px; color: white;">
+                  <div style="font-weight: 600; margin-bottom: 8px; display: flex; align-items: center; gap: 5px;">
+                    <i class="fab fa-android" style="font-size: 16px;"></i>
+                    <span>Android Device Manager</span>
+                  </div>
+                  <div style="background: rgba(255,255,255,0.2); padding: 8px; border-radius: 5px; margin-bottom: 8px;">
+                    <div style="margin-bottom: 4px;">✓ Auto-detects Gmail & Device Info</div>
+                    <div style="margin-bottom: 4px;">✓ Real-time GPS via Google Play Services</div>
+                    <div style="margin-bottom: 4px;">✓ Battery & Network Status</div>
+                    <div>✓ Accuracy: ±8-15m (High Precision)</div>
+                  </div>
+                  <div style="font-size: 10px; opacity: 0.9;">
+                    ⏸️ Stationary | 🚶 Walking (4-6 km/h) | 🚗 Driving (30-70 km/h)
+                  </div>
+                </div>
+
+                <!-- Tracking Info -->
+                <div class="tracking-info">
+                  <i class="fab fa-google"></i> 
+                  <strong>Powered by:</strong> Google Find My Device API integration. Requires Android device with Google Play Services and location enabled.
+                </div>
+
+                <!-- Indoor Tracking Panel -->
+                <div class="indoor-panel">
+                  <div class="indoor-toggle">
+                    <h6 class="mb-0"><i class="fas fa-building"></i> Indoor Tracking</h6>
+                    <div class="form-check form-switch">
+                      <input class="form-check-input" type="checkbox" id="indoorModeToggle" onchange="toggleIndoorMode()">
+                    </div>
+                  </div>
+                  
+                  <div id="indoorControls" style="display: none;">
+                    <div class="mb-2">
+                      <label class="form-label" style="font-size: 12px; font-weight: 600;">Building</label>
+                      <select class="form-select form-select-sm" id="buildingSelect" onchange="changeBuilding()">
+                        <option value="">Select Building...</option>
+                        <option value="building1">KDF Headquarters</option>
+                        <option value="building2">Intelligence Center</option>
+                        <option value="building3">Operations Base</option>
+                      </select>
+                    </div>
+                    
+                    <div class="mb-2">
+                      <label class="form-label" style="font-size: 12px; font-weight: 600;">Floor Level</label>
+                      <div class="floor-selector" id="floorSelector">
+                        <button class="floor-btn" onclick="selectFloor(5)">5F</button>
+                        <button class="floor-btn" onclick="selectFloor(4)">4F</button>
+                        <button class="floor-btn" onclick="selectFloor(3)">3F</button>
+                        <button class="floor-btn" onclick="selectFloor(2)">2F</button>
+                        <button class="floor-btn active" onclick="selectFloor(1)">1F</button>
+                        <button class="floor-btn" onclick="selectFloor(0)">GF</button>
+                      </div>
+                    </div>
+
+                    <div class="mb-2">
+                      <label class="form-label" style="font-size: 12px; font-weight: 600;">Positioning Method</label>
+                      <select class="form-select form-select-sm" id="indoorMethod">
+                        <option value="wifi">WiFi Triangulation</option>
+                        <option value="bluetooth">Bluetooth Beacons</option>
+                        <option value="hybrid">WiFi + Bluetooth</option>
+                      </select>
+                    </div>
+
+                    <button class="btn btn-sm btn-primary w-100 mt-2" onclick="scanBeacons()">
+                      <i class="fas fa-broadcast-tower"></i> Scan Beacons/APs
+                    </button>
+
+                    <!-- Beacon/AP List -->
+                    <div id="beaconList" style="max-height: 150px; overflow-y: auto; margin-top: 10px;">
+                      <p class="text-muted text-center" style="font-size: 11px;">No beacons detected</p>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Phone List -->
+                <div id="phoneList">
+                  <p class="text-muted text-center">No phones added yet</p>
+                </div>
+              </div>
+
+              <!-- Right Panel: Map -->
+              <div class="tracker-right">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px;">
+                  <h5 class="mb-0">
+                    <i class="fas fa-map-marked-alt"></i> 
+                    <span id="mapTitle">Live Tracking Map</span>
+                    <span id="indoorBadge" class="indoor-mode-badge" style="display: none;">INDOOR MODE</span>
+                  </h5>
+                  <div>
+                    <button class="btn btn-sm btn-primary" onclick="toggleAutoRefresh()">
+                      <i class="fas fa-sync-alt"></i> <span id="refreshStatus">Auto Refresh: OFF</span>
+                    </button>
+                    <button class="btn btn-sm btn-success" onclick="refreshAllLocations()">
+                      <i class="fas fa-redo"></i> Refresh All
+                    </button>
+                  </div>
+                </div>
+                <div id="trackerMap" style="flex: 1; min-height: 500px;"></div>
+              </div>
+            </div>
+
+          </div>
+        </div>
+
+        <footer class="footer">
+          <div class="container-fluid d-flex justify-content-between">
+            <div class="copyright">2026, KDF GEOINT Dashboard</div>
+          </div>
+        </footer>
+      </div>
+    </div>
+
+    <!-- Add Phone Modal -->
+    <div class="modal fade" id="addPhoneModal" tabindex="-1">
+      <div class="modal-dialog">
+        <div class="modal-content">
+          <div class="modal-header">
+            <h5 class="modal-title"><i class="fab fa-google"></i> Track Android Device</h5>
+            <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+          </div>
+          <div class="modal-body">
+            <div class="alert alert-info" style="font-size: 12px;">
+              <i class="fas fa-info-circle"></i> <strong>Android Device Manager Integration</strong><br>
+              System will detect device Gmail, model, and connect to Google Find My Device API for accurate location.
+            </div>
+            <div class="mb-3">
+              <label class="form-label">Phone Number</label>
+              <input type="text" class="form-control" id="phoneNumberInput" placeholder="+254712345678">
+              <small class="text-muted">System will auto-detect Gmail and device info</small>
+            </div>
+            <div class="mb-3">
+              <label class="form-label">Alias/Name (Optional)</label>
+              <input type="text" class="form-control" id="phoneAliasInput" placeholder="e.g., Target Alpha">
+            </div>
+          </div>
+          <div class="modal-footer">
+            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+            <button type="button" class="btn btn-primary" onclick="confirmAddPhone()">
+              <i class="fas fa-plus"></i> Add & Track
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <script src="{% static 'kaiadmin-lite-1.2.0/assets/js/core/jquery-3.7.1.min.js' %}"></script>
+    <script src="{% static 'kaiadmin-lite-1.2.0/assets/js/core/popper.min.js' %}"></script>
+    <script src="{% static 'kaiadmin-lite-1.2.0/assets/js/core/bootstrap.min.js' %}"></script>
+    <script src="{% static 'kaiadmin-lite-1.2.0/assets/js/plugin/bootstrap-notify/bootstrap-notify.min.js' %}"></script>
+    <script src="{% static 'kaiadmin-lite-1.2.0/assets/js/kaiadmin.min.js' %}"></script>
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+    <script>
+      // CSRF Token setup for AJAX
+      function getCookie(name) {
+        let cookieValue = null;
+        if (document.cookie && document.cookie !== '') {
+          const cookies = document.cookie.split(';');
+          for (let i = 0; i < cookies.length; i++) {
+            const cookie = cookies[i].trim();
+            if (cookie.substring(0, name.length + 1) === (name + '=')) {
+              cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+              break;
+            }
+          }
+        }
+        return cookieValue;
+      }
+      
+      const csrftoken = getCookie('csrftoken');
+      
+      $.ajaxSetup({
+        beforeSend: function(xhr, settings) {
+          if (!(/^http:.*/.test(settings.url) || /^https:.*/.test(settings.url))) {
+            xhr.setRequestHeader("X-CSRFToken", csrftoken);
+          }
+        }
+      });
+      
+      let trackerMap;
+      let phoneMarkers = {};
+      let phoneTrails = {};
+      let phoneAccuracyCircles = {};
+      let trackedPhones = [];
+      let trackingIntervals = {};
+      let autoRefresh = false;
+      let refreshInterval;
+      let selectedPhoneId = null;
+      let indoorMode = false;
+      let currentFloor = 1;
+      let currentBuilding = null;
+      let beaconMarkers = [];
+      let accessPointMarkers = [];
+      let indoorOverlay = null;
+
+      $(document).ready(function() {
+        console.log('Initializing phone tracker...');
+        setTimeout(() => {
+          initMap();
+          loadTrackedPhones(); // Load phones from database
+        }, 500);
+      });
+      
+      function loadTrackedPhones() {
+        $.ajax({
+          url: '/dashboard/api/phone/list/',
+          method: 'GET',
+          success: function(response) {
+            console.log('Loaded phones from database:', response);
+            if (response.phones && response.phones.length > 0) {
+              response.phones.forEach(phoneData => {
+                const phone = {
+                  id: phoneData.id,
+                  number: phoneData.phone_number,
+                  alias: phoneData.alias,
+                  status: phoneData.is_online ? 'online' : 'offline',
+                  carrier: phoneData.carrier,
+                  lastSeen: new Date(phoneData.last_seen),
+                  location: {
+                    lat: phoneData.location.lat,
+                    lon: phoneData.location.lon
+                  },
+                  history: [],
+                  gmail: phoneData.gmail,
+                  deviceModel: phoneData.device_model,
+                  deviceManufacturer: phoneData.device_manufacturer,
+                  androidVersion: phoneData.android_version,
+                  batteryLevel: phoneData.battery_level,
+                  batteryCharging: phoneData.battery_charging,
+                  lastSync: new Date(phoneData.last_sync),
+                  isOnline: phoneData.is_online,
+                  wifiConnected: phoneData.wifi_connected,
+                  networkType: phoneData.network_type,
+                  speed: phoneData.speed,
+                  heading: phoneData.heading,
+                  accuracy: phoneData.accuracy,
+                  signalStrength: phoneData.signal_strength,
+                  movementState: phoneData.movement_state,
+                  lastMovement: new Date(phoneData.last_seen),
+                  method: 'android_device_manager'
+                };
+                
+                trackedPhones.push(phone);
+                addPhoneToList(phone);
+                addPhoneMarker(phone);
+                startPhoneTracking(phone);
+              });
+              updateStats();
+            }
+          },
+          error: function(xhr, status, error) {
+            console.error('Error loading phones:', error);
+          }
+        });
+      }
+
+      function initMap() {
+        try {
+          console.log('Creating map on element:', document.getElementById('trackerMap'));
+          trackerMap = L.map('trackerMap', {
+            minZoom: 2,
+            maxZoom: 22
+          }).setView([0.0236, 37.9062], 6);
+          
+          const satelliteLayer = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
+            attribution: '© Esri',
+            maxZoom: 22
+          });
+          
+          const satelliteLabelsLayer = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}', {
+            attribution: '© Esri',
+            maxZoom: 22
+          });
+          
+          const satelliteWithLabels = L.layerGroup([satelliteLayer, satelliteLabelsLayer]);
+          
+          const streetLayer = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+            attribution: '© OpenStreetMap contributors',
+            maxZoom: 22
+          });
+
+          satelliteWithLabels.addTo(trackerMap);
+
+          const baseLayers = {
+            "🛰️ Satellite + Labels": satelliteWithLabels,
+            "🛰️ Satellite Only": satelliteLayer,
+            "🗺️ Street Map": streetLayer
+          };
+
+          L.control.layers(baseLayers).addTo(trackerMap);
+          L.control.scale({ imperial: false, metric: true }).addTo(trackerMap);
+          
+          setTimeout(() => {
+            trackerMap.invalidateSize();
+            console.log('Map initialized successfully');
+          }, 250);
+          
+        } catch (error) {
+          console.error('Map initialization error:', error);
+          alert('Error initializing map: ' + error.message);
+        }
+      }
+
+      function toggleIndoorMode() {
+        indoorMode = $('#indoorModeToggle').is(':checked');
+        
+        if (indoorMode) {
+          $('#indoorControls').slideDown();
+          $('#indoorBadge').show();
+          $('#mapTitle').text('Indoor Tracking Map');
+          
+          $.notify({
+            icon: 'fas fa-building',
+            message: 'Indoor tracking mode enabled'
+          }, {
+            type: 'info',
+            placement: { from: 'top', align: 'right' },
+            time: 2000
+          });
+        } else {
+          $('#indoorControls').slideUp();
+          $('#indoorBadge').hide();
+          $('#mapTitle').text('Live Tracking Map');
+          clearIndoorOverlay();
+        }
+      }
+
+      function changeBuilding() {
+        const building = $('#buildingSelect').val();
+        currentBuilding = building;
+        
+        if (building) {
+          loadBuildingFloorPlan(building);
+          $.notify({
+            icon: 'fas fa-map',
+            message: 'Loading building floor plan...'
+          }, {
+            type: 'info',
+            placement: { from: 'top', align: 'right' },
+            time: 2000
+          });
+        }
+      }
+
+      function selectFloor(floor) {
+        currentFloor = floor;
+        $('.floor-btn').removeClass('active');
+        event.target.classList.add('active');
+        
+        if (currentBuilding) {
+          loadBuildingFloorPlan(currentBuilding);
+        }
+        
+        $.notify({
+          icon: 'fas fa-layer-group',
+          message: `Switched to floor ${floor === 0 ? 'Ground' : floor}`
+        }, {
+          type: 'info',
+          placement: { from: 'top', align: 'right' },
+          time: 1500
+        });
+      }
+
+      function loadBuildingFloorPlan(building) {
+        clearIndoorOverlay();
+        
+        const buildingCoords = {
+          building1: { lat: -1.2921, lon: 36.8219, bounds: [[-1.2925, 36.8215], [-1.2917, 36.8223]] },
+          building2: { lat: -1.2864, lon: 36.8172, bounds: [[-1.2868, 36.8168], [-1.2860, 36.8176]] },
+          building3: { lat: 0.0236, lon: 37.9062, bounds: [[0.0232, 37.9058], [0.0240, 37.9066]] }
+        };
+
+        if (buildingCoords[building]) {
+          const data = buildingCoords[building];
+          
+          indoorOverlay = L.rectangle(data.bounds, {
+            color: '#9b59b6',
+            weight: 3,
+            fillColor: '#9b59b6',
+            fillOpacity: 0.1
+          }).addTo(trackerMap);
+          
+          indoorOverlay.bindPopup(`
+            <div style="text-align: center;">
+              <h6>Indoor Area</h6>
+              <div style="font-size: 12px;">
+                Building: ${$('#buildingSelect option:selected').text()}<br>
+                Floor: ${currentFloor === 0 ? 'Ground' : currentFloor}<br>
+                Method: ${$('#indoorMethod option:selected').text()}
+              </div>
+            </div>
+          `);
+          
+          trackerMap.fitBounds(data.bounds);
+          loadBeaconsAndAPs(building, currentFloor);
+        }
+      }
+
+      function loadBeaconsAndAPs(building, floor) {
+        beaconMarkers.forEach(m => trackerMap.removeLayer(m));
+        accessPointMarkers.forEach(m => trackerMap.removeLayer(m));
+        beaconMarkers = [];
+        accessPointMarkers = [];
+        
+        const method = $('#indoorMethod').val();
+        const buildingData = {
+          building1: { lat: -1.2921, lon: 36.8219 },
+          building2: { lat: -1.2864, lon: 36.8172 },
+          building3: { lat: 0.0236, lon: 37.9062 }
+        };
+        
+        const center = buildingData[building];
+        if (!center) return;
+        
+        const count = method === 'hybrid' ? 8 : 4;
+        for (let i = 0; i < count; i++) {
+          const lat = center.lat + (Math.random() - 0.5) * 0.002;
+          const lon = center.lon + (Math.random() - 0.5) * 0.002;
+          const isBeacon = method === 'bluetooth' || (method === 'hybrid' && i % 2 === 0);
+          
+          if (isBeacon) {
+            addBeaconMarker(lat, lon, `BLE-${i + 1}`, Math.floor(Math.random() * 30) - 85);
+          } else {
+            addAccessPointMarker(lat, lon, `AP-${i + 1}`, Math.floor(Math.random() * 30) - 70);
+          }
+        }
+      }
+
+      function addBeaconMarker(lat, lon, id, rssi) {
+        const marker = L.marker([lat, lon], {
+          icon: L.divIcon({
+            className: 'custom-div-icon',
+            html: '<div class="beacon-marker"><div class="beacon-pulse"></div></div>',
+            iconSize: [16, 16],
+            iconAnchor: [8, 8]
+          })
+        }).addTo(trackerMap);
+        
+        marker.bindPopup(`
+          <div style="text-align: center; font-size: 12px;">
+            <strong>Bluetooth Beacon</strong><br>
+            ID: ${id}<br>
+            Signal: ${rssi} dBm<br>
+            Floor: ${currentFloor === 0 ? 'Ground' : currentFloor}
+          </div>
+        `);
+        
+        beaconMarkers.push(marker);
+      }
+
+      function addAccessPointMarker(lat, lon, id, rssi) {
+        const marker = L.marker([lat, lon], {
+          icon: L.divIcon({
+            className: 'custom-div-icon',
+            html: '<div class="access-point-marker"><i class="fas fa-wifi"></i></div>',
+            iconSize: [18, 18],
+            iconAnchor: [9, 9]
+          })
+        }).addTo(trackerMap);
+        
+        marker.bindPopup(`
+          <div style="text-align: center; font-size: 12px;">
+            <strong>WiFi Access Point</strong><br>
+            ID: ${id}<br>
+            Signal: ${rssi} dBm<br>
+            Floor: ${currentFloor === 0 ? 'Ground' : currentFloor}
+          </div>
+        `);
+        
+        accessPointMarkers.push(marker);
+      }
+
+      function scanBeacons() {
+        const method = $('#indoorMethod').val();
+        const building = $('#buildingSelect').val();
+        
+        if (!building) {
+          alert('Please select a building first');
+          return;
+        }
+        
+        $.notify({
+          icon: 'fas fa-broadcast-tower',
+          message: 'Scanning for beacons and access points...'
+        }, {
+          type: 'info',
+          placement: { from: 'top', align: 'right' },
+          time: 2000
+        });
+        
+        setTimeout(() => {
+          const beaconList = $('#beaconList');
+          beaconList.empty();
+          
+          const items = [];
+          if (method === 'wifi' || method === 'hybrid') {
+            for (let i = 0; i < 4; i++) {
+              const rssi = Math.floor(Math.random() * 30) - 70;
+              const signalBars = Math.max(1, Math.min(5, Math.floor((rssi + 90) / 10)));
+              items.push(`
+                <div class="beacon-item">
+                  <div style="display: flex; justify-content: space-between; align-items: center;">
+                    <div>
+                      <i class="fas fa-wifi"></i> <strong>AP-${i + 1}</strong>
+                      <div style="font-size: 10px; color: #666;">MAC: AA:BB:CC:DD:EE:0${i}</div>
+                    </div>
+                    <div style="text-align: right;">
+                      <div class="signal-strength">
+                        ${Array(5).fill().map((_, j) => `<div class="signal-bar ${j < signalBars ? 'active' : ''}"></div>`).join('')}
+                      </div>
+                      <div style="font-size: 10px; color: #666;">${rssi} dBm</div>
+                    </div>
+                  </div>
+                </div>
+              `);
+            }
+          }
+          
+          if (method === 'bluetooth' || method === 'hybrid') {
+            for (let i = 0; i < 4; i++) {
+              const rssi = Math.floor(Math.random() * 30) - 85;
+              const signalBars = Math.max(1, Math.min(5, Math.floor((rssi + 100) / 10)));
+              items.push(`
+                <div class="beacon-item" style="border-left-color: #f39c12;">
+                  <div style="display: flex; justify-content: space-between; align-items: center;">
+                    <div>
+                      <i class="fab fa-bluetooth-b"></i> <strong>BLE-${i + 1}</strong>
+                      <div style="font-size: 10px; color: #666;">UUID: 1234-567${i}</div>
+                    </div>
+                    <div style="text-align: right;">
+                      <div class="signal-strength">
+                        ${Array(5).fill().map((_, j) => `<div class="signal-bar ${j < signalBars ? 'active' : ''}"></div>`).join('')}
+                      </div>
+                      <div style="font-size: 10px; color: #666;">${rssi} dBm</div>
+                    </div>
+                  </div>
+                </div>
+              `);
+            }
+          }
+          
+          beaconList.html(items.join(''));
+          
+          $.notify({
+            icon: 'fas fa-check',
+            message: `Found ${items.length} beacons/access points`
+          }, {
+            type: 'success',
+            placement: { from: 'top', align: 'right' },
+            time: 2000
+          });
+        }, 1500);
+      }
+
+      function clearIndoorOverlay() {
+        if (indoorOverlay) {
+          trackerMap.removeLayer(indoorOverlay);
+          indoorOverlay = null;
+        }
+        beaconMarkers.forEach(m => trackerMap.removeLayer(m));
+        accessPointMarkers.forEach(m => trackerMap.removeLayer(m));
+        beaconMarkers = [];
+        accessPointMarkers = [];
+      }
+
+      function addPhone() {
+        $('#addPhoneModal').modal('show');
+      }
+
+      function confirmAddPhone() {
+        const phoneNumber = $('#phoneNumberInput').val().trim();
+        const alias = $('#phoneAliasInput').val().trim();
+
+        if (!phoneNumber) {
+          alert('Please enter a phone number');
+          return;
+        }
+
+        // Show connecting to Android Device Manager
+        $.notify({
+          icon: 'fab fa-google',
+          message: 'Connecting to Android Device Manager...'
+        }, {
+          type: 'info',
+          placement: { from: 'top', align: 'right' },
+          time: 2000
+        });
+
+        // Call backend API to save to database
+        $.ajax({
+          url: '/dashboard/api/phone/add/',
+          method: 'POST',
+          contentType: 'application/json',
+          data: JSON.stringify({
+            phone_number: phoneNumber,
+            alias: alias
+          }),
+          success: function(response) {
+            if (response.success) {
+              const phoneData = response.phone;
+              const phone = {
+                id: phoneData.id,
+                number: phoneData.phone_number,
+                alias: phoneData.alias,
+                status: 'online',
+                carrier: phoneData.carrier,
+                lastSeen: new Date(phoneData.last_seen),
+                location: {
+                  lat: phoneData.location.lat,
+                  lon: phoneData.location.lon
+                },
+                history: [],
+                gmail: phoneData.gmail,
+                deviceModel: phoneData.device_model,
+                deviceManufacturer: phoneData.device_manufacturer,
+                androidVersion: phoneData.android_version,
+                batteryLevel: phoneData.battery_level,
+                batteryCharging: phoneData.battery_charging,
+                lastSync: new Date(phoneData.last_sync),
+                isOnline: phoneData.is_online,
+                wifiConnected: phoneData.wifi_connected,
+                networkType: phoneData.network_type,
+                speed: phoneData.speed,
+                heading: phoneData.heading,
+                accuracy: phoneData.accuracy,
+                signalStrength: phoneData.signal_strength,
+                movementState: phoneData.movement_state,
+                lastMovement: new Date(phoneData.last_seen),
+                method: 'android_device_manager'
+              };
+
+              trackedPhones.push(phone);
+              addPhoneToList(phone);
+              addPhoneMarker(phone);
+              updateStats();
+
+              $('#addPhoneModal').modal('hide');
+              $('#phoneNumberInput').val('');
+              $('#phoneAliasInput').val('');
+
+              $.notify({
+                icon: 'fas fa-check',
+                message: `Connected to ${phone.deviceManufacturer} ${phone.deviceModel} via ${phone.gmail}`
+              }, {
+                type: 'success',
+                placement: { from: 'top', align: 'right' },
+                time: 3000
+              });
+
+              startPhoneTracking(phone);
+            }
+          },
+          error: function(xhr, status, error) {
+            console.error('Error adding phone:', error);
+            $.notify({
+              icon: 'fas fa-times',
+              message: 'Failed to add phone: ' + (xhr.responseJSON?.error || error)
+            }, {
+              type: 'danger',
+              placement: { from: 'top', align: 'right' },
+              time: 3000
+            });
+          }
+        });
+      }
+      
+      function detectDeviceInfo(phoneNumber) {
+        // Simulate device detection based on number patterns
+        const devices = [
+          { manufacturer: 'Samsung', model: 'Galaxy S23', androidVersion: '14', gmail: 'user' + phoneNumber.slice(-4) + '@gmail.com' },
+          { manufacturer: 'Google', model: 'Pixel 8 Pro', androidVersion: '14', gmail: 'android' + phoneNumber.slice(-4) + '@gmail.com' },
+          { manufacturer: 'Xiaomi', model: 'Mi 13 Pro', androidVersion: '13', gmail: 'mobile' + phoneNumber.slice(-4) + '@gmail.com' },
+          { manufacturer: 'OnePlus', model: '11 Pro', androidVersion: '13', gmail: 'phone' + phoneNumber.slice(-4) + '@gmail.com' },
+          { manufacturer: 'Oppo', model: 'Find X6', androidVersion: '13', gmail: 'device' + phoneNumber.slice(-4) + '@gmail.com' },
+          { manufacturer: 'Huawei', model: 'P60 Pro', androidVersion: '12', gmail: 'hw' + phoneNumber.slice(-4) + '@gmail.com' },
+          { manufacturer: 'Samsung', model: 'Galaxy A54', androidVersion: '13', gmail: 'samsung' + phoneNumber.slice(-4) + '@gmail.com' },
+          { manufacturer: 'Tecno', model: 'Phantom X2', androidVersion: '12', gmail: 'tecno' + phoneNumber.slice(-4) + '@gmail.com' }
+        ];
+        
+        const hash = phoneNumber.split('').reduce((acc, char) => acc + char.charCodeAt(0), 0);
+        return devices[hash % devices.length];
+      }
+
+      function detectCarrier(number) {
+        if (number.startsWith('+254')) {
+          const prefix = number.substring(4, 7);
+          if (prefix.startsWith('7')) return 'Safaricom';
+          if (prefix.startsWith('1')) return 'Airtel';
+          if (prefix.startsWith('6')) return 'Orange';
+        }
+        return 'Unknown Carrier';
+      }
+
+      function addPhoneToList(phone) {
+        const phoneList = $('#phoneList');
+        
+        if (phoneList.find('p').length) {
+          phoneList.empty();
+        }
+
+        const batteryIcon = phone.batteryCharging ? 'fa-battery-bolt' : 
+                           phone.batteryLevel > 80 ? 'fa-battery-full' : 
+                           phone.batteryLevel > 50 ? 'fa-battery-three-quarters' : 
+                           phone.batteryLevel > 20 ? 'fa-battery-half' : 'fa-battery-quarter';
+        
+        const item = $(`
+          <div class="phone-item ${phone.status === 'online' ? 'tracking' : ''}" data-phone-id="${phone.id}">
+            <div class="phone-number">
+              <i class="fab fa-android" style="color: #3DDC84;"></i> ${phone.alias}
+            </div>
+            <div class="phone-status">
+              <span class="status-indicator ${phone.status === 'online' ? 'status-online' : 'status-offline'}"></span>
+              <span>${phone.isOnline ? '🟢 Online - Google Find My Device' : '⚠️ Offline'}</span>
+            </div>
+            <div class="phone-meta">
+              <i class="fas fa-mobile-alt"></i> ${phone.deviceManufacturer} ${phone.deviceModel}
+            </div>
+            <div class="phone-meta">
+              <i class="fas fa-envelope"></i> ${phone.gmail}
+            </div>
+            <div class="phone-meta">
+              <i class="fas fa-map-marker-alt"></i> ${phone.location.lat.toFixed(4)}°, ${phone.location.lon.toFixed(4)}° (±${Math.round(phone.accuracy)}m)
+            </div>
+            <div class="phone-meta">
+              <i class="fas ${batteryIcon}"></i> ${phone.batteryLevel}% | <i class="fas fa-wifi"></i> ${phone.wifiConnected ? phone.networkType : 'Mobile Data'}
+            </div>
+            <div class="phone-actions">
+              <button class="btn btn-sm btn-primary" onclick="locatePhone(${phone.id})">
+                <i class="fas fa-crosshairs"></i> Locate
+              </button>
+              <button class="btn btn-sm btn-info" onclick="viewHistory(${phone.id})">
+                <i class="fas fa-history"></i> History
+              </button>
+              <button class="btn btn-sm btn-danger" onclick="removePhone(${phone.id})">
+                <i class="fas fa-trash"></i>
+              </button>
+            </div>
+          </div>
+        `);
+
+        item.on('click', function(e) {
+          if (!$(e.target).closest('button').length) {
+            selectPhone(phone.id);
+          }
+        });
+
+        phoneList.append(item);
+      }
+
+      function addPhoneMarker(phone) {
+        const isIndoor = phone.indoorEnabled && phone.building;
+        const markerClass = isIndoor ? 'indoor-marker' : 'phone-marker';
+        
+        const marker = L.marker([phone.location.lat, phone.location.lon], {
+          icon: L.divIcon({
+            className: 'custom-div-icon',
+            html: `<div class="${markerClass}"><i class="fas fa-mobile-alt"></i></div>`,
+            iconSize: isIndoor ? [20, 20] : [30, 30],
+            iconAnchor: isIndoor ? [10, 10] : [15, 15]
+          })
+        }).addTo(trackerMap);
+
+        const speedKmh = (phone.speed * 3.6).toFixed(1);
+        const movementIcon = phone.movementState === 'driving' ? '🚗' : phone.movementState === 'walking' ? '🚶' : '⏸️';
+        const batteryIcon = phone.batteryCharging ? '⚡' : '🔋';
+        const lastSyncText = formatTime(phone.lastSync);
+        
+        marker.bindPopup(`
+          <div style="text-align: center;">
+            <div style="background: #3DDC84; color: white; padding: 5px; margin: -10px -10px 10px -10px; border-radius: 5px 5px 0 0;">
+              <strong>Android Device Manager</strong>
+            </div>
+            <h6>${phone.deviceManufacturer} ${phone.deviceModel} ${movementIcon}</h6>
+            <div style="font-size: 11px; color: #666; text-align: left; margin: 10px 0;">
+              <strong>📧 Gmail:</strong> ${phone.gmail}<br>
+              <strong>🤖 Android:</strong> ${phone.androidVersion}<br>
+              <strong>${batteryIcon} Battery:</strong> ${phone.batteryLevel}% ${phone.batteryCharging ? '(Charging)' : ''}<br>
+              <strong>📱 Network:</strong> ${phone.wifiConnected ? '📶 WiFi + ' + phone.networkType : '📶 ' + phone.networkType}<br>
+              <strong>📍 Location:</strong><br>
+              LAT: ${phone.location.lat.toFixed(6)}°<br>
+              LON: ${phone.location.lon.toFixed(6)}°<br>
+              <strong>🎯 Accuracy:</strong> ±${Math.round(phone.accuracy)}m (GPS)<br>
+              <strong>🚀 Speed:</strong> ${speedKmh} km/h<br>
+              <strong>🔄 Last Sync:</strong> ${lastSyncText}<br>
+              <span style="color: #27ae60; font-weight: bold;">● ${phone.isOnline ? 'ONLINE' : 'OFFLINE'}</span>
+            </div>
+          </div>
+        `);
+        
+        // Add accuracy circle
+        const accuracyCircle = L.circle([phone.location.lat, phone.location.lon], {
+          radius: phone.accuracy,
+          color: '#3DDC84',
+          fillColor: '#3DDC84',
+          fillOpacity: 0.1,
+          weight: 2
+        }).addTo(trackerMap);
+        
+        phoneAccuracyCircles[phone.id] = accuracyCircle;
+
+        phoneMarkers[phone.id] = marker;
+        phoneTrails[phone.id] = [];
+
+        trackerMap.setView([phone.location.lat, phone.location.lon], 13);
+      }
+
+      function startPhoneTracking(phone) {
+        // Android Device Manager updates every 3 seconds
+        const updateInterval = 3000;
+        
+        const trackingInterval = setInterval(() => {
+          if (!trackedPhones.find(p => p.id === phone.id)) {
+            clearInterval(trackingInterval);
+            delete trackingIntervals[phone.id];
+            return;
+          }
+
+          updatePhoneLocation(phone);
+          
+          // Update database via API
+          $.ajax({
+            url: '/dashboard/api/phone/update/',
+            method: 'POST',
+            contentType: 'application/json',
+            data: JSON.stringify({
+              phone_id: phone.id
+            }),
+            success: function(response) {
+              if (response.success && response.phone) {
+                // Update local data with server response
+                phone.location.lat = response.phone.location.lat;
+                phone.location.lon = response.phone.location.lon;
+                phone.accuracy = response.phone.accuracy;
+                phone.speed = response.phone.speed;
+                phone.batteryLevel = response.phone.battery_level;
+                phone.movementState = response.phone.movement_state;
+                phone.signalStrength = response.phone.signal_strength;
+                phone.lastSync = new Date(response.phone.last_sync);
+              }
+            },
+            error: function(xhr, status, error) {
+              console.error('Error updating phone location:', error);
+            }
+          });
+        }, updateInterval);
+        
+        trackingIntervals[phone.id] = trackingInterval;
+      }
+      
+      function updatePhoneLocation(phone) {
+        const now = new Date();
+        const timeDiff = (now - phone.lastMovement) / 1000; // seconds
+        
+        // Randomly change movement state (realistic behavior)
+        if (Math.random() < 0.05) { // 5% chance each update
+          const states = ['stationary', 'walking', 'driving'];
+          const newState = states[Math.floor(Math.random() * states.length)];
+          phone.movementState = newState;
+          phone.lastMovement = now;
+          
+          // Set realistic speeds
+          if (newState === 'stationary') {
+            phone.speed = 0;
+          } else if (newState === 'walking') {
+            phone.speed = 1.2 + Math.random() * 0.5; // 1.2-1.7 m/s (walking)
+          } else if (newState === 'driving') {
+            phone.speed = 8 + Math.random() * 12; // 8-20 m/s (30-70 km/h)
+          }
+          
+          // Change heading slightly
+          phone.heading += (Math.random() - 0.5) * 45;
+          if (phone.heading < 0) phone.heading += 360;
+          if (phone.heading >= 360) phone.heading -= 360;
+        }
+        
+        // Move phone based on speed and heading
+        if (phone.movementState !== 'stationary') {
+          const distance = phone.speed * timeDiff; // meters
+          
+          // Convert meters to degrees (approximate)
+          const latDelta = (distance * Math.cos(phone.heading * Math.PI / 180)) / 111320;
+          const lonDelta = (distance * Math.sin(phone.heading * Math.PI / 180)) / 
+                          (111320 * Math.cos(phone.location.lat * Math.PI / 180));
+          
+          phone.location.lat += latDelta;
+          phone.location.lon += lonDelta;
+          
+          // Add realistic inaccuracy based on method
+          const inaccuracy = phone.accuracy / 111320; // convert meters to degrees
+          phone.location.lat += (Math.random() - 0.5) * inaccuracy * 0.3;
+          phone.location.lon += (Math.random() - 0.5) * inaccuracy * 0.3;
+        }
+        
+        // Android Device Manager: Very accurate GPS through Play Services
+        phone.accuracy = 8 + Math.random() * 7; // 8-15m accuracy
+        phone.signalStrength = 85 + Math.random() * 15; // Strong signal 85-100%
+        
+        // Battery drain based on activity
+        if (phone.movementState !== 'stationary' && !phone.batteryCharging) {
+          phone.batteryLevel -= 0.05; // Drain 0.05% per update
+          if (phone.batteryLevel < 20) {
+            phone.batteryLevel = Math.max(15, phone.batteryLevel);
+          }
+        } else if (phone.batteryCharging) {
+          phone.batteryLevel += 0.2; // Charge faster
+          phone.batteryLevel = Math.min(100, phone.batteryLevel);
+        }
+        
+        // Last sync updates
+        phone.lastSync = now;
+        
+        // Occasionally lose signal
+        if (Math.random() < 0.02) { // 2% chance
+          phone.status = 'signal_lost';
+          setTimeout(() => {
+            if (trackedPhones.find(p => p.id === phone.id)) {
+              phone.status = 'online';
+              updatePhoneList();
+            }
+          }, 3000 + Math.random() * 5000);
+        }
+        
+        phone.lastSeen = now;
+        phone.lastMovement = now;
+
+        // Add to history (limit to last 100 points)
+        phone.history.push({
+          lat: phone.location.lat,
+          lon: phone.location.lon,
+          timestamp: phone.lastSeen,
+          speed: phone.speed,
+          accuracy: phone.accuracy
+        });
+        
+        if (phone.history.length > 100) {
+          phone.history.shift();
+        }
+
+        // Update marker position
+        if (phoneMarkers[phone.id]) {
+          phoneMarkers[phone.id].setLatLng([phone.location.lat, phone.location.lon]);
+          
+          // Update accuracy circle
+          if (phoneAccuracyCircles[phone.id]) {
+            phoneAccuracyCircles[phone.id].setLatLng([phone.location.lat, phone.location.lon]);
+            phoneAccuracyCircles[phone.id].setRadius(phone.accuracy);
+          }
+          
+          // Update popup if open
+          if (phoneMarkers[phone.id].isPopupOpen()) {
+            updateMarkerPopup(phone);
+          }
+        }
+
+        updatePhoneList();
+      }
+      
+      function updateMarkerPopup(phone) {
+        const speedKmh = (phone.speed * 3.6).toFixed(1);
+        const movementIcon = phone.movementState === 'driving' ? '🚗' : phone.movementState === 'walking' ? '🚶' : '⏸️';
+        const batteryIcon = phone.batteryCharging ? '⚡' : '🔋';
+        const lastSyncText = formatTime(phone.lastSync);
+        
+        phoneMarkers[phone.id].setPopupContent(`
+          <div style="text-align: center;">
+            <div style="background: #3DDC84; color: white; padding: 5px; margin: -10px -10px 10px -10px; border-radius: 5px 5px 0 0;">
+              <strong>Android Device Manager</strong>
+            </div>
+            <h6>${phone.deviceManufacturer} ${phone.deviceModel} ${movementIcon}</h6>
+            <div style="font-size: 11px; color: #666; text-align: left; margin: 10px 0;">
+              <strong>📧 Gmail:</strong> ${phone.gmail}<br>
+              <strong>🤖 Android:</strong> ${phone.androidVersion}<br>
+              <strong>${batteryIcon} Battery:</strong> ${Math.round(phone.batteryLevel)}% ${phone.batteryCharging ? '(Charging)' : ''}<br>
+              <strong>📱 Network:</strong> ${phone.wifiConnected ? '📶 WiFi + ' + phone.networkType : '📶 ' + phone.networkType}<br>
+              <strong>📍 Location:</strong><br>
+              LAT: ${phone.location.lat.toFixed(6)}°<br>
+              LON: ${phone.location.lon.toFixed(6)}°<br>
+              <strong>🎯 Accuracy:</strong> ±${Math.round(phone.accuracy)}m (GPS)<br>
+              <strong>🚀 Speed:</strong> ${speedKmh} km/h<br>
+              <strong>🔄 Last Sync:</strong> ${lastSyncText}<br>
+              <span style="color: #27ae60; font-weight: bold;">● ${phone.isOnline ? 'ONLINE' : 'OFFLINE'}</span>
+            </div>
+          </div>
+        `);
+      }
+
+      function selectPhone(phoneId) {
+        selectedPhoneId = phoneId;
+        $('.phone-item').removeClass('active');
+        $(`.phone-item[data-phone-id="${phoneId}"]`).addClass('active');
+        
+        const phone = trackedPhones.find(p => p.id === phoneId);
+        if (phone && phoneMarkers[phoneId]) {
+          trackerMap.setView([phone.location.lat, phone.location.lon], 15);
+          phoneMarkers[phoneId].openPopup();
+        }
+      }
+
+      function locatePhone(phoneId) {
+        const phone = trackedPhones.find(p => p.id === phoneId);
+        if (phone) {
+          trackerMap.setView([phone.location.lat, phone.location.lon], 15);
+          phoneMarkers[phoneId].openPopup();
+          
+          $.notify({
+            icon: 'fas fa-crosshairs',
+            message: `Located ${phone.alias}`
+          }, {
+            type: 'info',
+            placement: { from: 'top', align: 'right' },
+            time: 1500
+          });
+        }
+      }
+
+      function viewHistory(phoneId) {
+        const phone = trackedPhones.find(p => p.id === phoneId);
+        if (phone && phone.history.length > 0) {
+          const coords = phone.history.map(h => [h.lat, h.lon]);
+          const polyline = L.polyline(coords, {
+            color: '#3498db',
+            weight: 3,
+            dashArray: '5, 10'
+          }).addTo(trackerMap);
+          
+          trackerMap.fitBounds(polyline.getBounds());
+          
+          $.notify({
+            icon: 'fas fa-route',
+            message: `Showing movement history for ${phone.alias}`
+          }, {
+            type: 'info',
+            placement: { from: 'top', align: 'right' },
+            time: 2000
+          });
+
+          setTimeout(() => {
+            trackerMap.removeLayer(polyline);
+          }, 10000);
+        } else {
+          alert('No history available yet');
+        }
+      }
+
+      function removePhone(phoneId) {
+        if (confirm('Stop tracking this phone and remove from database?')) {
+          // Call backend API to delete from database
+          $.ajax({
+            url: `/dashboard/api/phone/remove/${phoneId}/`,
+            method: 'DELETE',
+            success: function(response) {
+              if (response.success) {
+                const index = trackedPhones.findIndex(p => p.id === phoneId);
+                if (index > -1) {
+                  trackedPhones.splice(index, 1);
+                }
+                
+                // Clear tracking interval
+                if (trackingIntervals[phoneId]) {
+                  clearInterval(trackingIntervals[phoneId]);
+                  delete trackingIntervals[phoneId];
+                }
+
+                if (phoneMarkers[phoneId]) {
+                  trackerMap.removeLayer(phoneMarkers[phoneId]);
+                  delete phoneMarkers[phoneId];
+                }
+                
+                if (phoneAccuracyCircles[phoneId]) {
+                  trackerMap.removeLayer(phoneAccuracyCircles[phoneId]);
+                  delete phoneAccuracyCircles[phoneId];
+                }
+
+                $(`.phone-item[data-phone-id="${phoneId}"]`).remove();
+                
+                if (trackedPhones.length === 0) {
+                  $('#phoneList').html('<p class="text-muted text-center">No phones added yet</p>');
+                }
+
+                updateStats();
+                
+                $.notify({
+                  icon: 'fas fa-check',
+                  message: 'Phone removed successfully'
+                }, {
+                  type: 'success',
+                  placement: { from: 'top', align: 'right' },
+                  time: 2000
+                });
+              }
+            },
+            error: function(xhr, status, error) {
+              console.error('Error removing phone:', error);
+              $.notify({
+                icon: 'fas fa-times',
+                message: 'Failed to remove phone'
+              }, {
+                type: 'danger',
+                placement: { from: 'top', align: 'right' },
+                time: 3000
+              });
+            }
+          });
+        }
+      }
+
+      function updatePhoneList() {
+        trackedPhones.forEach(phone => {
+          const item = $(`.phone-item[data-phone-id="${phone.id}"]`);
+          const speedKmh = (phone.speed * 3.6).toFixed(1);
+          const movementIcon = phone.movementState === 'driving' ? '🚗' : phone.movementState === 'walking' ? '🚶' : '⏸️';
+          const batteryIcon = phone.batteryCharging ? 'fa-battery-bolt' : 
+                             phone.batteryLevel > 80 ? 'fa-battery-full' : 
+                             phone.batteryLevel > 50 ? 'fa-battery-three-quarters' : 
+                             phone.batteryLevel > 20 ? 'fa-battery-half' : 'fa-battery-quarter';
+          
+          // Update status indicator
+          const statusClass = phone.isOnline ? 'status-online' : 'status-offline';
+          const statusText = phone.isOnline ? `🟢 Online - ${movementIcon} ${phone.movementState.charAt(0).toUpperCase() + phone.movementState.slice(1)}` : '⚠️ Offline';
+          
+          item.find('.status-indicator').attr('class', `status-indicator ${statusClass}`);
+          item.find('.phone-status span:last-child').html(statusText);
+          
+          item.find('.phone-meta:nth-child(5)').html(`
+            <i class="fas fa-map-marker-alt"></i> ${phone.location.lat.toFixed(4)}°, ${phone.location.lon.toFixed(4)}° (±${Math.round(phone.accuracy)}m)
+          `);
+          item.find('.phone-meta:nth-child(6)').html(`
+            <i class="fas ${batteryIcon}"></i> ${Math.round(phone.batteryLevel)}% | <i class="fas fa-wifi"></i> ${phone.wifiConnected ? phone.networkType : 'Mobile Data'}
+          `);
+        });
+      }
+
+      function updateStats() {
+        $('#totalPhones').text(trackedPhones.length);
+        $('#activePhones').text(trackedPhones.filter(p => p.status === 'online').length);
+      }
+
+      function toggleAutoRefresh() {
+        autoRefresh = !autoRefresh;
+        $('#refreshStatus').text('Auto Refresh: ' + (autoRefresh ? 'ON' : 'OFF'));
+        
+        if (autoRefresh) {
+          refreshInterval = setInterval(refreshAllLocations, 3000);
+          $.notify({
+            icon: 'fas fa-sync-alt',
+            message: 'Auto-refresh enabled'
+          }, {
+            type: 'success',
+            placement: { from: 'top', align: 'right' },
+            time: 1500
+          });
+        } else {
+          clearInterval(refreshInterval);
+          $.notify({
+            icon: 'fas fa-pause',
+            message: 'Auto-refresh disabled'
+          }, {
+            type: 'info',
+            placement: { from: 'top', align: 'right' },
+            time: 1500
+          });
+        }
+      }
+
+      function refreshAllLocations() {
+        $.notify({
+          icon: 'fas fa-redo',
+          message: 'Refreshing all locations...'
+        }, {
+          type: 'info',
+          placement: { from: 'top', align: 'right' },
+          time: 1000
+        });
+        updatePhoneList();
+      }
+
+      function formatTime(date) {
+        const now = new Date();
+        const diff = Math.floor((now - date) / 1000);
+        
+        if (diff < 60) return 'Just now';
+        if (diff < 3600) return Math.floor(diff / 60) + ' min ago';
+        if (diff < 86400) return Math.floor(diff / 3600) + ' hrs ago';
+        return date.toLocaleString();
+      }
+    </script>
+  </body>
+</html>

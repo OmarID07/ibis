@@ -1,0 +1,114 @@
+{% load static %}
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Incident Map</title>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet/dist/leaflet.css" />
+    <style>
+        #map { height: 400px; }
+        .chart-container { width: 400px; margin-top: 20px; }
+    </style>
+</head>
+<body>
+    <h1>Incident Map</h1>
+    <a href="{% url 'add_incident' %}">+ Add Incident</a>
+    <div id="map"></div>
+
+    <div class="chart-container">
+        <canvas id="pieChart"></canvas>
+        <canvas id="barChart"></canvas>
+    </div>
+
+    <script src="https://unpkg.com/leaflet/dist/leaflet.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script>
+        var map = L.map('map', {
+            minZoom: 2,
+            maxZoom: 22
+        }).setView([0, 0], 2);
+        
+        // Define multiple base map layers
+        var satelliteLayer = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
+            attribution: '© Esri, Maxar, Earthstar Geographics',
+            maxZoom: 22
+        });
+        
+        var satelliteLabelsLayer = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}', {
+            attribution: '© Esri',
+            maxZoom: 22
+        });
+        
+        var satelliteWithLabels = L.layerGroup([satelliteLayer, satelliteLabelsLayer]);
+        
+        var streetLayer = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+            attribution: '© OpenStreetMap contributors',
+            maxZoom: 22
+        });
+        
+        var topoLayer = L.tileLayer('https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png', {
+            attribution: '© OpenTopoMap contributors',
+            maxZoom: 17
+        });
+        
+        var darkLayer = L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
+            attribution: '© CartoDB',
+            maxZoom: 22
+        });
+        
+        // Add satellite with labels as default
+        satelliteWithLabels.addTo(map);
+        
+        // Add layer control
+        var baseLayers = {
+            "🛰️ Satellite + Labels": satelliteWithLabels,
+            "🛰️ Satellite Only": satelliteLayer,
+            "🗺️ Street Map": streetLayer,
+            "🏔️ Topographic": topoLayer,
+            "🌙 Dark Mode": darkLayer
+        };
+        L.control.layers(baseLayers).addTo(map);
+        
+        // Add scale control
+        L.control.scale({
+            imperial: false,
+            metric: true
+        }).addTo(map);
+
+        {% for incident in incidents %}
+            L.marker([{{ incident.latitude }}, {{ incident.longitude }}])
+                .addTo(map)
+                .bindPopup("<b>{{ incident.title }}</b><br>{{ incident.description }}");
+        {% endfor %}
+
+        const data = {{ category_data|safe }};
+        const labels = data.map(item => item.category);
+        const counts = data.map(item => item.count);
+
+        const pieCtx = document.getElementById('pieChart').getContext('2d');
+        new Chart(pieCtx, {
+            type: 'pie',
+            data: {
+                labels: labels,
+                datasets: [{
+                    label: 'Incidents',
+                    data: counts,
+                    backgroundColor: ['red', 'blue', 'orange', 'gray']
+                }]
+            }
+        });
+
+        const barCtx = document.getElementById('barChart').getContext('2d');
+        new Chart(barCtx, {
+            type: 'bar',
+            data: {
+                labels: labels,
+                datasets: [{
+                    label: 'Incident Count',
+                    data: counts,
+                    backgroundColor: 'green'
+                }]
+            }
+        });
+    </script>
+</body>
+</html>

@@ -1,0 +1,605 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta http-equiv="X-UA-Compatible" content="IE=edge" />
+    <title>Photo Analysis - OSINT - KDF GEOINT</title>
+    <meta content="width=device-width, initial-scale=1.0, shrink-to-fit=no" name="viewport" />
+    <link rel="icon" href="{% static 'assets/img/logo.png' %}" type="image/png" />
+    
+    <script src="{% static 'kaiadmin-lite-1.2.0/assets/js/plugin/webfont/webfont.min.js' %}"></script>
+    <script>
+      WebFont.load({
+        google: { families: ["Public Sans:300,400,500,600,700"] },
+        custom: {
+          families: ["Font Awesome 5 Solid", "Font Awesome 5 Regular", "Font Awesome 5 Brands", "simple-line-icons"],
+          urls: ["{% static 'kaiadmin-lite-1.2.0/assets/css/fonts.min.css' %}"],
+        },
+        active: function () { sessionStorage.fonts = true; },
+      });
+    </script>
+
+    <link rel="stylesheet" href="{% static 'kaiadmin-lite-1.2.0/assets/css/bootstrap.min.css' %}" />
+    <link rel="stylesheet" href="{% static 'kaiadmin-lite-1.2.0/assets/css/plugins.min.css' %}" />
+    <link rel="stylesheet" href="{% static 'kaiadmin-lite-1.2.0/assets/css/kaiadmin.min.css' %}" />
+    <style>
+        .stat-card {
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+        }
+        .stat-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 8px 16px rgba(0,0,0,0.1);
+        }
+        .analysis-tool-card {
+            height: 100%;
+            transition: all 0.3s ease;
+            border: 2px solid transparent;
+        }
+        .analysis-tool-card:hover {
+            border-color: var(--primary-color);
+            transform: translateY(-10px);
+            box-shadow: 0 12px 24px rgba(0,0,0,0.15);
+        }
+        .chart-container {
+            position: relative;
+            height: 300px;
+        }
+        .feature-badge {
+            display: inline-block;
+            padding: 5px 12px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 600;
+            margin: 3px;
+        }
+        .activity-timeline {
+            border-left: 2px solid #e9ecef;
+            padding-left: 20px;
+        }
+        .activity-item {
+            position: relative;
+            padding-bottom: 20px;
+        }
+        .activity-item::before {
+            content: '';
+            position: absolute;
+            left: -26px;
+            top: 5px;
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            background: #1572e8;
+        }
+        .progress-ring {
+            width: 120px;
+            height: 120px;
+        }
+    </style>
+</head>
+<body>
+    <div class="wrapper">
+      {% include 'dashboard/includes/sidebar.html' %}
+
+      <div class="main-panel">
+        {% include 'dashboard/includes/header.html' %}
+
+        <div class="container">
+          <div class="page-inner">
+            <div class="page-header">
+              <h3 class="fw-bold mb-3"><i class="fas fa-camera"></i> Photo Analysis Dashboard</h3>
+              <ul class="breadcrumbs mb-3">
+                <li class="nav-home">
+                  <a href="{% url 'dashboard:dashboard' %}"><i class="icon-home"></i></a>
+                </li>
+                <li class="separator"><i class="icon-arrow-right"></i></li>
+                <li class="nav-item"><a href="{% url 'osint:dashboard' %}">OSINT</a></li>
+                <li class="separator"><i class="icon-arrow-right"></i></li>
+                <li class="nav-item"><a href="#">Photo Analysis</a></li>
+              </ul>
+            </div>
+
+            {% if messages %}
+              {% for message in messages %}
+                <div class="alert alert-{{ message.tags }} alert-dismissible fade show" role="alert">
+                  {{ message }}
+                  <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                </div>
+              {% endfor %}
+            {% endif %}
+
+            <!-- Statistics Overview -->
+            <div class="row">
+              <div class="col-sm-6 col-md-3">
+                <div class="card card-stats card-round stat-card">
+                  <div class="card-body">
+                    <div class="row align-items-center">
+                      <div class="col-icon">
+                        <div class="icon-big text-center icon-primary bubble-shadow-small">
+                          <i class="fas fa-images"></i>
+                        </div>
+                      </div>
+                      <div class="col col-stats ms-3 ms-sm-0">
+                        <div class="numbers">
+                          <p class="card-category">Total Analyses</p>
+                          <h4 class="card-title">{{ total_analyses }}</h4>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+              <div class="col-sm-6 col-md-3">
+                <div class="card card-stats card-round stat-card">
+                  <div class="card-body">
+                    <div class="row align-items-center">
+                      <div class="col-icon">
+                        <div class="icon-big text-center icon-success bubble-shadow-small">
+                          <i class="fas fa-check-circle"></i>
+                        </div>
+                      </div>
+                      <div class="col col-stats ms-3 ms-sm-0">
+                        <div class="numbers">
+                          <p class="card-category">Real Images</p>
+                          <h4 class="card-title">{{ real_images_count }}</h4>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+              <div class="col-sm-6 col-md-3">
+                <div class="card card-stats card-round stat-card">
+                  <div class="card-body">
+                    <div class="row align-items-center">
+                      <div class="col-icon">
+                        <div class="icon-big text-center icon-danger bubble-shadow-small">
+                          <i class="fas fa-robot"></i>
+                        </div>
+                      </div>
+                      <div class="col col-stats ms-3 ms-sm-0">
+                        <div class="numbers">
+                          <p class="card-category">AI Generated</p>
+                          <h4 class="card-title">{{ ai_generated_count }}</h4>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+              <div class="col-sm-6 col-md-3">
+                <div class="card card-stats card-round stat-card">
+                  <div class="card-body">
+                    <div class="row align-items-center">
+                      <div class="col-icon">
+                        <div class="icon-big text-center icon-info bubble-shadow-small">
+                          <i class="fas fa-chart-line"></i>
+                        </div>
+                      </div>
+                      <div class="col col-stats ms-3 ms-sm-0">
+                        <div class="numbers">
+                          <p class="card-category">Avg Confidence</p>
+                          <h4 class="card-title">{{ avg_confidence }}%</h4>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Quick Stats Row -->
+            <div class="row mt-2">
+              <div class="col-md-8">
+                <div class="card card-round">
+                  <div class="card-header">
+                    <div class="card-head-row">
+                      <div class="card-title">Analysis Distribution</div>
+                      <div class="card-tools">
+                        <span class="badge badge-success">{{ completion_rate }}% Complete</span>
+                      </div>
+                    </div>
+                  </div>
+                  <div class="card-body">
+                    <div class="chart-container">
+                      <canvas id="analysisChart"></canvas>
+                    </div>
+                    <div class="row mt-4">
+                      <div class="col-md-4 text-center">
+                        <h5 class="text-success">{{ real_images_count }}</h5>
+                        <p class="text-muted mb-0">Real Images</p>
+                      </div>
+                      <div class="col-md-4 text-center">
+                        <h5 class="text-danger">{{ ai_generated_count }}</h5>
+                        <p class="text-muted mb-0">AI Generated</p>
+                      </div>
+                      <div class="col-md-4 text-center">
+                        <h5 class="text-warning">{{ uncertain_count }}</h5>
+                        <p class="text-muted mb-0">Uncertain</p>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+              <div class="col-md-4">
+                <div class="card card-round">
+                  <div class="card-header">
+                    <div class="card-title">Recent Activity</div>
+                  </div>
+                  <div class="card-body">
+                    <div class="text-center mb-3">
+                      <div class="progress-ring mx-auto">
+                        <svg width="120" height="120">
+                          <circle cx="60" cy="60" r="50" stroke="#e9ecef" stroke-width="10" fill="none"/>
+                          <circle id="activityProgress" cx="60" cy="60" r="50" stroke="#1572e8" stroke-width="10" fill="none"
+                                  stroke-dasharray="314" stroke-dashoffset="314" transform="rotate(-90 60 60)"
+                                  style="transition: stroke-dashoffset 1s ease;"/>
+                        </svg>
+                        <div style="position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);">
+                          <h3 class="mb-0">{{ recent_activity }}</h3>
+                          <small class="text-muted">Last 7 Days</small>
+                        </div>
+                      </div>
+                    </div>
+                    <hr>
+                    <div class="d-flex justify-content-between">
+                      <p class="mb-0 text-muted">Completion Rate</p>
+                      <p class="mb-0 fw-bold">{{ completion_rate }}%</p>
+                    </div>
+                    <div class="progress mt-2 mb-3" style="height: 10px;">
+                      <div class="progress-bar bg-success" role="progressbar" style="width: {{ completion_rate }}%"></div>
+                    </div>
+                    <div class="d-flex justify-content-between">
+                      <p class="mb-0 text-muted">Total Processed</p>
+                      <p class="mb-0 fw-bold">{{ completed_analyses }}/{{ total_analyses }}</p>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Analysis Tools Cards -->
+            <div class="row mt-4">
+              <div class="col-md-12">
+                <h4 class="fw-bold mb-3"><i class="fas fa-tools"></i> Analysis Tools</h4>
+              </div>
+              <div class="col-md-4">
+                <div class="card analysis-tool-card card-round">
+                  <div class="card-body text-center p-4">
+                    <div class="icon-big text-center icon-primary bubble-shadow-small mb-3">
+                      <i class="fas fa-robot fa-3x"></i>
+                    </div>
+                    <h4 class="fw-bold mb-2">AI Detection</h4>
+                    <p class="text-muted mb-3">Detect if an image is AI-generated or real using advanced algorithms</p>
+                    <div class="mb-3">
+                      <span class="feature-badge bg-light text-dark">EXIF Analysis</span>
+                      <span class="feature-badge bg-light text-dark">Noise Detection</span>
+                      <span class="feature-badge bg-light text-dark">Frequency Analysis</span>
+                      <span class="feature-badge bg-light text-dark">Edge Detection</span>
+                    </div>
+                    <a href="{% url 'osint:detect_ai' %}" class="btn btn-primary btn-lg btn-round w-100">
+                      <i class="fas fa-upload"></i> Upload & Analyze
+                    </a>
+                  </div>
+                </div>
+              </div>
+
+              <div class="col-md-4">
+                <div class="card analysis-tool-card card-round">
+                  <div class="card-body text-center p-4">
+                    <div class="icon-big text-center icon-info bubble-shadow-small mb-3">
+                      <i class="fas fa-search fa-3x"></i>
+                    </div>
+                    <h4 class="fw-bold mb-2">Reverse Search</h4>
+                    <p class="text-muted mb-3">Find where an image appears across social media platforms</p>
+                    <div class="mb-3">
+                      <span class="feature-badge bg-light text-dark">Google</span>
+                      <span class="feature-badge bg-light text-dark">Yandex</span>
+                      <span class="feature-badge bg-light text-dark">TinEye</span>
+                      <span class="feature-badge bg-light text-dark">Social Media</span>
+                    </div>
+                    <a href="{% url 'osint:reverse_search' %}" class="btn btn-info btn-lg btn-round w-100">
+                      <i class="fas fa-upload"></i> Search Image
+                    </a>
+                  </div>
+                </div>
+              </div>
+
+              <div class="col-md-4">
+                <div class="card analysis-tool-card card-round">
+                  <div class="card-body text-center p-4">
+                    <div class="icon-big text-center icon-success bubble-shadow-small mb-3">
+                      <i class="fas fa-layer-group fa-3x"></i>
+                    </div>
+                    <h4 class="fw-bold mb-2">Complete Analysis</h4>
+                    <p class="text-muted mb-3">AI detection + reverse search combined in one operation</p>
+                    <div class="mb-3">
+                      <span class="feature-badge bg-success text-white">All-in-One</span>
+                      <span class="feature-badge bg-success text-white">Comprehensive</span>
+                      <span class="feature-badge bg-success text-white">Detailed Report</span>
+                    </div>
+                    <a href="{% url 'osint:combined_analysis' %}" class="btn btn-success btn-lg btn-round w-100">
+                      <i class="fas fa-upload"></i> Full Analysis
+                    </a>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Recent Analyses -->
+            <div class="row mt-4">
+              <div class="col-md-12">
+                <div class="card card-round">
+                  <div class="card-header">
+                    <div class="card-head-row card-tools-still-right">
+                      <h4 class="card-title"><i class="fas fa-history"></i> Recent Photo Analyses</h4>
+                      <div class="card-tools">
+                        <button class="btn btn-icon btn-link btn-primary btn-xs" onclick="location.reload()">
+                          <span class="fa fa-sync"></span>
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                  <div class="card-body p-0">
+                    {% if recent_analyses %}
+                      <div class="table-responsive">
+                        <table class="table table-hover table-head-bg-primary">
+                          <thead>
+                            <tr>
+                              <th scope="col">Preview</th>
+                              <th scope="col">Filename</th>
+                              <th scope="col">Detection Result</th>
+                              <th scope="col">Confidence</th>
+                              <th scope="col">Status</th>
+                              <th scope="col">Date</th>
+                              <th scope="col" class="text-center">Actions</th>
+                            </tr>
+                          </thead>
+                          <tbody>
+                            {% for analysis in recent_analyses %}
+                              <tr>
+                                <td>
+                                  <div class="avatar avatar-lg">
+                                    <img src="{{ analysis.photo.url }}" alt="Photo" class="avatar-img rounded" style="object-fit: cover;">
+                                  </div>
+                                </td>
+                                <td class="align-middle">
+                                  <strong>{{ analysis.original_filename|truncatechars:35 }}</strong>
+                                  <br>
+                                  <small class="text-muted">{{ analysis.image_metadata.width }}x{{ analysis.image_metadata.height }}</small>
+                                </td>
+                                <td class="align-middle">
+                                  {% if analysis.ai_detection_status == 'ai_generated' %}
+                                    <span class="badge badge-danger"><i class="fas fa-robot"></i> AI Generated</span>
+                                  {% elif analysis.ai_detection_status == 'real' %}
+                                    <span class="badge badge-success"><i class="fas fa-check-circle"></i> Real Image</span>
+                                  {% elif analysis.ai_detection_status == 'uncertain' %}
+                                    <span class="badge badge-warning"><i class="fas fa-question-circle"></i> Uncertain</span>
+                                  {% else %}
+                                    <span class="badge badge-secondary"><i class="fas fa-clock"></i> Pending</span>
+                                  {% endif %}
+                                </td>
+                                <td class="align-middle">
+                                  {% if analysis.ai_confidence_score %}
+                                    <div class="d-flex align-items-center">
+                                      <div class="progress flex-grow-1" style="height: 10px; width: 80px;">
+                                        <div class="progress-bar 
+                                          {% if analysis.ai_confidence_score >= 70 %}bg-danger
+                                          {% elif analysis.ai_confidence_score <= 30 %}bg-success
+                                          {% else %}bg-warning{% endif %}" 
+                                          role="progressbar" 
+                                          style="width: {{ analysis.ai_confidence_score }}%">
+                                        </div>
+                                      </div>
+                                      <span class="ms-2"><strong>{{ analysis.ai_confidence_score }}%</strong></span>
+                                    </div>
+                                  {% else %}
+                                    <span class="text-muted">N/A</span>
+                                  {% endif %}
+                                </td>
+                                <td class="align-middle">
+                                  {% if analysis.analysis_completed %}
+                                    <span class="badge badge-success"><i class="fas fa-check"></i> Complete</span>
+                                  {% else %}
+                                    <span class="badge badge-warning"><i class="fas fa-spinner"></i> Processing</span>
+                                  {% endif %}
+                                </td>
+                                <td class="align-middle">
+                                  <small>{{ analysis.timestamp|date:"M d, Y" }}</small><br>
+                                  <small class="text-muted">{{ analysis.timestamp|date:"H:i" }}</small>
+                                </td>
+                                <td class="text-center align-middle">
+                                  <div class="btn-group" role="group">
+                                    <a href="{% url 'osint:photo_detail' analysis.id %}" 
+                                       class="btn btn-sm btn-info" 
+                                       title="View Details"
+                                       data-bs-toggle="tooltip">
+                                      <i class="fas fa-eye"></i>
+                                    </a>
+                                    <a href="{% url 'osint:delete_photo' analysis.id %}" 
+                                       class="btn btn-sm btn-danger" 
+                                       title="Delete" 
+                                       data-bs-toggle="tooltip"
+                                       onclick="return confirm('Are you sure you want to delete this analysis?')">
+                                      <i class="fas fa-trash"></i>
+                                    </a>
+                                  </div>
+                                </td>
+                              </tr>
+                            {% endfor %}
+                          </tbody>
+                        </table>
+                      </div>
+                    {% else %}
+                      <div class="text-center py-5">
+                        <div class="mb-4">
+                          <i class="fas fa-camera fa-4x text-muted"></i>
+                        </div>
+                        <h5 class="text-muted">No Photo Analyses Yet</h5>
+                        <p class="text-muted">Upload your first image to get started with photo analysis!</p>
+                        <a href="{% url 'osint:combined_analysis' %}" class="btn btn-primary btn-round mt-3">
+                          <i class="fas fa-upload"></i> Upload First Image
+                        </a>
+                      </div>
+                    {% endif %}
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Info Panel -->
+            <div class="row mt-4">
+              <div class="col-md-12">
+                <div class="card card-round">
+                  <div class="card-body">
+                    <div class="row">
+                      <div class="col-md-8">
+                        <h5 class="mb-3"><i class="fas fa-info-circle text-primary"></i> About Photo Analysis</h5>
+                        <p class="text-muted">Our advanced photo analysis system uses state-of-the-art algorithms to detect AI-generated images and track their presence across the internet. Perfect for OSINT investigations, content verification, and security research.</p>
+                        <div class="row mt-3">
+                          <div class="col-md-6">
+                            <h6><i class="fas fa-shield-alt text-success"></i> AI Detection Features:</h6>
+                            <ul class="text-muted">
+                              <li>EXIF metadata analysis</li>
+                              <li>Statistical noise patterns</li>
+                              <li>Frequency domain analysis</li>
+                              <li>Edge sharpness detection</li>
+                            </ul>
+                          </div>
+                          <div class="col-md-6">
+                            <h6><i class="fas fa-globe text-info"></i> Reverse Search Capabilities:</h6>
+                            <ul class="text-muted">
+                              <li>Multiple search engines</li>
+                              <li>Social media tracking</li>
+                              <li>Source verification</li>
+                              <li>Similarity matching</li>
+                            </ul>
+                          </div>
+                        </div>
+                      </div>
+                      <div class="col-md-4">
+                        <div class="alert alert-warning">
+                          <h6><i class="fas fa-exclamation-triangle"></i> Important Notice</h6>
+                          <p class="mb-0 small">Use these tools responsibly and ethically. Respect privacy laws and terms of service. For official intelligence operations only.</p>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+          </div>
+        </div>
+
+        <footer class="footer">
+          <div class="container-fluid d-flex justify-content-between">
+            <div class="copyright">2026, KDF GEOINT Operations Center</div>
+          </div>
+        </footer>
+      </div>
+    </div>
+
+    <script src="{% static 'kaiadmin-lite-1.2.0/assets/js/core/jquery-3.7.1.min.js' %}"></script>
+    <script src="{% static 'kaiadmin-lite-1.2.0/assets/js/core/popper.min.js' %}"></script>
+    <script src="{% static 'kaiadmin-lite-1.2.0/assets/js/core/bootstrap.min.js' %}"></script>
+    <script src="{% static 'kaiadmin-lite-1.2.0/assets/js/plugin/jquery-scrollbar/jquery.scrollbar.min.js' %}"></script>
+    <script src="{% static 'kaiadmin-lite-1.2.0/assets/js/kaiadmin.min.js' %}"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    
+    <script>
+        // Initialize tooltips
+        var tooltipTriggerList = [].slice.call(document.querySelectorAll('[data-bs-toggle="tooltip"]'));
+        var tooltipList = tooltipTriggerList.map(function (tooltipTriggerEl) {
+            return new bootstrap.Tooltip(tooltipTriggerEl);
+        });
+
+        // Analysis Distribution Chart
+        const ctx = document.getElementById('analysisChart');
+        if (ctx) {
+            new Chart(ctx, {
+                type: 'doughnut',
+                data: {
+                    labels: ['Real Images', 'AI Generated', 'Uncertain'],
+                    datasets: [{
+                        data: [{{ real_images_count }}, {{ ai_generated_count }}, {{ uncertain_count }}],
+                        backgroundColor: [
+                            'rgba(40, 167, 69, 0.8)',
+                            'rgba(220, 53, 69, 0.8)',
+                            'rgba(255, 193, 7, 0.8)'
+                        ],
+                        borderColor: [
+                            'rgba(40, 167, 69, 1)',
+                            'rgba(220, 53, 69, 1)',
+                            'rgba(255, 193, 7, 1)'
+                        ],
+                        borderWidth: 2
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: 'bottom',
+                            labels: {
+                                padding: 20,
+                                font: {
+                                    size: 13
+                                }
+                            }
+                        },
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    let label = context.label || '';
+                                    if (label) {
+                                        label += ': ';
+                                    }
+                                    const total = context.dataset.data.reduce((a, b) => a + b, 0);
+                                    const percentage = ((context.parsed / total) * 100).toFixed(1);
+                                    label += context.parsed + ' (' + percentage + '%)';
+                                    return label;
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        // Activity Progress Ring Animation
+        const activityProgress = document.getElementById('activityProgress');
+        if (activityProgress) {
+            const totalAnalyses = {{ total_analyses }} || 1;
+            const recentActivity = {{ recent_activity }};
+            const percentage = (recentActivity / totalAnalyses) * 100;
+            const circumference = 2 * Math.PI * 50;
+            const offset = circumference - (percentage / 100) * circumference;
+            
+            setTimeout(() => {
+                activityProgress.style.strokeDashoffset = offset;
+            }, 100);
+        }
+
+        // Auto-refresh functionality
+        let autoRefresh = false;
+        function toggleAutoRefresh() {
+            autoRefresh = !autoRefresh;
+            if (autoRefresh) {
+                setInterval(() => {
+                    location.reload();
+                }, 30000); // Refresh every 30 seconds
+            }
+        }
+
+        // Add smooth scroll to top button
+        window.addEventListener('scroll', function() {
+            if (window.pageYOffset > 300) {
+                document.body.classList.add('show-scroll-top');
+            } else {
+                document.body.classList.remove('show-scroll-top');
+            }
+        });
+    </script>
+</body>
+</html>

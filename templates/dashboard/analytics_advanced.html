@@ -1,0 +1,1175 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta http-equiv="X-UA-Compatible" content="IE=edge" />
+    <title>Advanced Analytics & Intelligence - KDF GEOINT</title>
+    <meta content="width=device-width, initial-scale=1.0, shrink-to-fit=no" name="viewport" />
+    <link rel="icon" href="{% static 'assets/img/logo.png' %}" type="image/png" />
+    
+    <script src="{% static 'kaiadmin-lite-1.2.0/assets/js/plugin/webfont/webfont.min.js' %}"></script>
+    <script>
+      WebFont.load({
+        google: { families: ["Public Sans:300,400,500,600,700"] },
+        custom: {
+          families: ["Font Awesome 5 Solid", "Font Awesome 5 Regular", "Font Awesome 5 Brands", "simple-line-icons"],
+          urls: ["{% static 'kaiadmin-lite-1.2.0/assets/css/fonts.min.css' %}"],
+        },
+        active: function () { sessionStorage.fonts = true; },
+      });
+    </script>
+
+    <link rel="stylesheet" href="{% static 'kaiadmin-lite-1.2.0/assets/css/bootstrap.min.css' %}" />
+    <link rel="stylesheet" href="{% static 'kaiadmin-lite-1.2.0/assets/css/plugins.min.css' %}" />
+    <link rel="stylesheet" href="{% static 'kaiadmin-lite-1.2.0/assets/css/kaiadmin.min.css' %}" />
+    
+    <!-- Leaflet for advanced mapping -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.css" />
+    <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.Default.css" />
+    
+    <!-- Chart.js for advanced visualizations -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2.2.0/dist/chartjs-plugin-datalabels.min.js"></script>
+    
+    <style>
+      .map-container {
+        height: 500px;
+        border-radius: 10px;
+        overflow: hidden;
+      }
+      .chart-container {
+        position: relative;
+        height: 350px;
+      }
+      .stat-card {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+        border-radius: 15px;
+        padding: 20px;
+        margin-bottom: 20px;
+      }
+      .stat-card.success {
+        background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%);
+      }
+      .stat-card.warning {
+        background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+      }
+      .stat-card.info {
+        background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+      }
+      .risk-badge {
+        padding: 5px 12px;
+        border-radius: 20px;
+        font-size: 12px;
+        font-weight: 600;
+      }
+      .risk-critical { background: #dc3545; color: white; }
+      .risk-high { background: #fd7e14; color: white; }
+      .risk-medium { background: #ffc107; color: black; }
+      .risk-low { background: #28a745; color: white; }
+      .heatmap-legend {
+        background: white;
+        padding: 10px;
+        border-radius: 5px;
+        box-shadow: 0 2px 5px rgba(0,0,0,0.2);
+      }
+      .prediction-card {
+        background: linear-gradient(to right, #e0c3fc 0%, #8ec5fc 100%);
+        border-radius: 10px;
+        padding: 15px;
+        margin: 10px 0;
+      }
+      .network-node {
+        display: inline-block;
+        padding: 8px 15px;
+        background: #667eea;
+        color: white;
+        border-radius: 20px;
+        margin: 5px;
+        font-size: 13px;
+      }
+      .trend-up { color: #28a745; }
+      .trend-down { color: #dc3545; }
+      .trend-stable { color: #6c757d; }
+      
+      /* Tab styling */
+      .nav-pills .nav-link {
+        border-radius: 10px;
+        padding: 12px 20px;
+        margin-right: 10px;
+        color: #666;
+        font-weight: 500;
+      }
+      .nav-pills .nav-link.active {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+      }
+      
+      /* Data quality indicators */
+      .quality-indicator {
+        width: 100%;
+        height: 8px;
+        background: #e9ecef;
+        border-radius: 10px;
+        overflow: hidden;
+      }
+      .quality-bar {
+        height: 100%;
+        transition: width 0.3s ease;
+      }
+      .quality-high { background: linear-gradient(90deg, #11998e, #38ef7d); }
+      .quality-medium { background: linear-gradient(90deg, #ffc107, #ff6f00); }
+      .quality-low { background: linear-gradient(90deg, #dc3545, #c82333); }
+    </style>
+  </head>
+  <body>
+    <div class="wrapper">
+      {% include 'dashboard/includes/sidebar.html' %}
+
+      <div class="main-panel">
+        {% include 'dashboard/includes/header.html' %}
+
+        <div class="container">
+          <div class="page-inner">
+            <!-- Header -->
+            <div class="page-header">
+              <h3 class="fw-bold mb-3">
+                <i class="fas fa-brain"></i> Advanced Geospatial Intelligence Analytics
+              </h3>
+              <ul class="breadcrumbs mb-3">
+                <li class="nav-home"><a href="{% url 'dashboard:dashboard' %}"><i class="icon-home"></i></a></li>
+                <li class="separator"><i class="icon-arrow-right"></i></li>
+                <li class="nav-item"><a href="#">Advanced Analytics</a></li>
+              </ul>
+              <p class="text-muted">
+                <i class="fas fa-info-circle"></i> Powered by machine learning, spatial analysis, and predictive modeling
+              </p>
+            </div>
+
+            <!-- Executive Summary Cards -->
+            <div class="row">
+              <div class="col-md-3">
+                <div class="stat-card">
+                  <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                      <h6 class="mb-2 opacity-75">Total Incidents</h6>
+                      <h2 class="mb-0">{{ total_incidents|default:0 }}</h2>
+                      <small>
+                        <span class="trend-{{ mom_comparison.trend }}">
+                          <i class="fas fa-arrow-{{ mom_comparison.trend|yesno:'up,down,right' }}"></i>
+                          {{ mom_comparison.change_pct|floatformat:1 }}% MoM
+                        </span>
+                      </small>
+                    </div>
+                    <i class="fas fa-chart-line" style="font-size: 48px; opacity: 0.3;"></i>
+                  </div>
+                </div>
+              </div>
+              
+              <div class="col-md-3">
+                <div class="stat-card warning">
+                  <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                      <h6 class="mb-2 opacity-75">Total Casualties</h6>
+                      <h2 class="mb-0">{{ total_casualties|default:0 }}</h2>
+                      <small>{{ active_incidents|default:0 }} Active Incidents</small>
+                    </div>
+                    <i class="fas fa-exclamation-triangle" style="font-size: 48px; opacity: 0.3;"></i>
+                  </div>
+                </div>
+              </div>
+              
+              <div class="col-md-3">
+                <div class="stat-card success">
+                  <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                      <h6 class="mb-2 opacity-75">Resolution Rate</h6>
+                      <h2 class="mb-0">{{ resolution_rate|default:0 }}%</h2>
+                      <small>Avg Response: {{ avg_response_time|floatformat:1 }}h</small>
+                    </div>
+                    <i class="fas fa-check-circle" style="font-size: 48px; opacity: 0.3;"></i>
+                  </div>
+                </div>
+              </div>
+              
+              <div class="col-md-3">
+                <div class="stat-card info">
+                  <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                      <h6 class="mb-2 opacity-75">Escalation Risk</h6>
+                      <h2 class="mb-0">{{ escalation_prob|default:0 }}%</h2>
+                      <small>Incident Velocity: {{ incident_velocity|floatformat:1 }}/week</small>
+                    </div>
+                    <i class="fas fa-bolt" style="font-size: 48px; opacity: 0.3;"></i>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Tabbed Navigation -->
+            <ul class="nav nav-pills mb-3" id="analyticsTabs" role="tablist">
+              <li class="nav-item">
+                <a class="nav-link active" data-bs-toggle="pill" href="#spatial">
+                  <i class="fas fa-map-marked-alt"></i> Spatial Analysis
+                </a>
+              </li>
+              <li class="nav-item">
+                <a class="nav-link" data-bs-toggle="pill" href="#predictive">
+                  <i class="fas fa-crystal-ball"></i> Predictive Analytics
+                </a>
+              </li>
+              <li class="nav-item">
+                <a class="nav-link" data-bs-toggle="pill" href="#temporal">
+                  <i class="fas fa-clock"></i> Temporal Analysis
+                </a>
+              </li>
+              <li class="nav-item">
+                <a class="nav-link" data-bs-toggle="pill" href="#network">
+                  <i class="fas fa-project-diagram"></i> Network Analysis
+                </a>
+              </li>
+              <li class="nav-item">
+                <a class="nav-link" data-bs-toggle="pill" href="#statistical">
+                  <i class="fas fa-chart-bar"></i> Statistical Reports
+                </a>
+              </li>
+            </ul>
+
+            <!-- Tab Content -->
+            <div class="tab-content">
+              
+              <!-- SPATIAL ANALYSIS TAB -->
+              <div class="tab-pane fade show active" id="spatial">
+                <div class="row">
+                  <!-- Hotspot Map -->
+                  <div class="col-md-8">
+                    <div class="card">
+                      <div class="card-header">
+                        <div class="d-flex justify-content-between">
+                          <h4 class="card-title"><i class="fas fa-fire"></i> Hotspot Detection & Clustering</h4>
+                          <div class="btn-group" role="group">
+                            <button type="button" class="btn btn-sm btn-primary" onclick="showHotspots()">
+                              <i class="fas fa-fire"></i> Hotspots
+                            </button>
+                            <button type="button" class="btn btn-sm btn-secondary" onclick="showClusters()">
+                              <i class="fas fa-layer-group"></i> Clusters
+                            </button>
+                            <button type="button" class="btn btn-sm btn-success" onclick="showDensity()">
+                              <i class="fas fa-th"></i> Density
+                            </button>
+                          </div>
+                        </div>
+                      </div>
+                      <div class="card-body">
+                        <div id="hotspotMap" class="map-container"></div>
+                        <div class="mt-3">
+                          <span class="badge bg-danger me-2"><i class="fas fa-circle"></i> Critical (>20 incidents)</span>
+                          <span class="badge bg-warning me-2"><i class="fas fa-circle"></i> High (10-20 incidents)</span>
+                          <span class="badge bg-info"><i class="fas fa-circle"></i> Medium (<10 incidents)</span>
+                        </div>
+                        <div class="mt-2 text-muted" style="font-size: 12px;">
+                          <i class="fas fa-info-circle"></i> Use layer control (top-right) to switch between map types and toggle layers. Click on hotspots to see detailed information including radius.
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
+                  <!-- Risk Scores -->
+                  <div class="col-md-4">
+                    <div class="card">
+                      <div class="card-header">
+                        <h4 class="card-title"><i class="fas fa-shield-alt"></i> Location Risk Scores</h4>
+                      </div>
+                      <div class="card-body" style="max-height: 500px; overflow-y: auto;">
+                        {% for risk in risk_scores %}
+                        <div class="d-flex justify-content-between align-items-center mb-3 pb-3 border-bottom">
+                          <div>
+                            <h6 class="mb-1">{{ risk.location }}</h6>
+                            <small class="text-muted">
+                              {{ risk.total_incidents }} incidents | {{ risk.recent_incidents }} recent
+                            </small>
+                          </div>
+                          <div class="text-end">
+                            <span class="risk-badge risk-{{ risk.risk_level }}">{{ risk.risk_score }}</span>
+                            <br>
+                            <small class="text-muted">{{ risk.avg_casualties }} avg casualties</small>
+                          </div>
+                        </div>
+                        {% empty %}
+                        <p class="text-muted text-center">No risk data available</p>
+                        {% endfor %}
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Buffer & Proximity Analysis -->
+                <div class="row mt-3">
+                  <div class="col-md-6">
+                    <div class="card">
+                      <div class="card-header">
+                        <h4 class="card-title"><i class="fas fa-circle-notch"></i> Buffer Analysis (10km Radius)</h4>
+                      </div>
+                      <div class="card-body">
+                        <div class="table-responsive">
+                          <table class="table table-hover">
+                            <thead>
+                              <tr>
+                                <th>Location</th>
+                                <th>Incidents in Buffer</th>
+                                <th>Radius</th>
+                                <th>Action</th>
+                              </tr>
+                            </thead>
+                            <tbody>
+                              {{ buffer_analysis|safe }}
+                            </tbody>
+                          </table>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div class="col-md-6">
+                    <div class="card">
+                      <div class="card-header">
+                        <h4 class="card-title"><i class="fas fa-ruler"></i> Proximity Metrics</h4>
+                      </div>
+                      <div class="card-body">
+                        {{ proximity_data|safe }}
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- PREDICTIVE ANALYTICS TAB -->
+              <div class="tab-pane fade" id="predictive">
+                <div class="row">
+                  <!-- Trend Prediction -->
+                  <div class="col-md-8">
+                    <div class="card">
+                      <div class="card-header">
+                        <h4 class="card-title"><i class="fas fa-chart-line"></i> 30-Day Incident Forecast (ML-Powered)</h4>
+                      </div>
+                      <div class="card-body">
+                        <div class="chart-container">
+                          <canvas id="predictionChart"></canvas>
+                        </div>
+                        <div class="mt-3">
+                          <span class="badge bg-success me-2"><i class="fas fa-check-circle"></i> High Confidence (1-7 days)</span>
+                          <span class="badge bg-warning me-2"><i class="fas fa-exclamation-circle"></i> Medium (8-14 days)</span>
+                          <span class="badge bg-secondary"><i class="fas fa-question-circle"></i> Low (15-30 days)</span>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
+                  <!-- Anomaly Detection -->
+                  <div class="col-md-4">
+                    <div class="card">
+                      <div class="card-header">
+                        <h4 class="card-title"><i class="fas fa-exclamation-triangle"></i> Anomalies Detected</h4>
+                      </div>
+                      <div class="card-body">
+                        {{ anomalies|safe }}
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Event Correlations -->
+                <div class="row mt-3">
+                  <div class="col-md-6">
+                    <div class="card">
+                      <div class="card-header">
+                        <h4 class="card-title"><i class="fas fa-link"></i> Event Type Correlations</h4>
+                      </div>
+                      <div class="card-body">
+                        <div class="chart-container">
+                          <canvas id="correlationChart"></canvas>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div class="col-md-6">
+                    <div class="card">
+                      <div class="card-header">
+                        <h4 class="card-title"><i class="fas fa-tasks"></i> Resource Optimization</h4>
+                      </div>
+                      <div class="card-body">
+                        {{ resource_optimization|safe }}
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- TEMPORAL ANALYSIS TAB -->
+              <div class="tab-pane fade" id="temporal">
+                <div class="row">
+                  <!-- Daily Trends -->
+                  <div class="col-md-6">
+                    <div class="card">
+                      <div class="card-header">
+                        <h4 class="card-title"><i class="fas fa-calendar-day"></i> Daily Trends (90 Days)</h4>
+                      </div>
+                      <div class="card-body">
+                        <div class="chart-container">
+                          <canvas id="dailyTrendsChart"></canvas>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
+                  <!-- Day of Week Patterns -->
+                  <div class="col-md-6">
+                    <div class="card">
+                      <div class="card-header">
+                        <h4 class="card-title"><i class="fas fa-calendar-week"></i> Day of Week Patterns</h4>
+                      </div>
+                      <div class="card-body">
+                        <div class="chart-container">
+                          <canvas id="dayOfWeekChart"></canvas>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Peak Hours & Monthly Patterns -->
+                <div class="row mt-3">
+                  <div class="col-md-6">
+                    <div class="card">
+                      <div class="card-header">
+                        <h4 class="card-title"><i class="fas fa-clock"></i> Peak Hours Analysis</h4>
+                      </div>
+                      <div class="card-body">
+                        <div class="chart-container">
+                          <canvas id="peakHoursChart"></canvas>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div class="col-md-6">
+                    <div class="card">
+                      <div class="card-header">
+                        <h4 class="card-title"><i class="fas fa-calendar-alt"></i> Monthly Patterns (12 Months)</h4>
+                      </div>
+                      <div class="card-body">
+                        <div class="chart-container">
+                          <canvas id="monthlyPatternsChart"></canvas>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Comparative Analysis -->
+                <div class="row mt-3">
+                  <div class="col-md-6">
+                    <div class="card">
+                      <div class="card-header">
+                        <h4 class="card-title"><i class="fas fa-exchange-alt"></i> Month-over-Month Comparison</h4>
+                      </div>
+                      <div class="card-body">
+                        <div class="row text-center">
+                          <div class="col-6">
+                            <h3>{{ mom_comparison.current_count }}</h3>
+                            <p class="text-muted">Current Period</p>
+                          </div>
+                          <div class="col-6">
+                            <h3>{{ mom_comparison.previous_count }}</h3>
+                            <p class="text-muted">Previous Period</p>
+                          </div>
+                        </div>
+                        <div class="text-center">
+                          <h2 class="trend-{{ mom_comparison.trend }}">
+                            <i class="fas fa-arrow-{{ mom_comparison.trend|yesno:'up,down,right' }}"></i>
+                            {{ mom_comparison.change_pct|floatformat:1 }}%
+                          </h2>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div class="col-md-6">
+                    <div class="card">
+                      <div class="card-header">
+                        <h4 class="card-title"><i class="fas fa-exchange-alt"></i> Year-over-Year Comparison</h4>
+                      </div>
+                      <div class="card-body">
+                        <div class="row text-center">
+                          <div class="col-6">
+                            <h3>{{ yoy_comparison.current_count }}</h3>
+                            <p class="text-muted">This Year</p>
+                          </div>
+                          <div class="col-6">
+                            <h3>{{ yoy_comparison.previous_count }}</h3>
+                            <p class="text-muted">Last Year</p>
+                          </div>
+                        </div>
+                        <div class="text-center">
+                          <h2 class="trend-{{ yoy_comparison.trend }}">
+                            <i class="fas fa-arrow-{{ yoy_comparison.trend|yesno:'up,down,right' }}"></i>
+                            {{ yoy_comparison.change_pct|floatformat:1 }}%
+                          </h2>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- NETWORK ANALYSIS TAB -->
+              <div class="tab-pane fade" id="network">
+                <div class="row">
+                  <div class="col-md-6">
+                    <div class="card">
+                      <div class="card-header">
+                        <h4 class="card-title"><i class="fas fa-users"></i> FIT Collaboration Network</h4>
+                      </div>
+                      <div class="card-body">
+                        {{ fit_network|safe }}
+                      </div>
+                    </div>
+                  </div>
+
+                  <div class="col-md-6">
+                    <div class="card">
+                      <div class="card-header">
+                        <h4 class="card-title"><i class="fas fa-map-marker-alt"></i> Location Connectivity</h4>
+                      </div>
+                      <div class="card-body">
+                        {{ location_network|safe }}
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Movement Patterns (from tracked phones) -->
+                {% if movement_patterns %}
+                <div class="row mt-3">
+                  <div class="col-md-12">
+                    <div class="card">
+                      <div class="card-header">
+                        <h4 class="card-title"><i class="fas fa-mobile-alt"></i> Movement Patterns (Tracked Devices)</h4>
+                      </div>
+                      <div class="card-body">
+                        {{ movement_patterns|safe }}
+                      </div>
+                    </div>
+                  </div>
+                </div>
+                {% endif %}
+              </div>
+
+              <!-- STATISTICAL REPORTS TAB -->
+              <div class="tab-pane fade" id="statistical">
+                <div class="row">
+                  <!-- Priority Distribution -->
+                  <div class="col-md-6">
+                    <div class="card">
+                      <div class="card-header">
+                        <h4 class="card-title"><i class="fas fa-flag"></i> Priority Distribution</h4>
+                      </div>
+                      <div class="card-body">
+                        <div class="chart-container">
+                          <canvas id="priorityChart"></canvas>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
+                  <!-- Status Distribution -->
+                  <div class="col-md-6">
+                    <div class="card">
+                      <div class="card-header">
+                        <h4 class="card-title"><i class="fas fa-tasks"></i> Status Distribution</h4>
+                      </div>
+                      <div class="card-body">
+                        <div class="chart-container">
+                          <canvas id="statusChart"></canvas>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Event Type Analysis -->
+                <div class="row mt-3">
+                  <div class="col-md-12">
+                    <div class="card">
+                      <div class="card-header">
+                        <h4 class="card-title"><i class="fas fa-exclamation-circle"></i> Top Event Types</h4>
+                      </div>
+                      <div class="card-body">
+                        <div class="table-responsive">
+                          <table class="table table-hover">
+                            <thead>
+                              <tr>
+                                <th>Event Type</th>
+                                <th>Severity</th>
+                                <th>Total Count</th>
+                                <th>Avg Casualties</th>
+                                <th>Unresolved</th>
+                                <th>Trend</th>
+                              </tr>
+                            </thead>
+                            <tbody>
+                              {% for event in event_type_analysis %}
+                              <tr>
+                                <td><strong>{{ event.event_type__name }}</strong></td>
+                                <td>
+                                  <span class="risk-badge risk-{{ event.event_type__severity }}">
+                                    {{ event.event_type__severity|upper }}
+                                  </span>
+                                </td>
+                                <td>{{ event.count }}</td>
+                                <td>{{ event.avg_casualties|floatformat:1 }}</td>
+                                <td>{{ event.unresolved }}</td>
+                                <td>
+                                  <div class="progress" style="height: 10px;">
+                                    <div class="progress-bar bg-primary" style="width: {{ event.count|floatformat:0 }}%"></div>
+                                  </div>
+                                </td>
+                              </tr>
+                              {% empty %}
+                              <tr>
+                                <td colspan="6" class="text-center text-muted">No data available</td>
+                              </tr>
+                              {% endfor %}
+                            </tbody>
+                          </table>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Data Quality Metrics -->
+                <div class="row mt-3">
+                  <div class="col-md-12">
+                    <div class="card">
+                      <div class="card-header">
+                        <h4 class="card-title"><i class="fas fa-check-double"></i> Data Quality Metrics</h4>
+                      </div>
+                      <div class="card-body">
+                        <div class="row">
+                          <div class="col-md-3">
+                            <h6 class="text-muted">Verified Records</h6>
+                            <h3>{{ data_quality.verified_percentage|floatformat:1 }}%</h3>
+                            <div class="quality-indicator">
+                              <div class="quality-bar quality-{% if data_quality.verified_percentage > 75 %}high{% elif data_quality.verified_percentage > 50 %}medium{% else %}low{% endif %}"
+                                   style="width: {{ data_quality.verified_percentage }}%"></div>
+                            </div>
+                          </div>
+                          <div class="col-md-3">
+                            <h6 class="text-muted">Complete Records</h6>
+                            <h3>{{ data_quality.complete_records }}</h3>
+                            <p class="text-muted small">Out of {{ total_incidents }}</p>
+                          </div>
+                          <div class="col-md-3">
+                            <h6 class="text-muted">Missing Coordinates</h6>
+                            <h3>{{ data_quality.missing_coordinates }}</h3>
+                            <p class="text-muted small">Locations without GPS</p>
+                          </div>
+                          <div class="col-md-3">
+                            <h6 class="text-muted">Data Freshness</h6>
+                            <h3>{{ data_quality.data_freshness|floatformat:1 }} days</h3>
+                            <p class="text-muted small">Average age of data</p>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+          </div>
+        </div>
+
+        <footer class="footer">
+          <div class="container-fluid d-flex justify-content-between">
+            <div class="copyright">2026, KDF GEOINT Operations Center - Advanced Analytics Engine v2.0</div>
+            <div class="text-muted small">
+              <i class="fas fa-database"></i> {{ total_incidents }} records analyzed
+              | <i class="fas fa-clock"></i> Last updated: {{ now|date:"Y-m-d H:i" }}
+            </div>
+          </div>
+        </footer>
+      </div>
+    </div>
+
+    <!-- Scripts -->
+    <script src="{% static 'kaiadmin-lite-1.2.0/assets/js/core/jquery-3.7.1.min.js' %}"></script>
+    <script src="{% static 'kaiadmin-lite-1.2.0/assets/js/core/popper.min.js' %}"></script>
+    <script src="{% static 'kaiadmin-lite-1.2.0/assets/js/core/bootstrap.min.js' %}"></script>
+    <script src="{% static 'kaiadmin-lite-1.2.0/assets/js/plugin/jquery-scrollbar/jquery.scrollbar.min.js' %}"></script>
+    <script src="{% static 'kaiadmin-lite-1.2.0/assets/js/kaiadmin.min.js' %}"></script>
+    
+    <!-- Leaflet -->
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script src="https://unpkg.com/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js"></script>
+    
+    <script>
+      // Parse data from Django
+      const hotspots = {{ hotspots|safe }};
+      const clusters = {{ clusters|safe }};
+      const densityMap = {{ density_map|safe }};
+      const dailyTrends = {{ daily_trends|safe }};
+      const monthlyPatterns = {{ monthly_patterns|safe }};
+      const dayOfWeek = {{ day_of_week|safe }};
+      const peakHours = {{ peak_hours|safe }};
+      const predictions = {{ predictions|safe }};
+      const priorityDist = {{ priority_dist|safe }};
+      const statusDist = {{ status_dist|safe }};
+      const allIncidents = {{ all_incidents_map|safe }};
+      const eventCorrelations = {{ event_correlations|safe }};
+
+      let map, hotspotLayer, clusterLayer, densityLayer, baseLayers;
+
+      // Initialize Hotspot Map
+      function initMap() {
+        map = L.map('hotspotMap', {
+          minZoom: 2,
+          maxZoom: 22
+        }).setView([0, 37], 6);
+        
+        // Define multiple base map layers
+        const satelliteLayer = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
+          attribution: '© Esri, Maxar, Earthstar Geographics',
+          maxZoom: 22,
+          id: 'satellite'
+        });
+        
+        const satelliteLabelsLayer = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}', {
+          attribution: '© Esri',
+          maxZoom: 22
+        });
+        
+        const satelliteWithLabels = L.layerGroup([satelliteLayer, satelliteLabelsLayer]);
+        
+        const streetLayer = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+          attribution: '© OpenStreetMap contributors',
+          maxZoom: 22,
+          id: 'street'
+        });
+        
+        const topoLayer = L.tileLayer('https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png', {
+          attribution: '© OpenTopoMap contributors',
+          maxZoom: 17,
+          id: 'topo'
+        });
+        
+        const darkLayer = L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
+          attribution: '© CartoDB',
+          maxZoom: 22,
+          id: 'dark'
+        });
+        
+        // Add satellite with labels as default
+        satelliteWithLabels.addTo(map);
+        
+        // Define base layers for layer control
+        baseLayers = {
+          "🛰️ Satellite + Labels": satelliteWithLabels,
+          "🛰️ Satellite Only": satelliteLayer,
+          "🗺️ Street Map": streetLayer,
+          "🏔️ Topographic": topoLayer,
+          "🌙 Dark Mode": darkLayer
+        };
+        
+        // Initialize layers
+        hotspotLayer = L.layerGroup();
+        clusterLayer = L.markerClusterGroup();
+        densityLayer = L.layerGroup();
+        
+        // Add layer control
+        L.control.layers(baseLayers, {
+          "🔥 Hotspots": hotspotLayer,
+          "📍 Clusters": clusterLayer,
+          "📊 Density": densityLayer
+        }).addTo(map);
+        
+        // Add scale control
+        L.control.scale({
+          imperial: false,
+          metric: true
+        }).addTo(map);
+
+        showHotspots();
+      }
+
+      function showHotspots() {
+        clearLayers();
+        
+        hotspots.forEach(spot => {
+          const color = spot.severity === 'critical' ? '#dc3545' : spot.severity === 'high' ? '#fd7e14' : '#ffc107';
+          const borderColor = spot.severity === 'critical' ? '#a02a2a' : spot.severity === 'high' ? '#d86800' : '#cc9a00';
+          const radius = spot.count * 5000;
+          
+          // Create main hotspot circle
+          const circle = L.circle([spot.lat, spot.lng], {
+            color: borderColor,
+            fillColor: color,
+            fillOpacity: 0.6,
+            opacity: 0.9,
+            weight: 3,
+            radius: radius
+          }).bindPopup(`
+            <div style="min-width: 200px;">
+              <h5 style="margin: 0 0 10px 0; color: ${color}; font-weight: bold;">
+                <i class="fas fa-map-marker-alt"></i> ${spot.name}
+              </h5>
+              <hr style="margin: 5px 0;">
+              <table style="width: 100%; font-size: 13px;">
+                <tr><td><strong>📊 Incidents:</strong></td><td>${spot.count}</td></tr>
+                <tr><td><strong>⚠️ High Priority:</strong></td><td>${spot.high_priority}</td></tr>
+                <tr><td><strong>👥 Avg Casualties:</strong></td><td>${spot.casualties}</td></tr>
+                <tr><td><strong>📏 Radius:</strong></td><td>${(radius/1000).toFixed(2)} km</td></tr>
+                <tr><td><strong>🔴 Severity:</strong></td><td style="text-transform: uppercase; font-weight: bold; color: ${color};">${spot.severity}</td></tr>
+              </table>
+            </div>
+          `);
+          
+          // Add tooltip on hover
+          circle.bindTooltip(`<strong>${spot.name}</strong><br>Incidents: ${spot.count}<br>Radius: ${(radius/1000).toFixed(2)} km`, {
+            permanent: false,
+            direction: 'top'
+          });
+          
+          // Create a permanent label for the hotspot
+          const label = L.marker([spot.lat, spot.lng], {
+            icon: L.divIcon({
+              className: 'hotspot-label',
+              html: `<div style="
+                background: rgba(0,0,0,0.75);
+                color: white;
+                padding: 4px 8px;
+                border-radius: 4px;
+                font-size: 11px;
+                font-weight: bold;
+                white-space: nowrap;
+                border: 2px solid ${color};
+                box-shadow: 0 2px 4px rgba(0,0,0,0.3);
+              ">${spot.name} (${spot.count})</div>`,
+              iconSize: null
+            })
+          });
+          
+          // Add outer radius indicator ring
+          const outerRing = L.circle([spot.lat, spot.lng], {
+            color: borderColor,
+            fillColor: 'none',
+            fillOpacity: 0,
+            opacity: 0.4,
+            weight: 2,
+            dashArray: '5, 5',
+            radius: radius * 1.2
+          });
+          
+          hotspotLayer.addLayer(outerRing);
+          hotspotLayer.addLayer(circle);
+          hotspotLayer.addLayer(label);
+        });
+        
+        hotspotLayer.addTo(map);
+        if (hotspots.length > 0) {
+          map.fitBounds(hotspotLayer.getBounds(), { padding: [50, 50] });
+        }
+      }
+
+      function showClusters() {
+        clearLayers();
+        
+        clusters.forEach(cluster => {
+          const color = cluster.severity === 'critical' ? '#dc3545' : cluster.severity === 'high' ? '#fd7e14' : '#ffc107';
+          
+          // Custom cluster icon
+          const clusterIcon = L.divIcon({
+            className: 'cluster-marker',
+            html: `<div style="
+              background: ${color};
+              width: 40px;
+              height: 40px;
+              border-radius: 50%;
+              border: 3px solid white;
+              box-shadow: 0 3px 6px rgba(0,0,0,0.4);
+              display: flex;
+              align-items: center;
+              justify-content: center;
+              color: white;
+              font-weight: bold;
+              font-size: 14px;
+            ">${cluster.incident_count}</div>`,
+            iconSize: [40, 40]
+          });
+          
+          const marker = L.marker([cluster.center_lat, cluster.center_lng], { icon: clusterIcon })
+            .bindPopup(`
+              <div style="min-width: 180px;">
+                <h5 style="margin: 0 0 10px 0; color: ${color}; font-weight: bold;">
+                  <i class="fas fa-layer-group"></i> Cluster #${cluster.id}
+                </h5>
+                <hr style="margin: 5px 0;">
+                <table style="width: 100%; font-size: 13px;">
+                  <tr><td><strong>📊 Incidents:</strong></td><td>${cluster.incident_count}</td></tr>
+                  <tr><td><strong>🔴 Severity:</strong></td><td style="text-transform: uppercase; font-weight: bold; color: ${color};">${cluster.severity}</td></tr>
+                </table>
+              </div>
+            `)
+            .bindTooltip(`Cluster #${cluster.id}: ${cluster.incident_count} incidents`, {
+              permanent: false,
+              direction: 'top'
+            });
+          clusterLayer.addLayer(marker);
+        });
+        
+        clusterLayer.addTo(map);
+        if (clusters.length > 0) {
+          map.fitBounds(clusterLayer.getBounds(), { padding: [50, 50] });
+        }
+      }
+
+      function showDensity() {
+        clearLayers();
+        
+        densityMap.forEach(point => {
+          const color = point.level === 'high' ? '#dc3545' : point.level === 'medium' ? '#fd7e14' : '#ffc107';
+          const radius = point.density * 50000;
+          
+          const circle = L.circle([point.lat, point.lng], {
+            color: color,
+            fillColor: color,
+            fillOpacity: 0.4,
+            opacity: 0.7,
+            weight: 2,
+            radius: radius
+          }).bindPopup(`
+            <div style="min-width: 180px;">
+              <h5 style="margin: 0 0 10px 0; color: ${color}; font-weight: bold;">
+                <i class="fas fa-th"></i> Density Zone
+              </h5>
+              <hr style="margin: 5px 0;">
+              <table style="width: 100%; font-size: 13px;">
+                <tr><td><strong>📊 Density:</strong></td><td>${point.density.toFixed(2)}</td></tr>
+                <tr><td><strong>📏 Radius:</strong></td><td>${(radius/1000).toFixed(2)} km</td></tr>
+                <tr><td><strong>📈 Level:</strong></td><td style="text-transform: uppercase; font-weight: bold; color: ${color};">${point.level}</td></tr>
+              </table>
+            </div>
+          `).bindTooltip(`Density: ${point.level} (${point.density.toFixed(2)})`, {
+            permanent: false,
+            direction: 'top'
+          });
+          
+          densityLayer.addLayer(circle);
+        });
+        
+        densityLayer.addTo(map);
+        if (densityMap.length > 0) {
+          map.fitBounds(densityLayer.getBounds(), { padding: [50, 50] });
+        }
+      }
+
+      function clearLayers() {
+        map.removeLayer(hotspotLayer);
+        map.removeLayer(clusterLayer);
+        map.removeLayer(densityLayer);
+      }
+
+      // Initialize Charts
+      document.addEventListener('DOMContentLoaded', function() {
+        initMap();
+        initCharts();
+      });
+
+      function initCharts() {
+        // Daily Trends Chart
+        if (dailyTrends.length > 0) {
+          new Chart(document.getElementById('dailyTrendsChart'), {
+            type: 'line',
+            data: {
+              labels: dailyTrends.map(d => d.date),
+              datasets: [{
+                label: 'Total Incidents',
+                data: dailyTrends.map(d => d.count),
+                borderColor: '#667eea',
+                backgroundColor: 'rgba(102, 126, 234, 0.1)',
+                tension: 0.4
+              }, {
+                label: 'Urgent',
+                data: dailyTrends.map(d => d.urgent),
+                borderColor: '#f5576c',
+                backgroundColor: 'rgba(245, 87, 108, 0.1)',
+                tension: 0.4
+              }]
+            },
+            options: {
+              responsive: true,
+              maintainAspectRatio: false,
+              plugins: { legend: { position: 'top' } }
+            }
+          });
+        }
+
+        // Day of Week Chart
+        if (dayOfWeek.length > 0) {
+          new Chart(document.getElementById('dayOfWeekChart'), {
+            type: 'bar',
+            data: {
+              labels: dayOfWeek.map(d => d.day),
+              datasets: [{
+                label: 'Incidents by Day',
+                data: dayOfWeek.map(d => d.count),
+                backgroundColor: '#667eea'
+              }]
+            },
+            options: {
+              responsive: true,
+              maintainAspectRatio: false,
+              plugins: { legend: { display: false } }
+            }
+          });
+        }
+
+        // Peak Hours Chart
+        if (peakHours.length > 0) {
+          new Chart(document.getElementById('peakHoursChart'), {
+            type: 'line',
+            data: {
+              labels: peakHours.map(h => h.label),
+              datasets: [{
+                label: 'Incidents by Hour',
+                data: peakHours.map(h => h.count),
+                borderColor: '#38ef7d',
+                backgroundColor: 'rgba(56, 239, 125, 0.2)',
+                fill: true,
+                tension: 0.4
+              }]
+            },
+            options: {
+              responsive: true,
+              maintainAspectRatio: false,
+              plugins: { legend: { position: 'top' } }
+            }
+          });
+        }
+
+        // Monthly Patterns Chart
+        if (monthlyPatterns.length > 0) {
+          new Chart(document.getElementById('monthlyPatternsChart'), {
+            type: 'bar',
+            data: {
+              labels: monthlyPatterns.map(m => m.month),
+              datasets: [{
+                label: 'Incidents',
+                data: monthlyPatterns.map(m => m.count),
+                backgroundColor: '#4facfe',
+                yAxisID: 'y'
+              }, {
+                label: 'Avg Casualties',
+                data: monthlyPatterns.map(m => m.avg_casualties),
+                borderColor: '#f5576c',
+                type: 'line',
+                yAxisID: 'y1'
+              }]
+            },
+            options: {
+              responsive: true,
+              maintainAspectRatio: false,
+              scales: {
+                y: { position: 'left' },
+                y1: { position: 'right', grid: { drawOnChartArea: false } }
+              }
+            }
+          });
+        }
+
+        // Prediction Chart
+        if (predictions.length > 0) {
+          new Chart(document.getElementById('predictionChart'), {
+            type: 'line',
+            data: {
+              labels: predictions.map(p => p.date),
+              datasets: [{
+                label: 'Predicted Incidents',
+                data: predictions.map(p => p.predicted_count),
+                borderColor: '#667eea',
+                backgroundColor: 'rgba(102, 126, 234, 0.1)',
+                borderDash: [5, 5],
+                tension: 0.4
+              }]
+            },
+            options: {
+              responsive: true,
+              maintainAspectRatio: false,
+              plugins: { legend: { position: 'top' } }
+            }
+          });
+        }
+
+        // Priority Distribution Chart
+        if (priorityDist.length > 0) {
+          new Chart(document.getElementById('priorityChart'), {
+            type: 'doughnut',
+            data: {
+              labels: priorityDist.map(p => p.priority),
+              datasets: [{
+                data: priorityDist.map(p => p.count),
+                backgroundColor: ['#F25961', '#FFC700', '#1572E8', '#31CE36']
+              }]
+            },
+            options: {
+              responsive: true,
+              maintainAspectRatio: false
+            }
+          });
+        }
+
+        // Status Distribution Chart
+        if (statusDist.length > 0) {
+          new Chart(document.getElementById('statusChart'), {
+            type: 'pie',
+            data: {
+              labels: statusDist.map(s => s.status),
+              datasets: [{
+                data: statusDist.map(s => s.count),
+                backgroundColor: ['#667eea', '#764ba2', '#f093fb', '#4facfe', '#00f2fe']
+              }]
+            },
+            options: {
+              responsive: true,
+              maintainAspectRatio: false
+            }
+          });
+        }
+
+        // Event Correlations Chart
+        if (eventCorrelations.length > 0) {
+          new Chart(document.getElementById('correlationChart'), {
+            type: 'bar',
+            data: {
+              labels: eventCorrelations.map(c => `${c.event1} - ${c.event2}`),
+              datasets: [{
+                label: 'Co-occurrences',
+                data: eventCorrelations.map(c => c.co_occurrences),
+                backgroundColor: '#38ef7d'
+              }]
+            },
+            options: {
+              indexAxis: 'y',
+              responsive: true,
+              maintainAspectRatio: false,
+              plugins: { legend: { display: false } }
+            }
+          });
+        }
+      }
+    </script>
+  </body>
+</html>

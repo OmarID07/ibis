@@ -1,0 +1,1232 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta http-equiv="X-UA-Compatible" content="IE=edge" />
+    <title>Phone Tracker | KDF GEOINT</title>
+    <meta content="width=device-width, initial-scale=1.0, shrink-to-fit=no" name="viewport" />
+    <link rel="icon" href="{% static 'kaiadmin-lite-1.2.0/assets/img/kaiadmin/favicon.ico' %}" type="image/x-icon" />
+    
+    <script src="{% static 'kaiadmin-lite-1.2.0/assets/js/plugin/webfont/webfont.min.js' %}"></script>
+    <script>
+      WebFont.load({
+        google: { families: ["Public Sans:300,400,500,600,700"] },
+        custom: {
+          families: ["Font Awesome 5 Solid", "Font Awesome 5 Regular", "Font Awesome 5 Brands", "simple-line-icons"],
+          urls: ["{% static 'kaiadmin-lite-1.2.0/assets/css/fonts.min.css' %}"],
+        },
+        active: function () { sessionStorage.fonts = true; },
+      });
+    </script>
+
+    <link rel="stylesheet" href="{% static 'kaiadmin-lite-1.2.0/assets/css/bootstrap.min.css' %}" />
+    <link rel="stylesheet" href="{% static 'kaiadmin-lite-1.2.0/assets/css/plugins.min.css' %}" />
+    <link rel="stylesheet" href="{% static 'kaiadmin-lite-1.2.0/assets/css/kaiadmin.min.css' %}" />
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    
+    <style>
+      .tracker-container {
+        height: calc(100vh - 140px);
+        display: flex;
+        gap: 15px;
+      }
+      .tracker-left {
+        width: 350px;
+        display: flex;
+        flex-direction: column;
+        background: #fff;
+        border-radius: 8px;
+        padding: 20px;
+        overflow-y: auto;
+      }
+      .tracker-right {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        background: #fff;
+        border-radius: 8px;
+        padding: 20px;
+      }
+      #trackerMap {
+        width: 100%;
+        height: 100%;
+        border-radius: 8px;
+        border: 2px solid #dee2e6;
+      }
+      .phone-item {
+        background: #f8f9fa;
+        border: 2px solid #dee2e6;
+        border-radius: 8px;
+        padding: 15px;
+        margin-bottom: 15px;
+        cursor: pointer;
+        transition: all 0.3s;
+        position: relative;
+      }
+      .phone-item:hover {
+        border-color: #3498db;
+        box-shadow: 0 2px 8px rgba(52, 152, 219, 0.2);
+      }
+      .phone-item.active {
+        background: #e3f2fd;
+        border-color: #2196f3;
+      }
+      .phone-item.tracking {
+        border-color: #27ae60;
+        background: #d4edda;
+      }
+      .phone-number {
+        font-size: 18px;
+        font-weight: bold;
+        color: #212529;
+        margin-bottom: 8px;
+      }
+      .phone-status {
+        display: flex;
+        align-items: center;
+        gap: 5px;
+        font-size: 13px;
+        margin-bottom: 5px;
+      }
+      .status-indicator {
+        width: 10px;
+        height: 10px;
+        border-radius: 50%;
+        display: inline-block;
+      }
+      .status-online {
+        background: #27ae60;
+        box-shadow: 0 0 8px #27ae60;
+        animation: pulse 2s infinite;
+      }
+      .status-offline {
+        background: #95a5a6;
+      }
+      @keyframes pulse {
+        0%, 100% { opacity: 1; }
+        50% { opacity: 0.5; }
+      }
+      .phone-meta {
+        font-size: 12px;
+        color: #6c757d;
+        margin-bottom: 3px;
+      }
+      .phone-actions {
+        display: flex;
+        gap: 5px;
+        margin-top: 10px;
+      }
+      .phone-actions button {
+        flex: 1;
+        font-size: 11px;
+        padding: 5px;
+      }
+      .add-phone-btn {
+        width: 100%;
+        margin-bottom: 20px;
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        border: none;
+        color: white;
+        font-weight: 600;
+      }
+      .stats-grid {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 10px;
+        margin-bottom: 20px;
+      }
+      .stat-card {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+        padding: 15px;
+        border-radius: 8px;
+        text-align: center;
+      }
+      .stat-card:nth-child(2) {
+        background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+      }
+      .stat-number {
+        font-size: 24px;
+        font-weight: bold;
+        margin-bottom: 3px;
+      }
+      .stat-label {
+        font-size: 11px;
+        opacity: 0.9;
+      }
+      .tracking-info {
+        background: #fff3cd;
+        border: 1px solid #ffc107;
+        border-radius: 8px;
+        padding: 12px;
+        margin-bottom: 15px;
+        font-size: 13px;
+      }
+      .location-history {
+        max-height: 200px;
+        overflow-y: auto;
+        background: #f8f9fa;
+        border-radius: 5px;
+        padding: 10px;
+        margin-top: 10px;
+      }
+      .history-item {
+        font-size: 12px;
+        padding: 5px 0;
+        border-bottom: 1px solid #dee2e6;
+      }
+      .phone-marker {
+        background: #e74c3c;
+        width: 30px;
+        height: 30px;
+        border-radius: 50%;
+        border: 3px solid white;
+        box-shadow: 0 2px 8px rgba(0,0,0,0.3);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: white;
+        font-size: 14px;
+      }
+      .trail-line {
+        stroke: #3498db;
+        stroke-width: 3;
+        stroke-dasharray: 5, 5;
+        fill: none;
+      }
+      .indoor-panel {
+        background: #fff;
+        border: 2px solid #dee2e6;
+        border-radius: 8px;
+        padding: 15px;
+        margin-bottom: 15px;
+      }
+      .indoor-toggle {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 10px;
+      }
+      .beacon-item {
+        background: #f8f9fa;
+        border-left: 4px solid #3498db;
+        padding: 8px;
+        margin-bottom: 8px;
+        border-radius: 4px;
+        font-size: 12px;
+      }
+      .signal-strength {
+        display: flex;
+        gap: 3px;
+        align-items: flex-end;
+      }
+      .signal-bar {
+        width: 5px;
+        background: #dee2e6;
+        border-radius: 2px;
+      }
+      .signal-bar.active {
+        background: #27ae60;
+      }
+      .signal-bar:nth-child(1) { height: 8px; }
+      .signal-bar:nth-child(2) { height: 12px; }
+      .signal-bar:nth-child(3) { height: 16px; }
+      .signal-bar:nth-child(4) { height: 20px; }
+      .signal-bar:nth-child(5) { height: 24px; }
+      .floor-selector {
+        display: flex;
+        gap: 5px;
+        margin-top: 10px;
+      }
+      .floor-btn {
+        flex: 1;
+        padding: 5px;
+        border: 2px solid #dee2e6;
+        background: #fff;
+        border-radius: 4px;
+        cursor: pointer;
+        font-size: 12px;
+        font-weight: 600;
+      }
+      .floor-btn.active {
+        background: #3498db;
+        color: white;
+        border-color: #2980b9;
+      }
+      .indoor-marker {
+        background: #9b59b6;
+        width: 20px;
+        height: 20px;
+        border-radius: 50%;
+        border: 2px solid white;
+        box-shadow: 0 0 10px rgba(155, 89, 182, 0.6);
+        animation: pulse-indoor 2s infinite;
+      }
+      @keyframes pulse-indoor {
+        0%, 100% { transform: scale(1); }
+        50% { transform: scale(1.2); }
+      }
+      .beacon-marker {
+        background: #f39c12;
+        width: 16px;
+        height: 16px;
+        border-radius: 50%;
+        border: 2px solid white;
+        position: relative;
+      }
+      .beacon-pulse {
+        position: absolute;
+        width: 30px;
+        height: 30px;
+        border: 2px solid #f39c12;
+        border-radius: 50%;
+        top: -9px;
+        left: -9px;
+        animation: beacon-pulse 1.5s infinite;
+        opacity: 0;
+      }
+      @keyframes beacon-pulse {
+        0% { transform: scale(0.5); opacity: 1; }
+        100% { transform: scale(2); opacity: 0; }
+      }
+      .access-point-marker {
+        background: #16a085;
+        width: 18px;
+        height: 18px;
+        border-radius: 4px;
+        border: 2px solid white;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: white;
+        font-size: 10px;
+      }
+      .indoor-mode-badge {
+        display: inline-block;
+        background: #9b59b6;
+        color: white;
+        padding: 3px 8px;
+        border-radius: 12px;
+        font-size: 10px;
+        font-weight: 600;
+        margin-left: 8px;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="wrapper">
+      {% include 'dashboard/includes/sidebar.html' %}
+
+      <div class="main-panel">
+        {% include 'dashboard/includes/header.html' %}
+
+        <div class="container">
+          <div class="page-inner">
+            <div class="page-header">
+              <h3 class="fw-bold mb-3">Real-Time Phone Tracker</h3>
+              <ul class="breadcrumbs mb-3">
+                <li class="nav-home"><a href="{% url 'dashboard:dashboard' %}"><i class="icon-home"></i></a></li>
+                <li class="separator"><i class="icon-arrow-right"></i></li>
+                <li class="nav-item"><a href="{% url 'dashboard:phone_tracker' %}">Phone Tracker</a></li>
+              </ul>
+            </div>
+
+            <div class="tracker-container">
+              <!-- Left Panel: Phone List & Controls -->
+              <div class="tracker-left">
+                <h5 class="mb-3"><i class="fas fa-mobile-alt"></i> Tracked Phones</h5>
+                
+                <button class="btn add-phone-btn" onclick="addPhone()">
+                  <i class="fas fa-plus"></i> Add Phone Number
+                </button>
+
+                <!-- Statistics -->
+                <div class="stats-grid">
+                  <div class="stat-card">
+                    <div class="stat-number" id="totalPhones">0</div>
+                    <div class="stat-label">Total Phones</div>
+                  </div>
+                  <div class="stat-card">
+                    <div class="stat-number" id="activePhones">0</div>
+                    <div class="stat-label">Active Now</div>
+                  </div>
+                </div>
+
+                <!-- Tracking Info -->
+                <div class="tracking-info">
+                  <i class="fas fa-info-circle"></i> 
+                  <strong>Note:</strong> Real-time tracking requires proper authorization and API integration with telecom services.
+                </div>
+
+                <!-- Indoor Tracking Panel -->
+                <div class="indoor-panel">
+                  <div class="indoor-toggle">
+                    <h6 class="mb-0"><i class="fas fa-building"></i> Indoor Tracking</h6>
+                    <div class="form-check form-switch">
+                      <input class="form-check-input" type="checkbox" id="indoorModeToggle" onchange="toggleIndoorMode()">
+                    </div>
+                  </div>
+                  
+                  <div id="indoorControls" style="display: none;">
+                    <div class="mb-2">
+                      <label class="form-label" style="font-size: 12px; font-weight: 600;">Building</label>
+                      <select class="form-select form-select-sm" id="buildingSelect" onchange="changeBuilding()">
+                        <option value="">Select Building...</option>
+                        <option value="building1">KDF Headquarters</option>
+                        <option value="building2">Intelligence Center</option>
+                        <option value="building3">Operations Base</option>
+                      </select>
+                    </div>
+                    
+                    <div class="mb-2">
+                      <label class="form-label" style="font-size: 12px; font-weight: 600;">Floor Level</label>
+                      <div class="floor-selector" id="floorSelector">
+                        <button class="floor-btn" onclick="selectFloor(5)">5F</button>
+                        <button class="floor-btn" onclick="selectFloor(4)">4F</button>
+                        <button class="floor-btn" onclick="selectFloor(3)">3F</button>
+                        <button class="floor-btn" onclick="selectFloor(2)">2F</button>
+                        <button class="floor-btn active" onclick="selectFloor(1)">1F</button>
+                        <button class="floor-btn" onclick="selectFloor(0)">GF</button>
+                      </div>
+                    </div>
+
+                    <div class="mb-2">
+                      <label class="form-label" style="font-size: 12px; font-weight: 600;">Positioning Method</label>
+                      <select class="form-select form-select-sm" id="indoorMethod">
+                        <option value="wifi">WiFi Triangulation</option>
+                        <option value="bluetooth">Bluetooth Beacons</option>
+                        <option value="hybrid">WiFi + Bluetooth</option>
+                      </select>
+                    </div>
+
+                    <button class="btn btn-sm btn-primary w-100 mt-2" onclick="scanBeacons()">
+                      <i class="fas fa-broadcast-tower"></i> Scan Beacons/APs
+                    </button>
+
+                    <!-- Beacon/AP List -->
+                    <div id="beaconList" style="max-height: 150px; overflow-y: auto; margin-top: 10px;">
+                      <p class="text-muted text-center" style="font-size: 11px;">No beacons detected</p>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Phone List -->
+                <div id="phoneList">
+                  <p class="text-muted text-center">No phones added yet</p>
+                </div>
+              </div>
+
+              <!-- Right Panel: Map -->
+              <div class="tracker-right">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px;">
+                  <h5 class="mb-0">
+                    <i class="fas fa-map-marked-alt"></i> 
+                    <span id="mapTitle">Live Tracking Map</span>
+                    <span id="indoorBadge" class="indoor-mode-badge" style="display: none;">INDOOR MODE</span>
+                  </h5>
+                  <div>
+                    <button class="btn btn-sm btn-primary" onclick="toggleAutoRefresh()">
+                      <i class="fas fa-sync-alt"></i> <span id="refreshStatus">Auto Refresh: OFF</span>
+                    </button>
+                    <button class="btn btn-sm btn-success" onclick="refreshAllLocations()">
+                      <i class="fas fa-redo"></i> Refresh All
+                    </button>
+                  </div>
+                </div>
+                <div id="trackerMap" style="flex: 1; min-height: 500px;"></div>
+              </div>
+            </div>
+
+          </div>
+        </div>
+
+        <footer class="footer">
+          <div class="container-fluid d-flex justify-content-between">
+            <div class="copyright">2026, KDF GEOINT Dashboard</div>
+          </div>
+        </footer>
+      </div>
+    </div>
+
+    <!-- Add Phone Modal -->
+    <div class="modal fade" id="addPhoneModal" tabindex="-1">
+      <div class="modal-dialog">
+        <div class="modal-content">
+          <div class="modal-header">
+            <h5 class="modal-title">Add Phone Number</h5>
+            <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+          </div>
+          <div class="modal-body">
+            <div class="mb-3">
+              <label class="form-label">Phone Number</label>
+              <input type="text" class="form-control" id="phoneNumberInput" placeholder="+254712345678">
+              <small class="text-muted">Include country code (e.g., +254 for Kenya)</small>
+            </div>
+            <div class="mb-3">
+              <label class="form-label">Alias/Name (Optional)</label>
+              <input type="text" class="form-control" id="phoneAliasInput" placeholder="e.g., Target Alpha">
+            </div> (Outdoor)</option>
+                <option value="cell">Cell Tower Triangulation</option>
+                <option value="wifi">WiFi Positioning (Indoor/Outdoor)</option>
+                <option value="bluetooth">Bluetooth Beacons (Indoor)</option>
+                <option value="hybrid">Hybrid (All Methods)</option>
+              </select>
+            </div>
+            <div class="mb-3">
+              <div class="form-check">
+                <input class="form-check-input" type="checkbox" id="enableIndoorTracking">
+                <label class="form-check-label" for="enableIndoorTracking">
+                  Enable Indoor Tracking (ArcGIS Indoors)
+                </label>
+              </divn value="gps">GPS Tracking</option>
+                <option value="cell">Cell Tower Triangulation</option>
+                <option value="wifi">WiFi Positioning</option>
+                <option value="hybrid">Hybrid (All Methods)</option>
+              </select>
+            </div>
+          </div>
+          <div class="modal-footer">
+            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+            <button type="button" class="btn btn-primary" onclick="confirmAddPhone()">
+              <i class="fas fa-plus"></i> Add & Track
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <script src="{% static 'kaiadmin-lite-1.2.0/assets/js/core/jquery-3.7.1.min.js' %}"></script>
+    <script src="{% static 'kaiadmin-lite-1.2.0/assets/js/core/popper.min.js' %}"></script>
+    <script src="{% static 'kaiadmin-lite-1.2.0/assets/js/core/bootstrap.min.js' %}"></script>
+    <script src="{% static 'kaiadmin-lite-1.2.0/assets/js/plugin/bootstrap-notify/bootstrap-notify.min.js' %}"></script>
+    <script src="{% static 'kaiadmin-lite-1.2.0/assets/js/kaiadmin.min.js' %}"></script>
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+    <script>
+      let trackerMap;
+      let phoneMarkers = {};
+      let phoneTrails = {};
+      let trackedPhones = [];
+      let autoRefresh = false;
+      let refreshInterval;
+      let selectedPhoneId = null;
+      let indoorMode = false;
+      let currentFloor = 1;
+      let currentBuilding = null;
+      let beaconMarkers = [];
+      let accessPointMarkers = [];
+      let indoorOverlay = null;
+
+      $(document).ready(function() {
+        initMap();
+        loadSampleData(); // For demonstration
+      });
+
+      function initMap() {
+        try {
+          trackerMap = L.map('trackerMap').setView([0.0236, 37.9062], 6);
+          
+          // Add multiple base layers
+          const streetLayer = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+            attribution: '© OpenStreetMap contributors',
+            maxZoom: 19
+          });
+          
+          const satelliteLayer = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
+            attribution: '© Esri',
+            maxZoom: 19
+          });
+
+          streetLayer.addTo(trackerMap);
+
+          const baseLayers = {
+            "Street": streetLayer,
+            "Satellite": satelliteLayer
+          };
+
+          L.control.layers(baseLayers).addTo(trackerMap);
+          
+          // Ensure map renders properly
+          setTimeout(() => {
+            trackerMap.invalidateSize();
+          }, 250);
+          
+          console.log('Map initialized successfully');
+        } catch (error) {
+          console.error('Map initialization error:', error);
+          $.notify({
+            icon: 'fas fa-exclamation-triangle',
+            message: 'Error initializing map: ' + error.message
+          }, {
+            type: 'danger',
+            placement: { from: 'top', align: 'right' },
+            time: 5000
+          });
+        }
+      }
+
+      function toggleIndoorMode() {
+        indoorMode = $('#indoorModeToggle').is(':checked');
+        
+        if (indoorMode) {
+          $('#indoorControls').slideDown();
+          $('#indoorBadge').show();
+          $('#mapTitle').text('Indoor Tracking Map');
+          
+          $.notify({
+            icon: 'fas fa-building',
+            message: 'Indoor tracking mode enabled'
+          }, {
+            type: 'info',
+            placement: { from: 'top', align: 'right' },
+            time: 2000
+          });
+        } else {
+          $('#indoorControls').slideUp();
+          $('#indoorBadge').hide();
+          $('#mapTitle').text('Live Tracking Map');
+          clearIndoorOverlay();
+        }
+      }
+
+      function changeBuilding() {
+        const building = $('#buildingSelect').val();
+        currentBuildi,
+          indoorEnabled: $('#enableIndoorTracking').is(':checked'),
+          floor: indoorMode ? currentFloor : null,
+          building: indoorMode ? currentBuilding : nullng = building;
+        
+        if (building) {
+          loadBuildingFloorPlan(building);
+          $.notify({
+            icon: 'fas fa-map',
+            message: 'Loading building floor plan...'
+          }, {
+            type: 'info',
+            placement: { from: 'top', align: 'right' },
+            time: 2000
+          });
+        }
+      }
+
+      function selectFloor(floor) {
+        currentFloor = floor;
+        $('.floor-btn').removeClass('active');
+        $(`.floor-btn:contains("${floor}F"), .floor-btn:contains("GF")`).addClass('active');
+        
+        if (currentBuilding) {
+          loadBuildingFloorPlan(currentBuilding);
+        }
+        
+        $.notify({
+          icon: 'fas fa-layer-group',
+          message: `Switched to floor ${floor === 0 ? 'Ground' : floor}`
+        }, {
+          type: 'info',
+          placement: { from: 'top', align: 'right' },
+          time: 1500
+        });
+      }
+
+      function loadBuildingFloorPlan(building) {
+        // Clear existing indoor overlay
+        clearIndoorOverlay();
+        
+        // Simulate loading floor plan
+        // In production, this would load actual building data from ArcGIS Indoors
+        const buildingCoords = {
+          building1: { lat: -1.2921, lon: 36.8219, bounds: [[-1.2925, 36.8215], [-1.2917, 36.8223]] },
+          building2: { lat: -1.2864, lon: 36.8172, bounds: [[-1.2868, 36.8168], [-1.2860, 36.8176]] },
+          building3: { lat: 0.0236, lon: 37.9062, bounds: [[0.0232, 37.9058], [0.0240, 37.9066]] }
+        };
+
+        if (buildingCoords[building]) {
+          const data = buildingCoords[building];
+          
+          // Add semi-transparent overlay to represent building
+          indoorOverlay = L.rectangle(data.bounds, {
+            color: '#9b59b6',
+            weight: 3,
+            fillColor: '#9b59b6',
+            fillOpacity: 0.1
+          }).addTo(trackerMap);
+          
+          indoorOverlay.bindPopup(`
+            <div style="text-align: center;">
+              <h6>Indoor Area</h6>
+              <div style="font-size: 12px;">
+                Building: ${$('#buildingSelect option:selected').text()}<br>
+                Floor: ${currentFloor === 0 ? 'Ground' : currentFloor}<br>
+                Method: ${$('#indoorMethod option:selected').text()}
+              </div>
+            </div>
+          `);
+          
+          trackerMap.fitBounds(data.bounds);
+          
+          // Load beacons/access points for this floor
+          loadBeaconsAndAPs(building, currentFloor);
+        }
+      }
+
+      function loadBeaconsAndAPs(building, floor) {
+        // Clear existing markers
+        beaconMarkers.forEach(m => trackerMap.removeLayer(m));
+        accessPointMarkers.forEach(m => trackerMap.removeLayer(m));
+        beaconMarkers = [];
+        accessPointMarkers = [];
+        
+        // Simulate beacon/AP data
+        const method = $('#indoorMethod').val();
+        const buildingData = {
+          building1: { lat: -1.2921, lon: 36.8219 },
+          building2: { lat: -1.2864, lon: 36.8172 },
+          building3: { lat: 0.0236, lon: 37.9062 }
+        };
+        isIndoor = phone.indoorEnabled && phone.building;
+        const markerClass = isIndoor ? 'indoor-marker' : 'phone-marker';
+        const icon = isIndoor ? '<i class="fas fa-mobile-alt"></i>' : '<i class="fas fa-mobile-alt"></i>';
+        
+        const marker = L.marker([phone.location.lat, phone.location.lon], {
+          icon: L.divIcon({
+            className: 'custom-div-icon',
+            html: `<div class="${markerClass}">${icon}</div>`,
+            iconSize: isIndoor ? [20, 20] : [30, 30],
+            iconAnchor: isIndoor ? [10, 10] : [15, 15]
+          })
+        }).addTo(trackerMap);
+
+        const floorInfo = isIndoor ? `<br>Floor: ${phone.floor === 0 ? 'Ground' : phone.floor}<br>Building: ${$('#buildingSelect option[value="' + phone.building + '"]').text()}` : '';
+        
+        marker.bindPopup(`
+          <div style="text-align: center;">
+            <h6>${phone.alias}</h6>
+            <div style="font-size: 12px; margin: 5px 0;">
+              <strong>${phone.number}</strong>
+            </div>
+            <div style="font-size: 11px; color: #666;">
+              ${phone.carrier}<br>
+              LAT: ${phone.location.lat.toFixed(6)}°<br>
+              LON: ${phone.location.lon.toFixed(6)}°${floorInfo}<br>
+              <span style="color: ${isIndoor ? '#9b59b6' : '#27ae60'};">${isIndoor ? 'INDOOR' : ssi) {
+        const marker = L.marker([lat, lon], {
+          icon: L.divIcon({
+            className: 'custom-div-icon',
+            html: `<div class="beacon-marker"><div class="beacon-pulse"></div></div>`,
+            iconSize: [16, 16],
+            iconAnchor: [8, 8]
+          })
+        }).addTo(trackerMap);
+        
+        marker.bindPopup(`
+          <div style="text-align: center; font-size: 12px;">
+            <strong>Bluetooth Beacon</strong><br>
+            ID: ${id}<br>
+            Signal: ${rssi} dBm<br>
+            Floor: ${currentFloor === 0 ? 'Ground' : currentFloor}
+          </div>
+        `);
+        
+        beaconMarkers.push(marker);
+      }
+
+      function addAccessPointMarker(lat, lon, id, rssi) {
+        const marker = L.marker([lat, lon], {
+          icon: L.divIcon({
+            className: 'custom-div-icon',
+            html: `<div class="access-point-marker"><i class="fas fa-wifi"></i></div>`,
+            iconSize: [18, 18],
+            iconAnchor: [9, 9]
+          })
+        }).addTo(trackerMap);
+        
+        marker.bindPopup(`
+          <div style="text-align: center; font-size: 12px;">
+            <strong>WiFi Access Point</strong><br>
+            ID: ${id}<br>
+            Signal: ${rssi} dBm<br>
+            Floor: ${currentFloor === 0 ? 'Ground' : currentFloor}
+          </div>
+        `);
+        
+        accessPointMarkers.push(marker);
+      }
+
+      function scanBeacons() {
+        const method = $('#indoorMethod').val();
+        const building = $('#buildingSelect').val();
+        
+        if (!building) {
+          alert('Please select a building first');
+          return;
+        }
+        
+        $.notify({
+          icon: 'fas fa-broadcast-tower',
+          message: 'Scanning for beacons and access points...'
+        }, {
+          type: 'info',
+          placement: { from: 'top', align: 'right' },
+          time: 2000
+        });
+        
+        // Simulate scan results
+        setTimeout(() => {
+          const beaconList = $('#beaconList');
+          beaconList.empty();
+          
+          const items = [];
+          if (method === 'wifi' || method === 'hybrid') {
+            for (let i = 0; i < 4; i++) {
+              const rssi = Math.floor(Math.random() * 30) - 70;
+              const signalBars = Math.max(1, Math.min(5, Math.floor((rssi + 90) / 10)));
+              items.push(`
+                <div class="beacon-item">
+                  <div style="display: flex; justify-content: space-between; align-items: center;">
+                    <div>
+                      <i class="fas fa-wifi"></i> <strong>AP-${i + 1}</strong>
+                      <div style="font-size: 10px; color: #666;">MAC: AA:BB:CC:DD:EE:0${i}</div>
+                    </div>
+                    <div style="text-align: right;">
+                      <div class="signal-strength">
+                        ${Array(5).fill().map((_, j) => `<div class="signal-bar ${j < signalBars ? 'active' : ''}"></div>`).join('')}
+                      </div>
+                      <div style="font-size: 10px; color: #666;">${rssi} dBm</div>
+                    </div>
+                  </div>
+                </div>
+              `);
+            }
+          }
+          
+          if (method === 'bluetooth' || method === 'hybrid') {
+            for (let i = 0; i < 4; i++) {
+              const rssi = Math.floor(Math.random() * 30) - 85;
+              const signalBars = Math.max(1, Math.min(5, Math.floor((rssi + 100) / 10)));
+              items.push(`
+                <div class="beacon-item" style="border-left-color: #f39c12;">
+                  <div style="display: flex; justify-content: space-between; align-items: center;">
+                    <div>
+                      <i class="fab fa-bluetooth-b"></i> <strong>BLE-${i + 1}</strong>
+                      <div style="font-size: 10px; color: #666;">UUID: 1234-567${i}</div>
+                    </div>
+                    <div style="text-align: right;">
+                      <div class="signal-strength">
+                        ${Array(5).fill().map((_, j) => `<div class="signal-bar ${j < signalBars ? 'active' : ''}"></div>`).join('')}
+                      </div>
+                      <div style="font-size: 10px; color: #666;">${rssi} dBm</div>
+                    </div>
+                  </div>
+                </div>
+              `);
+            }
+          }
+          
+          beaconList.html(items.join(''));
+          
+          $.notify({
+            icon: 'fas fa-check',
+            message: `Found ${items.length} beacons/access points`
+          }, {
+            type: 'success',
+            placement: { from: 'top', align: 'right' },
+            time: 2000
+          });
+        }, 1500);
+      }
+
+      function clearIndoorOverlay() {
+        if (indoorOverlay) {
+          trackerMap.removeLayer(indoorOverlay);
+          indoorOverlay = null;
+        }
+        beaconMarkers.forEach(m => trackerMap.removeLayer(m));
+        accessPointMarkers.forEach(m => trackerMap.removeLayer(m));
+        beaconMarkers = [];
+        accessPointMarkers = [];
+      }
+
+      function 
+        const streetLayer = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+          attribution: '© OpenStreetMap contributors'
+        });
+        
+        const satelliteLayer = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
+          attribution: '© Esri'
+        });
+
+        streetLayer.addTo(trackerMap);
+
+        const baseLayers = {
+          "Street": streetLayer,
+          "Satellite": satelliteLayer
+        };
+
+        L.control.layers(baseLayers).addTo(trackerMap);
+      }
+
+      function addPhone() {
+        $('#addPhoneModal').modal('show');
+      }
+
+      function confirmAddPhone() {
+        const phoneNumber = $('#phoneNumberInput').val().trim();
+        const alias = $('#phoneAliasInput').val().trim();
+        const method = $('#trackingMethod').val();
+
+        if (!phoneNumber) {
+          alert('Please enter a phone number');
+          return;
+        }
+
+        const phone = {
+          id: Date.now(),
+          number: phoneNumber,
+          alias: alias || phoneNumber,
+          method: method,
+          status: 'online',
+          carrier: 'Detecting...',
+          lastSeen: new Date(),
+          location: {
+            lat: (Math.random() * 10 - 5) + 0.0236,
+            lon: (Math.random() * 10 - 5) + 37.9062
+          },
+          history: []
+        };
+
+        trackedPhones.push(phone);
+        addPhoneToList(phone);
+        addPhoneMarker(phone);
+        updateStats();
+
+        $('#addPhoneModal').modal('hide');
+        $('#phoneNumberInput').val('');
+        $('#phoneAliasInput').val('');
+
+        // Simulate carrier detection
+        setTimeout(() => {
+          phone.carrier = detectCarrier(phone.number);
+          updatePhoneList();
+        }, 1500);
+
+        $.notify({
+          icon: 'fas fa-check',
+          message: `Now tracking ${phone.alias}`
+        }, {
+          type: 'success',
+          placement: { from: 'top', align: 'right' },
+          time: 2000
+        });
+
+        // Start simulated movement
+        startPhoneTracking(phone);
+      }
+
+      function detectCarrier(number) {
+        // Simplified carrier detection based on prefix
+        if (number.startsWith('+254')) {
+          const prefix = number.substring(4, 7);
+          if (prefix.startsWith('7')) return 'Safaricom';
+          if (prefix.startsWith('1')) return 'Airtel';
+          if (prefix.startsWith('6')) return 'Orange';
+        }
+        return 'Unknown Carrier';
+      }
+
+      function addPhoneToList(phone) {
+        const phoneList = $('#phoneList');
+        
+        if (phoneList.find('p').length) {
+          phoneList.empty();
+        }
+
+        const item = $(`
+          <div class="phone-item ${phone.status === 'online' ? 'tracking' : ''}" data-phone-id="${phone.id}">
+            <div class="phone-number">${phone.alias}</div>
+            <div class="phone-status">
+              <span class="status-indicator ${phone.status === 'online' ? 'status-online' : 'status-offline'}"></span>
+              <span>${phone.status === 'online' ? 'Tracking Active' : 'Offline'}</span>
+            </div>
+            <div class="phone-meta">
+              <i class="fas fa-phone"></i> ${phone.number}
+            </div>
+            <div class="phone-meta">
+              <i class="fas fa-signal"></i> ${phone.carrier}
+            </div>
+            <div class="phone-meta">
+              <i class="fas fa-map-marker-alt"></i> ${phone.location.lat.toFixed(4)}°, ${phone.location.lon.toFixed(4)}°
+            </div>
+            <div class="phone-meta">
+              <i class="fas fa-clock"></i> Last seen: ${formatTime(phone.lastSeen)}
+            </div>
+            <div class="phone-actions">
+              <button class="btn btn-sm btn-primary" onclick="locatePhone(${phone.id})">
+                <i class="fas fa-crosshairs"></i> Locate
+              </button>
+              <button class="btn btn-sm btn-info" onclick="viewHistory(${phone.id})">
+                <i class="fas fa-history"></i> History
+              </button>
+              <button class="btn btn-sm btn-danger" onclick="removePhone(${phone.id})">
+                <i class="fas fa-trash"></i>
+              </button>
+            </div>
+          </div>
+        `);
+
+        item.on('click', function(e) {
+          if (!$(e.target).closest('button').length) {
+            selectPhone(phone.id);
+          }
+        });
+
+        phoneList.append(item);
+      }
+
+      function addPhoneMarker(phone) {
+        const marker = L.marker([phone.location.lat, phone.location.lon], {
+          icon: L.divIcon({
+            className: 'custom-div-icon',
+            html: `<div class="phone-marker"><i class="fas fa-mobile-alt"></i></div>`,
+            iconSize: [30, 30],
+            iconAnchor: [15, 15]
+          })
+        }).addTo(trackerMap);
+
+        marker.bindPopup(`
+          <div style="text-align: center;">
+            <h6>${phone.alias}</h6>
+            <div style="font-size: 12px; margin: 5px 0;">
+              <strong>${phone.number}</strong>
+            </div>
+            <div style="font-size: 11px; color: #666;">
+              ${phone.carrier}<br>
+              LAT: ${phone.location.lat.toFixed(6)}°<br>
+              LON: ${phone.location.lon.toFixed(6)}°<br>
+              <span style="color: #27ae60;">${phone.status.toUpperCase()}</span>
+            </div>
+          </div>
+        `);
+
+        phoneMarkers[phone.id] = marker;
+        phoneTrails[phone.id] = [];
+
+        trackerMap.setView([phone.location.lat, phone.location.lon], 13);
+      }
+
+      function startPhoneTracking(phone) {
+        // Simulate phone movement every 5 seconds
+        const trackingInterval = setInterval(() => {
+          if (!trackedPhones.find(p => p.id === phone.id)) {
+            clearInterval(trackingInterval);
+            return;
+          }
+
+          // Simulate movement (small random changes)
+          const oldLat = phone.location.lat;
+          const oldLon = phone.location.lon;
+
+          phone.location.lat += (Math.random() - 0.5) * 0.01;
+          phone.location.lon += (Math.random() - 0.5) * 0.01;
+          phone.lastSeen = new Date();
+
+          // Add to history
+          phone.history.push({
+            lat: phone.location.lat,
+            lon: phone.location.lon,
+            timestamp: phone.lastSeen
+          });
+
+          // Update marker
+          if (phoneMarkers[phone.id]) {
+            phoneMarkers[phone.id].setLatLng([phone.location.lat, phone.location.lon]);
+            phoneMarkers[phone.id].getPopup().setContent(`
+              <div style="text-align: center;">
+                <h6>${phone.alias}</h6>
+                <div style="font-size: 12px; margin: 5px 0;">
+                  <strong>${phone.number}</strong>
+                </div>
+                <div style="font-size: 11px; color: #666;">
+                  ${phone.carrier}<br>
+                  LAT: ${phone.location.lat.toFixed(6)}°<br>
+                  LON: ${phone.location.lon.toFixed(6)}°<br>
+                  <span style="color: #27ae60;">${phone.status.toUpperCase()}</span>
+                </div>
+              </div>
+            `);
+          }
+
+          // Draw trail
+          phoneTrails[phone.id].push([oldLat, oldLon]);
+          if (phoneTrails[phone.id].length > 10) {
+            phoneTrails[phone.id].shift();
+          }
+
+          updatePhoneList();
+        }, 5000);
+      }
+
+      function selectPhone(phoneId) {
+        selectedPhoneId = phoneId;
+        $('.phone-item').removeClass('active');
+        $(`.phone-item[data-phone-id="${phoneId}"]`).addClass('active');
+        
+        const phone = trackedPhones.find(p => p.id === phoneId);
+        if (phone && phoneMarkers[phoneId]) {
+          trackerMap.setView([phone.location.lat, phone.location.lon], 15);
+          phoneMarkers[phoneId].openPopup();
+        }
+      }
+
+      function locatePhone(phoneId) {
+        const phone = trackedPhones.find(p => p.id === phoneId);
+        if (phone) {
+          trackerMap.setView([phone.location.lat, phone.location.lon], 15);
+          phoneMarkers[phoneId].openPopup();
+          
+          $.notify({
+            icon: 'fas fa-crosshairs',
+            message: `Located ${phone.alias}`
+          }, {
+            type: 'info',
+            placement: { from: 'top', align: 'right' },
+            time: 1500
+          });
+        }
+      }
+
+      function viewHistory(phoneId) {
+        const phone = trackedPhones.find(p => p.id === phoneId);
+        if (phone && phone.history.length > 0) {
+          // Draw polyline for movement history
+          const coords = phone.history.map(h => [h.lat, h.lon]);
+          const polyline = L.polyline(coords, {
+            color: '#3498db',
+            weight: 3,
+            dashArray: '5, 10'
+          }).addTo(trackerMap);
+          
+          trackerMap.fitBounds(polyline.getBounds());
+          
+          $.notify({
+            icon: 'fas fa-route',
+            message: `Showing movement history for ${phone.alias}`
+          }, {
+            type: 'info',
+            placement: { from: 'top', align: 'right' },
+            time: 2000
+          });
+
+          // Remove polyline after 10 seconds
+          setTimeout(() => {
+            trackerMap.removeLayer(polyline);
+          }, 10000);
+        } else {
+          alert('No history available yet');
+        }
+      }
+
+      function removePhone(phoneId) {
+        if (confirm('Stop tracking this phone?')) {
+          const index = trackedPhones.findIndex(p => p.id === phoneId);
+          if (index > -1) {
+            trackedPhones.splice(index, 1);
+          }
+
+          if (phoneMarkers[phoneId]) {
+            trackerMap.removeLayer(phoneMarkers[phoneId]);
+            delete phoneMarkers[phoneId];
+          }
+
+          $(`.phone-item[data-phone-id="${phoneId}"]`).remove();
+          
+          if (trackedPhones.length === 0) {
+            $('#phoneList').html('<p class="text-muted text-center">No phones added yet</p>');
+          }
+
+          updateStats();
+        }
+      }
+
+      function updatePhoneList() {
+        trackedPhones.forEach(phone => {
+          const item = $(`.phone-item[data-phone-id="${phone.id}"]`);
+          item.find('.phone-meta:nth-child(4)').html(`
+            <i class="fas fa-map-marker-alt"></i> ${phone.location.lat.toFixed(4)}°, ${phone.location.lon.toFixed(4)}°
+          `);
+          item.find('.phone-meta:nth-child(5)').html(`
+            <i class="fas fa-clock"></i> Last seen: ${formatTime(phone.lastSeen)}
+          `);
+        });
+      }
+
+      function updateStats() {
+        $('#totalPhones').text(trackedPhones.length);
+        $('#activePhones').text(trackedPhones.filter(p => p.status === 'online').length);
+      }
+
+      function toggleAutoRefresh() {
+        autoRefresh = !autoRefresh;
+        $('#refreshStatus').text('Auto Refresh: ' + (autoRefresh ? 'ON' : 'OFF'));
+        
+        if (autoRefresh) {
+          refreshInterval = setInterval(refreshAllLocations, 3000);
+          $.notify({
+            icon: 'fas fa-sync-alt',
+            message: 'Auto-refresh enabled'
+          }, {
+            type: 'success',
+            placement: { from: 'top', align: 'right' },
+            time: 1500
+          });
+        } else {
+          clearInterval(refreshInterval);
+          $.notify({
+            icon: 'fas fa-pause',
+            message: 'Auto-refresh disabled'
+          }, {
+            type: 'info',
+            placement: { from: 'top', align: 'right' },
+            time: 1500
+          });
+        }
+      }
+
+      function refreshAllLocations() {
+        $.notify({
+          icon: 'fas fa-redo',
+          message: 'Refreshing all locations...'
+        }, {
+          type: 'info',
+          placement: { from: 'top', align: 'right' },
+          time: 1000
+        });
+        updatePhoneList();
+      }
+
+      function formatTime(date) {
+        const now = new Date();
+        const diff = Math.floor((now - date) / 1000);
+        
+        if (diff < 60) return 'Just now';
+        if (diff < 3600) return Math.floor(diff / 60) + ' min ago';
+        if (diff < 86400) return Math.floor(diff / 3600) + ' hrs ago';
+        return date.toLocaleString();
+      }
+
+      function loadSampleData() {
+        // Sample data for demonstration
+        const samplePhones = [
+          { number: '+254712345678', alias: 'Target Alpha', lat: -1.2921, lon: 36.8219 },
+          { number: '+254787654321', alias: 'Subject Bravo', lat: -1.2864, lon: 36.8172 }
+        ];
+
+        // Uncomment to load sample data
+        // samplePhones.forEach(sample => {
+        //   $('#phoneNumberInput').val(sample.number);
+        //   $('#phoneAliasInput').val(sample.alias);
+        //   confirmAddPhone();
+        // });
+      }
+    </script>
+  </body>
+</html>

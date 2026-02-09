@@ -1,0 +1,279 @@
+{% extends 'base_template/base1.html' %}
+{% load static %}
+
+{% block content %}
+<div class="wrapper">
+    {% include 'accounts/dashboard/sidebar_new.html' %}
+    
+    <div class="main-panel">
+        <div class="main-header">
+            <div class="main-header-logo">
+                <div class="logo-header" data-background-color="dark">
+                    <a href="{% url 'account:adminpage' %}" class="logo">
+                        <img src="{% static 'assets/img/logo.png' %}" alt="KDF GeoInt" class="navbar-brand" height="20" />
+                    </a>
+                </div>
+            </div>
+            
+            <nav class="navbar navbar-header navbar-header-transparent navbar-expand-lg border-bottom">
+                <div class="container-fluid">
+                    <ul class="navbar-nav topbar-nav ms-md-auto align-items-center">
+                        <li class="nav-item topbar-user-dropdown hidden-caret">
+                            <a class="dropdown-toggle profile-pic" data-bs-toggle="dropdown" href="#" aria-expanded="false">
+                                <div class="avatar-sm">
+                                    <i class="fas fa-user-circle fa-2x"></i>
+                                </div>
+                                <span class="profile-username">
+                                    <span class="op-7">Hi,</span>
+                                    <span class="fw-bold">{{ user.username }}</span>
+                                </span>
+                            </a>
+                            <ul class="dropdown-menu dropdown-user animated fadeIn">
+                                <div class="dropdown-user-scroll scrollbar-outer">
+                                    <li>
+                                        <div class="user-box">
+                                            <div class="avatar-lg">
+                                                <i class="fas fa-user-circle fa-3x"></i>
+                                            </div>
+                                            <div class="u-text">
+                                                <h4>{{ user.username }}</h4>
+                                                <p class="text-muted">{{ user.email }}</p>
+                                            </div>
+                                        </div>
+                                    </li>
+                                    <li>
+                                        <div class="dropdown-divider"></div>
+                                        <a class="dropdown-item" href="{% url 'account:logout' %}">Logout</a>
+                                    </li>
+                                </div>
+                            </ul>
+                        </li>
+                    </ul>
+                </div>
+            </nav>
+        </div>
+
+        <div class="container">
+            <div class="page-inner">
+                <div class="page-header">
+                    <h3 class="fw-bold mb-3">Incident Details</h3>
+                    <ul class="breadcrumbs mb-3">
+                        <li class="nav-home">
+                            <a href="{% url 'account:adminpage' %}">
+                                <i class="icon-home"></i>
+                            </a>
+                        </li>
+                        <li class="separator">
+                            <i class="icon-arrow-right"></i>
+                        </li>
+                        <li class="nav-item">
+                            <a href="{% url 'account:incident_list' %}">Incidents</a>
+                        </li>
+                        <li class="separator">
+                            <i class="icon-arrow-right"></i>
+                        </li>
+                        <li class="nav-item">
+                            <a href="#">#{{ incident.id }}</a>
+                        </li>
+                    </ul>
+                </div>
+
+                <div class="row">
+                    <div class="col-md-8">
+                        <div class="card">
+                            <div class="card-header">
+                                <div class="d-flex align-items-center justify-content-between">
+                                    <h4 class="card-title mb-0">{{ incident.title }}</h4>
+                                    <div>
+                                        {% if incident.priority == 'critical' %}
+                                            <span class="badge badge-danger">Critical</span>
+                                        {% elif incident.priority == 'high' %}
+                                            <span class="badge badge-warning">High</span>
+                                        {% elif incident.priority == 'medium' %}
+                                            <span class="badge badge-info">Medium</span>
+                                        {% else %}
+                                            <span class="badge badge-secondary">Low</span>
+                                        {% endif %}
+                                        
+                                        {% if incident.status == 'reported' %}
+                                            <span class="badge badge-primary">Reported</span>
+                                        {% elif incident.status == 'investigating' %}
+                                            <span class="badge badge-warning">Investigating</span>
+                                        {% elif incident.status == 'resolved' %}
+                                            <span class="badge badge-success">Resolved</span>
+                                        {% else %}
+                                            <span class="badge badge-secondary">Closed</span>
+                                        {% endif %}
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="card-body">
+                                <div class="row mb-4">
+                                    <div class="col-md-6">
+                                        <p><strong>Incident ID:</strong> #{{ incident.id }}</p>
+                                        <p><strong>Event Type:</strong> 
+                                            {% if incident.event_type %}
+                                                {{ incident.event_type.title }}
+                                            {% else %}
+                                                N/A
+                                            {% endif %}
+                                        </p>
+                                        <p><strong>Occurrence Date:</strong> {{ incident.occurrence_date|date:"F d, Y" }}</p>
+                                        <p><strong>Time:</strong> {{ incident.occurrence_time|time:"H:i" }}</p>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <p><strong>Location:</strong> 
+                                            {% if incident.location %}
+                                                {{ incident.location.address }}
+                                            {% else %}
+                                                N/A
+                                            {% endif %}
+                                        </p>
+                                        <p><strong>Coordinates:</strong> 
+                                            {% if incident.location and incident.location.coordinates %}
+                                                {{ incident.location.coordinates }}
+                                            {% else %}
+                                                N/A
+                                            {% endif %}
+                                        </p>
+                                        <p><strong>Created By:</strong> 
+                                            {% if incident.created_by %}
+                                                {{ incident.created_by.username }}
+                                            {% else %}
+                                                System
+                                            {% endif %}
+                                        </p>
+                                        <p><strong>Created At:</strong> {{ incident.created_at|date:"F d, Y H:i" }}</p>
+                                    </div>
+                                </div>
+
+                                <hr>
+
+                                <h5 class="mb-3">Description</h5>
+                                <p>{{ incident.description|default:"No description provided." }}</p>
+
+                                {% if incident.casualties %}
+                                <hr>
+                                <h5 class="mb-3">Casualties</h5>
+                                <p>{{ incident.casualties }} reported</p>
+                                {% endif %}
+
+                                {% if incident.damage_estimate %}
+                                <hr>
+                                <h5 class="mb-3">Damage Estimate</h5>
+                                <p>${{ incident.damage_estimate }}</p>
+                                {% endif %}
+
+                                {% if incident.tags %}
+                                <hr>
+                                <h5 class="mb-3">Tags</h5>
+                                <p>{{ incident.tags }}</p>
+                                {% endif %}
+
+                                {% if incident.image %}
+                                <hr>
+                                <h5 class="mb-3">Attached Image</h5>
+                                <img src="{{ incident.image.url }}" alt="Incident Image" class="img-fluid rounded" style="max-width: 100%; height: auto;">
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="col-md-4">
+                        <!-- Actions Card -->
+                        <div class="card">
+                            <div class="card-header">
+                                <h4 class="card-title">Actions</h4>
+                            </div>
+                            <div class="card-body">
+                                <a href="{% url 'account:map_view' %}?incident={{ incident.id }}" class="btn btn-primary btn-block mb-2">
+                                    <i class="fa fa-map-marker-alt"></i> View on Map
+                                </a>
+                                <a href="{% url 'account:incident_list' %}" class="btn btn-secondary btn-block mb-2">
+                                    <i class="fa fa-arrow-left"></i> Back to List
+                                </a>
+                                <button class="btn btn-info btn-block mb-2">
+                                    <i class="fa fa-edit"></i> Edit Incident
+                                </button>
+                                <button class="btn btn-warning btn-block mb-2">
+                                    <i class="fa fa-file-pdf"></i> Generate Report
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Assignment Card -->
+                        <div class="card">
+                            <div class="card-header">
+                                <h4 class="card-title">Assignment</h4>
+                            </div>
+                            <div class="card-body">
+                                <p><strong>Assigned To:</strong><br>
+                                    {% if incident.assigned_to %}
+                                        {{ incident.assigned_to.username }}
+                                    {% else %}
+                                        <span class="text-muted">Not assigned</span>
+                                    {% endif %}
+                                </p>
+                                <p><strong>Verified By:</strong><br>
+                                    {% if incident.verified_by %}
+                                        {{ incident.verified_by.username }}
+                                    {% else %}
+                                        <span class="text-muted">Not verified</span>
+                                    {% endif %}
+                                </p>
+                                <p><strong>Verification Date:</strong><br>
+                                    {% if incident.verified_at %}
+                                        {{ incident.verified_at|date:"F d, Y H:i" }}
+                                    {% else %}
+                                        <span class="text-muted">Not verified</span>
+                                    {% endif %}
+                                </p>
+                            </div>
+                        </div>
+
+                        <!-- Location Map Preview -->
+                        {% if incident.location and incident.location.coordinates %}
+                        <div class="card">
+                            <div class="card-header">
+                                <h4 class="card-title">Location Preview</h4>
+                            </div>
+                            <div class="card-body" style="padding: 0;">
+                                <div id="miniMap" style="height: 200px; width: 100%;"></div>
+                            </div>
+                        </div>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <footer class="footer">
+            <div class="container-fluid d-flex justify-content-between">
+                <div class="copyright">
+                    2025, KDF GeoInt Platform
+                </div>
+            </div>
+        </footer>
+    </div>
+</div>
+
+{% if incident.location and incident.location.coordinates %}
+<!-- Leaflet for mini map -->
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+    const coords = "{{ incident.location.coordinates }}".split(',');
+    const lat = parseFloat(coords[0]);
+    const lng = parseFloat(coords[1]);
+    
+    const miniMap = L.map('miniMap').setView([lat, lng], 13);
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        attribution: '&copy; OpenStreetMap contributors'
+    }).addTo(miniMap);
+    
+    L.marker([lat, lng]).addTo(miniMap)
+        .bindPopup("{{ incident.title|escapejs }}")
+        .openPopup();
+</script>
+{% endif %}
+{% endblock %}

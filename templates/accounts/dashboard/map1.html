@@ -1,0 +1,214 @@
+{% load static %}
+
+<!-- Leaflet CSS -->
+<link
+  rel="stylesheet"
+  href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+  integrity="sha256-o9N1j6kG4kF24ZB76AFzB3z6t5mQYjP8WcMG4m5jRLs="
+  crossorigin=""
+/>
+
+<!-- Leaflet JS -->
+<script
+  src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+  integrity="sha256-pM0I+0SWGkGpS/U7nVLrWqWf3bg2ZQsY51G9gISGS+0="
+  crossorigin=""
+></script>
+
+
+<link rel="stylesheet" href="https://unpkg.com/leaflet/dist/leaflet.css" />
+<style>
+    #incidentMap {
+        height: 400px;
+        margin-bottom: 30px;
+    }
+    .filter-container {
+        display: flex;
+        gap: 15px;
+        margin-bottom: 20px;
+    }
+    .chart-container {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 30px;
+    }
+    canvas {
+        max-width: 100%;
+    }
+</style>
+          <div class="card-body">
+            <div class="db-controls">
+                <div class="row">
+                  <div class="col-md-3">
+                      <div class="db-filter-group">
+                          <label>Select FIT</label>
+                          <select id="iti-filter" class="form-select mb-3" aria-label="Default select example">
+                            <option value="">All FITS</option>
+                            {% for iti in itis %}
+                                <option value="{{ iti.id }}" {% if iti.id == selected_iti %}selected{% endif %}>{{ iti.name }}</option>
+                            {% endfor %}
+                        </select>
+                        </div>
+                  </div>
+
+                  <div class="col-md-3">
+                      <div class="db-filter-group">
+                          <label>Select location</label>
+                          <select id="location-filter" class="form-select mb-3" aria-label="Default select example">
+                            <option value="">All Locations</option>
+                            {% for loc in locations %}
+                                <option value="{{ loc.id }}" {% if loc.id == selected_location %}selected{% endif %}>{{ loc.name }}</option>
+                            {% endfor %}
+                        </select>
+                        </div>
+                  </div>
+
+                  <div class="col-md-3">
+                      <div class="db-filter-group">
+                          <label>Select incident</label>
+                          <select id="event-type-filter" class="form-select mb-3" aria-label="Default select example">
+                            <option value="">All Event Types</option>
+                            {% for ev in event_types %}
+                                <option value="{{ ev.id }}" {% if ev.id == selected_event_type %}selected{% endif %}>{{ ev.name }}</option>
+                            {% endfor %}
+                        </select>
+                        </div>
+                  </div>
+
+                  <div class="col-md-3">
+                      <div class="db-filter-group">
+                          <label>Select a date</label>
+                          <select id="date-range-filter" class="form-select mb-3" aria-label="Default select example">
+                            <option value="today" {% if selected_date_range == "today" %}selected{% endif %}>Today</option>
+                            <option value="week" {% if selected_date_range == "week" %}selected{% endif %}>This Week</option>
+                            <option value="month" {% if selected_date_range == "month" %}selected{% endif %}>This Month</option>
+                            <option value="year" {% if selected_date_range == "year" %}selected{% endif %}>This Year</option>
+                        </select>
+                        </div>
+                  </div>
+              </div>
+            </div>
+                  <div class="card">
+                    <div class="card-header">
+                      <h4 class="card-title">Incident Map</h4>
+                    </div>
+                    <div class="card-body">
+                        <!-- Map -->
+                       <div id="incidentMap"></div>
+                      <!-- <div id="incidentMap" style="height: 500px; width: 100%;"></div> -->
+                    </div>
+                  </div>
+                  <div class="card">
+                    <div class="db-charts">
+                      <!-- Charts -->
+                      <div class="chart-container">
+                        <div style="flex: 1;">
+                            <canvas id="event-type-chart"></canvas>
+                        </div>
+                        <div style="flex: 1;">
+                            <canvas id="time-chart"></canvas>
+                        </div>
+                    </div>
+                  </div>
+                  </div>
+          </div>
+      
+
+  
+  {% block extra_js %}
+
+  <!-- Scripts -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script src="https://unpkg.com/leaflet/dist/leaflet.js"></script>
+  
+  <script>
+      // Init Leaflet map
+      function initMap() {
+          const map = L.map('incidentMap').setView([0.0236, 37.9062], 6); // Centered on Kenya
+                    setTimeout(() => {
+              map.invalidateSize();
+          }, 100);
+          L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+              attribution: '© OpenStreetMap contributors'
+          }).addTo(map);
+
+          const markers = {{ incident_markers|safe }};
+          markers.forEach(marker => {
+              L.marker([marker.lat, marker.lng])
+                  .addTo(map)
+                  .bindPopup(`<b>${marker.type}</b><br>${marker.location}`);
+          });
+      }
+
+      // Charts
+      function initCharts() {
+          const eventTypeCtx = document.getElementById('event-type-chart').getContext('2d');
+          new Chart(eventTypeCtx, {
+              type: 'bar',
+              data: {
+                  labels: {{ event_type_labels|safe }},
+                  datasets: [{
+                      label: 'Incidents by Type',
+                      data: {{ event_type_counts|safe }},
+                      backgroundColor: [
+                          {% for ev in event_types %}
+                          '{{ ev.color }}',
+                          {% endfor %}
+                      ],
+                      borderWidth: 1
+                  }]
+              },
+              options: {
+                  responsive: true,
+                  scales: { y: { beginAtZero: true } }
+              }
+          });
+
+          const timeCtx = document.getElementById('time-chart').getContext('2d');
+          new Chart(timeCtx, {
+              type: 'line',
+              data: {
+                  labels: {{ time_chart_labels|safe }},
+                  datasets: [{
+                      label: 'Incidents Over Time',
+                      data: {{ time_chart_counts|safe }},
+                      borderColor: '#3366cc',
+                      tension: 0.1,
+                      fill: true
+                  }]
+              },
+              options: {
+                  responsive: true,
+                  scales: { y: { beginAtZero: true } }
+              }
+          });
+      }
+
+      // Filter handler
+      function setupFilters() {
+          ['iti', 'location', 'event-type', 'date-range'].forEach(id => {
+              document.getElementById(`${id}-filter`).addEventListener('change', () => {
+                  const params = new URLSearchParams();
+                  const iti = document.getElementById('iti-filter').value;
+                  const loc = document.getElementById('location-filter').value;
+                  const ev = document.getElementById('event-type-filter').value;
+                  const date = document.getElementById('date-range-filter').value;
+
+                  if (iti) params.append('iti', iti);
+                  if (loc) params.append('location', loc);
+                  if (ev) params.append('event_type', ev);
+                  if (date) params.append('date_range', date);
+
+                  window.location.search = params.toString();
+              });
+          });
+      }
+
+      // On load
+      document.addEventListener('DOMContentLoaded', () => {
+          initMap();
+          initCharts();
+          setupFilters();
+      });
+  </script>  
+  {% endblock %}

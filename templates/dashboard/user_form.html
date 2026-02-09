@@ -1,0 +1,516 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta http-equiv="X-UA-Compatible" content="IE=edge" />
+    <title>{{ action }} User - KDF GEOINT</title>
+    <meta content="width=device-width, initial-scale=1.0, shrink-to-fit=no" name="viewport" />
+    <link rel="icon" href="{% static 'kaiadmin-lite-1.2.0/assets/img/kaiadmin/favicon.ico' %}" type="image/x-icon" />
+
+    <!-- Fonts and icons -->
+    <script src="{% static 'kaiadmin-lite-1.2.0/assets/js/plugin/webfont/webfont.min.js' %}"></script>
+    <script>
+      WebFont.load({
+        google: { families: ["Public Sans:300,400,500,600,700"] },
+        custom: {
+          families: [
+            "Font Awesome 5 Solid",
+            "Font Awesome 5 Regular",
+            "Font Awesome 5 Brands",
+            "simple-line-icons",
+          ],
+          urls: ["{% static 'kaiadmin-lite-1.2.0/assets/css/fonts.min.css' %}"],
+        },
+        active: function () {
+          sessionStorage.fonts = true;
+        },
+      });
+    </script>
+
+    <!-- CSS Files -->
+    <link rel="stylesheet" href="{% static 'kaiadmin-lite-1.2.0/assets/css/bootstrap.min.css' %}" />
+    <link rel="stylesheet" href="{% static 'kaiadmin-lite-1.2.0/assets/css/plugins.min.css' %}" />
+    <link rel="stylesheet" href="{% static 'kaiadmin-lite-1.2.0/assets/css/kaiadmin.min.css' %}" />
+  </head>
+  <body>
+    <div class="wrapper">
+      <!-- Sidebar -->
+      {% include 'dashboard/includes/sidebar.html' %}
+      <!-- End Sidebar -->
+
+      <div class="main-panel">
+        <div class="main-header">
+          <div class="main-header-logo">
+            <div class="logo-header" data-background-color="dark">
+              <a href="{% url 'dashboard:dashboard' %}" class="logo">
+                <img src="{% static 'kaiadmin-lite-1.2.0/assets/img/kaiadmin/logo_light.svg' %}" alt="navbar brand" class="navbar-brand" height="20" />
+              </a>
+              <div class="nav-toggle">
+                <button class="btn btn-toggle toggle-sidebar">
+                  <i class="gg-menu-right"></i>
+                </button>
+                <button class="btn btn-toggle sidenav-toggler">
+                  <i class="gg-menu-left"></i>
+                </button>
+              </div>
+              <button class="topbar-toggler more">
+                <i class="gg-more-vertical-alt"></i>
+              </button>
+            </div>
+          </div>
+
+          <!-- Navbar Header -->
+          <nav class="navbar navbar-header navbar-header-transparent navbar-expand-lg border-bottom">
+            <div class="container-fluid">
+              <nav class="navbar navbar-header-left navbar-expand-lg navbar-form nav-search p-0 d-none d-lg-flex">
+                <div class="input-group">
+                  <div class="input-group-prepend">
+                    <button type="submit" class="btn btn-search pe-1">
+                      <i class="fa fa-search search-icon"></i>
+                    </button>
+                  </div>
+                  <input type="text" placeholder="Search ..." class="form-control" />
+                </div>
+              </nav>
+
+              <ul class="navbar-nav topbar-nav ms-md-auto align-items-center">
+                <li class="nav-item topbar-icon dropdown hidden-caret">
+                  <a class="nav-link dropdown-toggle" href="#" id="notifDropdown" role="button" data-bs-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
+                    <i class="fa fa-bell"></i>
+                    <span class="notification">0</span>
+                  </a>
+                  <ul class="dropdown-menu notif-box animated fadeIn" aria-labelledby="notifDropdown">
+                    <li>
+                      <div class="dropdown-title">
+                        You have 0 new notifications
+                      </div>
+                    </li>
+                  </ul>
+                </li>
+                <li class="nav-item topbar-user dropdown hidden-caret">
+                  <a class="dropdown-toggle profile-pic" data-bs-toggle="dropdown" href="#" aria-expanded="false">
+                    <div class="avatar-sm">
+                      <img src="{{ user.get_profile_picture_url }}" alt="..." class="avatar-img rounded-circle" />
+                    </div>
+                    <span class="profile-username">
+                      <span class="op-7">Hi,</span>
+                      <span class="fw-bold">{{ user.get_full_name|default:user.username|default:"User" }}</span>
+                    </span>
+                  </a>
+                  <ul class="dropdown-menu dropdown-user animated fadeIn">
+                    <div class="dropdown-user-scroll scrollbar-outer">
+                      <li>
+                        <div class="user-box">
+                          <div class="avatar-lg">
+                            <img src="{{ user.get_profile_picture_url }}" alt="image profile" class="avatar-img rounded" />
+                          </div>
+                          <div class="u-text">
+                            <h4>{{ user.get_full_name|default:user.username }}</h4>
+                            <p class="text-muted">{{ user.email }}</p>
+                            <a href="{% url 'account:profile_settings' %}" class="btn btn-xs btn-secondary btn-sm">View Profile</a>
+                          </div>
+                        </div>
+                      </li>
+                      <li>
+                        <div class="dropdown-divider"></div>
+                        <a class="dropdown-item" href="{% url 'account:profile_settings' %}">My Profile</a>
+                        <a class="dropdown-item" href="{% url 'account:profile_settings' %}">Account Setting</a>
+                        <div class="dropdown-divider"></div>
+                        <a class="dropdown-item" href="{% url 'account:logout' %}">Logout</a>
+                      </li>
+                    </div>
+                  </ul>
+                </li>
+              </ul>
+            </div>
+          </nav>
+          <!-- End Navbar -->
+        </div>
+
+        <div class="container">
+          <div class="page-inner">
+            <!-- Page Header -->
+            <div class="page-header">
+              <h3 class="fw-bold mb-3">
+                <i class="fas fa-user me-2"></i>{{ action }} User
+              </h3>
+              <ul class="breadcrumbs mb-3">
+                <li class="nav-home">
+                  <a href="{% url 'dashboard:dashboard' %}">
+                    <i class="icon-home"></i>
+                  </a>
+                </li>
+                <li class="separator">
+                  <i class="icon-arrow-right"></i>
+                </li>
+                <li class="nav-item">
+                  <a href="{% url 'dashboard:users_list' %}">Users</a>
+                </li>
+                <li class="separator">
+                  <i class="icon-arrow-right"></i>
+                </li>
+                <li class="nav-item">
+                  <a href="#">{{ action }}</a>
+                </li>
+              </ul>
+            </div>
+
+            <!-- Messages -->
+            {% if messages %}
+              {% for message in messages %}
+                <div class="alert alert-{{ message.tags }} alert-dismissible fade show" role="alert">
+                  {{ message }}
+                  <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                </div>
+              {% endfor %}
+            {% endif %}
+
+            <!-- User Form -->
+            <div class="row">
+              <div class="col-lg-8 mx-auto">
+                <div class="card shadow-sm">
+                  <div class="card-header bg-primary text-white">
+                    <div class="d-flex align-items-center">
+                      <div class="icon-circle bg-white text-primary me-3" style="width: 45px; height: 45px; border-radius: 50%; display: flex; align-items: center; justify-content: center;">
+                        <i class="fas fa-user-plus fa-lg"></i>
+                      </div>
+                      <div>
+                        <h4 class="card-title mb-0">{{ action }} User Account</h4>
+                        <small class="opacity-75">Complete all required fields marked with *</small>
+                      </div>
+                    </div>
+                  </div>
+                  <div class="card-body p-4">
+                    <form method="post" enctype="multipart/form-data" id="userForm">
+                      {% csrf_token %}
+                      
+                      <!-- Account Information Section -->
+                      <div class="mb-4">
+                        <h5 class="border-bottom pb-2 mb-3">
+                          <i class="fas fa-user-circle text-primary me-2"></i>Account Information
+                        </h5>
+                        
+                        <div class="row g-3">
+                          <div class="col-md-6">
+                            <div class="form-group">
+                              <label class="form-label fw-bold">
+                                <i class="fas fa-user text-muted me-1"></i>Username *
+                              </label>
+                              <div class="input-group">
+                                <span class="input-group-text bg-light"><i class="fas fa-at"></i></span>
+                                <input type="text" name="username" class="form-control" value="{{ form.username.value|default:'' }}" placeholder="johndoe" required>
+                              </div>
+                              {% if form.username.errors %}
+                                <div class="alert alert-danger alert-sm mt-2 py-1">
+                                  <i class="fas fa-exclamation-circle me-1"></i>{{ form.username.errors.0 }}
+                                </div>
+                              {% endif %}
+                              <small class="form-text text-muted">Unique identifier for login</small>
+                            </div>
+                          </div>
+                          
+                          <div class="col-md-6">
+                            <div class="form-group">
+                              <label class="form-label fw-bold">
+                                <i class="fas fa-envelope text-muted me-1"></i>Email Address *
+                              </label>
+                              <div class="input-group">
+                                <span class="input-group-text bg-light"><i class="fas fa-envelope"></i></span>
+                                <input type="email" name="email" class="form-control" value="{{ form.email.value|default:'' }}" placeholder="user@kdfgeoint.mil" required>
+                              </div>
+                              {% if form.email.errors %}
+                                <div class="alert alert-danger alert-sm mt-2 py-1">
+                                  <i class="fas fa-exclamation-circle me-1"></i>{{ form.email.errors.0 }}
+                                </div>
+                              {% endif %}
+                              <small class="form-text text-muted">Official contact email</small>
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+
+                      <!-- Personal Information Section -->
+                      <div class="mb-4">
+                        <h5 class="border-bottom pb-2 mb-3">
+                          <i class="fas fa-id-card text-primary me-2"></i>Personal Information
+                        </h5>
+                        
+                        <div class="row g-3">
+                          <div class="col-md-6">
+                            <div class="form-group">
+                              <label class="form-label fw-bold">
+                                <i class="fas fa-signature text-muted me-1"></i>First Name
+                              </label>
+                              <input type="text" name="first_name" class="form-control" value="{{ form.first_name.value|default:'' }}" placeholder="John">
+                              {% if form.first_name.errors %}
+                                <div class="alert alert-danger alert-sm mt-2 py-1">{{ form.first_name.errors.0 }}</div>
+                              {% endif %}
+                            </div>
+                          </div>
+                          
+                          <div class="col-md-6">
+                            <div class="form-group">
+                              <label class="form-label fw-bold">
+                                <i class="fas fa-signature text-muted me-1"></i>Last Name
+                              </label>
+                              <input type="text" name="last_name" class="form-control" value="{{ form.last_name.value|default:'' }}" placeholder="Doe">
+                              {% if form.last_name.errors %}
+                                <div class="alert alert-danger alert-sm mt-2 py-1">{{ form.last_name.errors.0 }}</div>
+                              {% endif %}
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+
+                      <!-- Security Section -->
+                      <div class="mb-4">
+                        <h5 class="border-bottom pb-2 mb-3">
+                          <i class="fas fa-lock text-primary me-2"></i>Security & Password
+                        </h5>
+                        
+                        <div class="row g-3">
+                          <div class="col-md-6">
+                            <div class="form-group">
+                              <label class="form-label fw-bold">
+                                <i class="fas fa-key text-muted me-1"></i>Password{% if action == 'Add' %} *{% endif %}
+                              </label>
+                              <div class="input-group">
+                                <span class="input-group-text bg-light"><i class="fas fa-lock"></i></span>
+                                <input type="password" name="password1" id="password1" class="form-control" placeholder="Enter secure password" {% if action == 'Add' %}required{% endif %}>
+                                <button class="btn btn-outline-secondary" type="button" onclick="togglePassword('password1')">
+                                  <i class="fas fa-eye"></i>
+                                </button>
+                              </div>
+                              {% if form.password1.errors %}
+                                <div class="alert alert-danger alert-sm mt-2 py-1">{{ form.password1.errors.0 }}</div>
+                              {% endif %}
+                              {% if action == 'Edit' %}
+                                <small class="form-text text-muted"><i class="fas fa-info-circle"></i> Leave blank to keep current password</small>
+                              {% else %}
+                                <small class="form-text text-muted"><i class="fas fa-shield-alt"></i> Min 8 characters, mix of letters & numbers</small>
+                              {% endif %}
+                            </div>
+                          </div>
+                          
+                          <div class="col-md-6">
+                            <div class="form-group">
+                              <label class="form-label fw-bold">
+                                <i class="fas fa-check-double text-muted me-1"></i>Confirm Password{% if action == 'Add' %} *{% endif %}
+                              </label>
+                              <div class="input-group">
+                                <span class="input-group-text bg-light"><i class="fas fa-lock"></i></span>
+                                <input type="password" name="password2" id="password2" class="form-control" placeholder="Re-enter password" {% if action == 'Add' %}required{% endif %}>
+                                <button class="btn btn-outline-secondary" type="button" onclick="togglePassword('password2')">
+                                  <i class="fas fa-eye"></i>
+                                </button>
+                              </div>
+                              {% if form.password2.errors %}
+                                <div class="alert alert-danger alert-sm mt-2 py-1">{{ form.password2.errors.0 }}</div>
+                              {% endif %}
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+
+                      <!-- Role & Permissions Section -->
+                      <div class="mb-4">
+                        <h5 class="border-bottom pb-2 mb-3">
+                          <i class="fas fa-user-shield text-primary me-2"></i>Role & Permissions
+                        </h5>
+                        
+                        <div class="row g-3">
+                          <div class="col-md-6">
+                            <div class="form-group">
+                              <label class="form-label fw-bold">
+                                <i class="fas fa-user-tag text-muted me-1"></i>User Role *
+                              </label>
+                              <select name="role" class="form-select" required>
+                                <option value="">Select role...</option>
+                                <option value="admin" {% if form.role.value == 'admin' %}selected{% endif %}>
+                                  <i class="fas fa-crown"></i> Administrator - Full system access
+                                </option>
+                                <option value="analyst" {% if form.role.value == 'analyst' %}selected{% endif %}>
+                                  <i class="fas fa-chart-line"></i> Analyst - Data analysis & reports
+                                </option>
+                                <option value="operator" {% if form.role.value == 'operator' %}selected{% endif %}>
+                                  <i class="fas fa-tasks"></i> Operator - Daily operations
+                                </option>
+                                <option value="viewer" {% if form.role.value == 'viewer' %}selected{% endif %}>
+                                  <i class="fas fa-eye"></i> Viewer - Read-only access
+                                </option>
+                              </select>
+                              {% if form.role.errors %}
+                                <div class="alert alert-danger alert-sm mt-2 py-1">{{ form.role.errors.0 }}</div>
+                              {% endif %}
+                              <small class="form-text text-muted">Determines access level and permissions</small>
+                            </div>
+                          </div>
+                          
+                          <div class="col-md-6">
+                            <div class="form-group">
+                              <label class="form-label fw-bold mb-3">
+                                <i class="fas fa-cog text-muted me-1"></i>Account Status
+                              </label>
+                              
+                              <div class="form-check form-switch mb-2">
+                                <input type="checkbox" name="is_active" class="form-check-input" id="is_active" {% if form.is_active.value %}checked{% endif %} style="width: 3em; height: 1.5em;">
+                                <label class="form-check-label ms-2" for="is_active">
+                                  <i class="fas fa-toggle-on text-success"></i> <strong>Active Account</strong>
+                                  <br><small class="text-muted">User can log in and access the system</small>
+                                </label>
+                              </div>
+                              
+                              <div class="form-check form-switch">
+                                <input type="checkbox" name="is_staff" class="form-check-input" id="is_staff" {% if form.is_staff.value %}checked{% endif %} style="width: 3em; height: 1.5em;">
+                                <label class="form-check-label ms-2" for="is_staff">
+                                  <i class="fas fa-user-shield text-primary"></i> <strong>Staff Status</strong>
+                                  <br><small class="text-muted">Access to admin panel and advanced features</small>
+                                </label>
+                              </div>
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+
+                      <!-- Profile Picture Section -->
+                      <div class="mb-4">
+                        <h5 class="border-bottom pb-2 mb-3">
+                          <i class="fas fa-image text-primary me-2"></i>Profile Picture
+                        </h5>
+                        
+                        <div class="row align-items-center">
+                          <div class="col-md-6">
+                            <div class="form-group">
+                              <label class="form-label fw-bold">
+                                <i class="fas fa-camera text-muted me-1"></i>Upload Photo
+                              </label>
+                              <input type="file" name="profile_picture" class="form-control" accept="image/*" id="profilePictureInput">
+                              {% if form.profile_picture.errors %}
+                                <div class="alert alert-danger alert-sm mt-2 py-1">{{ form.profile_picture.errors.0 }}</div>
+                              {% endif %}
+                              <small class="form-text text-muted">
+                                <i class="fas fa-info-circle"></i> Supported: JPG, PNG (max 2MB)
+                              </small>
+                            </div>
+                          </div>
+                          
+                          <div class="col-md-6 text-center">
+                            <div class="profile-preview">
+                              {% if user_obj.profile_picture %}
+                                <img src="{{ user_obj.get_profile_picture_url }}" alt="Current Profile" class="rounded-circle border border-3 border-primary shadow" style="width: 120px; height: 120px; object-fit: cover;" id="profilePreview">
+                              {% else %}
+                                <div class="bg-light rounded-circle border border-3 border-secondary d-inline-flex align-items-center justify-content-center" style="width: 120px; height: 120px;" id="profilePreview">
+                                  <i class="fas fa-user fa-3x text-muted"></i>
+                                </div>
+                              {% endif %}
+                              <div class="mt-2">
+                                <small class="text-muted">Profile Preview</small>
+                              </div>
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+
+                      <!-- Action Buttons -->
+                      <div class="d-flex justify-content-between align-items-center pt-3 border-top">
+                        <a href="{% url 'dashboard:users_list' %}" class="btn btn-lg btn-outline-secondary">
+                          <i class="fas fa-arrow-left me-2"></i>Back to Users
+                        </a>
+                        <button type="submit" class="btn btn-lg btn-primary px-5">
+                          <i class="fas fa-save me-2"></i>{{ action }} User
+                        </button>
+                      </div>
+                    </form>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+          </div>
+        </div>
+
+        <footer class="footer">
+          <div class="container-fluid d-flex justify-content-between">
+            <div class="copyright">
+              2025, made with <i class="fa fa-heart heart text-danger"></i> by KDF GEOINT
+            </div>
+          </div>
+        </footer>
+      </div>
+    </div>
+
+    <!-- Core JS Files -->
+    <script src="{% static 'kaiadmin-lite-1.2.0/assets/js/core/jquery-3.7.1.min.js' %}"></script>
+    <script src="{% static 'kaiadmin-lite-1.2.0/assets/js/core/popper.min.js' %}"></script>
+    <script src="{% static 'kaiadmin-lite-1.2.0/assets/js/core/bootstrap.min.js' %}"></script>
+
+    <!-- jQuery Scrollbar -->
+    <script src="{% static 'kaiadmin-lite-1.2.0/assets/js/plugin/jquery-scrollbar/jquery.scrollbar.min.js' %}"></script>
+
+    <!-- Kaiadmin JS -->
+    <script src="{% static 'kaiadmin-lite-1.2.0/assets/js/kaiadmin.min.js' %}"></script>
+
+    <script>
+      // Password visibility toggle
+      function togglePassword(fieldId) {
+        const field = document.getElementById(fieldId);
+        const icon = event.currentTarget.querySelector('i');
+        
+        if (field.type === 'password') {
+          field.type = 'text';
+          icon.classList.remove('fa-eye');
+          icon.classList.add('fa-eye-slash');
+        } else {
+          field.type = 'password';
+          icon.classList.remove('fa-eye-slash');
+          icon.classList.add('fa-eye');
+        }
+      }
+
+      // Profile picture preview
+      document.getElementById('profilePictureInput')?.addEventListener('change', function(e) {
+        const file = e.target.files[0];
+        if (file) {
+          const reader = new FileReader();
+          reader.onload = function(e) {
+            const preview = document.getElementById('profilePreview');
+            preview.innerHTML = `<img src="${e.target.result}" class="rounded-circle border border-3 border-primary shadow" style="width: 120px; height: 120px; object-fit: cover;">`;
+          };
+          reader.readAsDataURL(file);
+        }
+      });
+
+      // Form validation
+      document.getElementById('userForm')?.addEventListener('submit', function(e) {
+        const password1 = document.getElementById('password1');
+        const password2 = document.getElementById('password2');
+        
+        if (password1?.value && password2?.value) {
+          if (password1.value !== password2.value) {
+            e.preventDefault();
+            alert('Passwords do not match!');
+            password2.focus();
+            return false;
+          }
+        }
+      });
+
+      // Password strength indicator
+      document.getElementById('password1')?.addEventListener('input', function(e) {
+        const password = e.target.value;
+        const strength = getPasswordStrength(password);
+        // You can add visual feedback here
+      });
+
+      function getPasswordStrength(password) {
+        let strength = 0;
+        if (password.length >= 8) strength++;
+        if (password.match(/[a-z]/)) strength++;
+        if (password.match(/[A-Z]/)) strength++;
+        if (password.match(/[0-9]/)) strength++;
+        if (password.match(/[^a-zA-Z0-9]/)) strength++;
+        return strength;
+      }
+    </script>
+  </body>
+</html>

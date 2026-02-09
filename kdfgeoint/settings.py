@@ -28,6 +28,29 @@ DEBUG = True
 
 ALLOWED_HOSTS = ['*']
 
+# Audio Recognition API Keys
+# Get free API keys from:
+# - ACRCloud: https://www.acrcloud.com/ (7 days free trial, then $0.0004 per recognition)
+# - AudD: https://audd.io/ (free tier: 15,000 recognitions/month)
+# - Spotify: https://developer.spotify.com/dashboard
+# - YouTube: https://console.cloud.google.com/
+ACRCLOUD_ACCESS_KEY = os.getenv('ACRCLOUD_ACCESS_KEY', '')
+ACRCLOUD_ACCESS_SECRET = os.getenv('ACRCLOUD_ACCESS_SECRET', '')
+ACRCLOUD_HOST = os.getenv('ACRCLOUD_HOST', 'identify-eu-west-1.acrcloud.com')
+
+AUDD_API_TOKEN = os.getenv('AUDD_API_TOKEN', 'test')  # Free at https://audd.io/ - 'test' token for demo
+SHAZAM_RAPIDAPI_KEY = os.getenv('SHAZAM_RAPIDAPI_KEY', '676fa5682cmsh5e3768c2bfdbfeep1f837bjsn70712459a2bd')  # From https://rapidapi.com/apidojo/api/shazam
+
+# Spotify API - Free tier available
+SPOTIFY_CLIENT_ID = os.getenv('SPOTIFY_CLIENT_ID', '')
+SPOTIFY_CLIENT_SECRET = os.getenv('SPOTIFY_CLIENT_SECRET', '')
+
+# YouTube API - Free tier: 10,000 requests/day
+YOUTUBE_API_KEY = os.getenv('YOUTUBE_API_KEY', 'AIzaSyC9XL3ZjWddXya6X_ly_JFgPBMCWnIVV2o')
+
+# Enable fallback to web scraping if APIs fail
+USE_WEB_SCRAPING_FALLBACK = True
+
 
 # Application definition
 
@@ -38,10 +61,14 @@ INSTALLED_APPS = [
     'django.contrib.sessions',
     'django.contrib.messages',
     'django.contrib.staticfiles',
-    'account.apps.AccountConfig',
+    # 'account.apps.AccountConfig',
     'geoint_app',
     'allauth',
-    # 'account',
+    'account',
+    'dashboard',
+    'osint',
+    'audio_recognition',
+    # 'django.contrib.gis'  # Disabled - requires PostGIS or SpatiaLite
 ]
 
 MIDDLEWARE = [
@@ -83,7 +110,17 @@ DATABASES = {
         'NAME': BASE_DIR / 'db.sqlite3',
     }
 }
-
+# PostgreSQL Configuration (commented out)
+# DATABASES = {
+#     'default': {
+#         'ENGINE': 'django.contrib.gis.db.backends.postgis',
+#         'NAME': 'geoint_db',
+#         'USER': 'alpha',
+#         'PASSWORD': '7H1$C0D3',
+#         'HOST': 'localhost',
+#         'PORT': '5432',
+#     }
+# }
 
 # Password validation
 # https://docs.djangoproject.com/en/5.2/ref/settings/#auth-password-validators
@@ -127,6 +164,7 @@ STATICFILES_DIRS=[
 
 MEDIA_ROOT =  os.path.join(BASE_DIR)
 MEDIA_URL = '/media/'
+MEDIA_ROOT = BASE_DIR / 'media'
 
 # Default primary key field type
 # https://docs.djangoproject.com/en/5.2/ref/settings/#default-auto-field
@@ -134,3 +172,25 @@ MEDIA_URL = '/media/'
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 
 AUTH_USER_MODEL = 'account.User'
+AUTHENTICATION_BACKENDS = ['django.contrib.auth.backends.ModelBackend']
+
+# Login/Logout URLs - Redirect to custom dashboard after login
+LOGIN_URL = '/login/'
+LOGIN_REDIRECT_URL = '/dashboard/'
+LOGOUT_REDIRECT_URL = '/login/'
+
+# Email Configuration (Development - prints to console)
+EMAIL_BACKEND = 'django.core.mail.backends.console.EmailBackend'
+DEFAULT_FROM_EMAIL = 'noreply@kdfgeoint.mil.ke'
+
+# For production, use SMTP:
+EMAIL_BACKEND = 'django.core.mail.backends.smtp.EmailBackend'
+EMAIL_HOST = 'smtp.gmail.com'
+EMAIL_PORT = 587
+EMAIL_USE_TLS = True
+EMAIL_HOST_USER = 'ommkid7@gmail.com'
+EMAIL_HOST_PASSWORD = 'aovl lpcj ywse iwcl'
+DEFAULT_FROM_EMAIL = 'KDF GEOINT <noreply@kdfgeoint.mil.ke>'
+
+# Password Reset Token Expiry (1 day)
+PASSWORD_RESET_TIMEOUT = 86400  # 24 hours in seconds

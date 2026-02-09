@@ -1281,6 +1281,9 @@ section,
 --------------------------------------------------------------*/
 .gallery {
   overflow: hidden;
+  background: url('../img/ccs-opioid-diversion.jpg') no-repeat center center;
+  background-size: cover;
+  color: white;
 }
 
 .gallery .swiper-wrapper {
@@ -1322,6 +1325,7 @@ section,
     transition: none;
   }
 }
+
 
 /*--------------------------------------------------------------
 # Sponsors Section

@@ -1,0 +1,215 @@
+{% load static %}
+<!-- Sidebar -->
+<div class="sidebar" data-background-color="dark">
+  <div class="sidebar-logo">
+    <!-- Logo Header -->
+    <div class="logo-header" data-background-color="dark">
+      <a href="{% url 'geoint:home' %}" class="logo">
+        <img
+          src="{% static 'assets/img/logo.png' %}"
+          alt="KDF GeoInt"
+          class="navbar-brand"
+          height="40"
+        />
+      </a>
+      <div class="nav-toggle">
+        <button class="btn btn-toggle toggle-sidebar">
+          <i class="gg-menu-right"></i>
+        </button>
+        <button class="btn btn-toggle sidenav-toggler">
+          <i class="gg-menu-left"></i>
+        </button>
+      </div>
+      <button class="topbar-toggler more">
+        <i class="gg-more-vertical-alt"></i>
+      </button>
+    </div>
+    <!-- End Logo Header -->
+  </div>
+  
+  <div class="sidebar-wrapper scrollbar scrollbar-inner">
+    <div class="sidebar-content">
+      <ul class="nav nav-secondary">
+        <!-- Dashboard -->
+        <li class="nav-item active">
+          <a href="{% url 'account:adminpage' %}">
+            <i class="fas fa-home"></i>
+            <p>Dashboard</p>
+          </a>
+        </li>
+
+        <li class="nav-section">
+          <span class="sidebar-mini-icon">
+            <i class="fa fa-ellipsis-h"></i>
+          </span>
+          <h4 class="text-section">Main</h4>
+        </li>
+
+        <!-- User Management -->
+        <li class="nav-item">
+          <a data-bs-toggle="collapse" href="#users">
+            <i class="fas fa-users"></i>
+            <p>User Management</p>
+            <span class="caret"></span>
+          </a>
+          <div class="collapse" id="users">
+            <ul class="nav nav-collapse">
+              <li>
+                <a href="{% url 'account:user_list' %}">
+                  <span class="sub-item">All Users</span>
+                </a>
+              </li>
+              <li>
+                <a href="{% url 'account:add_user' %}">
+                  <span class="sub-item">Add User</span>
+                </a>
+              </li>
+            </ul>
+          </div>
+        </li>
+
+        <!-- Incident Management -->
+        <li class="nav-item">
+          <a data-bs-toggle="collapse" href="#incidents">
+            <i class="fas fa-exclamation-triangle"></i>
+            <p>Incidents</p>
+            <span class="caret"></span>
+          </a>
+          <div class="collapse" id="incidents">
+            <ul class="nav nav-collapse">
+              <li>
+                <a href="{% url 'account:incident_list' %}">
+                  <span class="sub-item">All Incidents</span>
+                </a>
+              </li>
+              <li>
+                <a href="{% url 'account:add_incident' %}">
+                  <span class="sub-item">Add Incident</span>
+                </a>
+              </li>
+              <li>
+                <a href="{% url 'account:incident_list' %}?status=reported">
+                  <span class="sub-item">Reported</span>
+                </a>
+              </li>
+              <li>
+                <a href="{% url 'account:incident_list' %}?status=investigating">
+                  <span class="sub-item">Investigating</span>
+                </a>
+              </li>
+              <li>
+                <a href="{% url 'account:incident_list' %}?status=resolved">
+                  <span class="sub-item">Resolved</span>
+                </a>
+              </li>
+            </ul>
+          </div>
+        </li>
+
+        <!-- Maps & Analysis -->
+        <li class="nav-item">
+          <a data-bs-toggle="collapse" href="#maps">
+            <i class="fas fa-map-marked-alt"></i>
+            <p>Maps & Analysis</p>
+            <span class="caret"></span>
+          </a>
+          <div class="collapse" id="maps">
+            <ul class="nav nav-collapse">
+              <li>
+                <a href="{% url 'account:map_view' %}">
+                  <span class="sub-item">Interactive Map</span>
+                </a>
+              </li>
+              <li>
+                <a href="{% url 'account:analytics' %}">
+                  <span class="sub-item">Spatial Analysis</span>
+                </a>
+              </li>
+              <li>
+                <a href="{% url 'account:analytics' %}">
+                  <span class="sub-item">Heat Maps</span>
+                </a>
+              </li>
+            </ul>
+          </div>
+        </li>
+
+        <!-- Reports -->
+        <li class="nav-item">
+          <a data-bs-toggle="collapse" href="#reports">
+            <i class="fas fa-file-alt"></i>
+            <p>Reports</p>
+            <span class="caret"></span>
+          </a>
+          <div class="collapse" id="reports">
+            <ul class="nav nav-collapse">
+              <li>
+                <a href="{% url 'account:reports_list' %}">
+                  <span class="sub-item">All Reports</span>
+                </a>
+              </li>
+              <li>
+                <a href="{% url 'account:generate_report' %}">
+                  <span class="sub-item">Generate Report</span>
+                </a>
+              </li>
+            </ul>
+          </div>
+        </li>
+
+        <!-- Analytics & Charts -->
+        <li class="nav-item">
+          <a data-bs-toggle="collapse" href="#charts">
+            <i class="far fa-chart-bar"></i>
+            <p>Analytics</p>
+            <span class="caret"></span>
+          </a>
+          <div class="collapse" id="charts">
+            <ul class="nav nav-collapse">
+              <li>
+                <a href="{% url 'account:analytics' %}">
+                  <span class="sub-item">Dashboard Analytics</span>
+                </a>
+              </li>
+              <li>
+                <a href="{% url 'account:analytics' %}">
+                  <span class="sub-item">Incident Trends</span>
+                </a>
+              </li>
+              <li>
+                <a href="{% url 'account:analytics' %}">
+                  <span class="sub-item">Statistics</span>
+                </a>
+              </li>
+            </ul>
+          </div>
+        </li>
+
+        <li class="nav-section">
+          <span class="sidebar-mini-icon">
+            <i class="fa fa-ellipsis-h"></i>
+          </span>
+          <h4 class="text-section">System</h4>
+        </li>
+
+        <!-- Settings -->
+        <li class="nav-item">
+          <a href="#settings">
+            <i class="fas fa-cog"></i>
+            <p>Settings</p>
+          </a>
+        </li>
+
+        <!-- Logout -->
+        <li class="nav-item">
+          <a href="{% url 'account:logout' %}">
+            <i class="fas fa-sign-out-alt"></i>
+            <p>Logout</p>
+          </a>
+        </li>
+
+      </ul>
+    </div>
+  </div>
+</div>
+<!-- End Sidebar -->

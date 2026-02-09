@@ -1,0 +1,247 @@
+{% load static %}
+<!DOCTYPE html>
+<html>
+<head>
+    <title>GEOINT Dashboard</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <style>
+        #map { height: 500px; margin: 20px 0; }
+    </style>
+</head>
+<body>
+    <div class="row">
+        <div class="col-md">
+            <select class="form-select" id="filterEventType">
+                <option value="">All Event Types</option>
+                {% for et in event_types %}
+                  <option value="{{ et.id }}">{{ et.name }}</option>
+                {% endfor %}
+              </select>
+        </div>
+        <div class="col-md">
+            <select class="form-select" id="filterFit">
+                <option value="">All FITs</option>
+                {% for fit in fits %}
+                  <option value="{{ fit.id }}">{{ fit.name }}</option>
+                {% endfor %}
+              </select>
+        </div>
+        <div class="col-md">
+            <select class="form-select" id="filterLocation">
+                <option value="">All Locations</option>
+                {% for loc in locations %}
+                  <option value="{{ loc.id }}">{{ loc.name }}</option>
+                {% endfor %}
+              </select>
+        </div>
+    </div>
+
+    <div class="row">
+        <div class="col-md">
+            <h2>Incident Map</h2>
+            <div id="map"></div>
+        </div>
+    </div>
+    <div class="row">
+        <div class="col-md-6">
+            <h2>Event Type Chart</h2>
+            <canvas id="eventTypeChart"></canvas>
+        </div>
+
+        <div class="col-md-6">
+            <h2>Time Chart</h2>
+            <canvas id="timeChart"></canvas>
+        </div>
+    </div>
+
+    <script>
+        // Event Type Chart
+        fetch("/dashboard/api/event-type-data/")
+            .then(response => response.json())
+            .then(data => {
+                new Chart(document.getElementById("eventTypeChart"), {
+                    type: "bar",
+                    data: {
+                        labels: data.labels,
+                        datasets: [{
+                            label: "Incidents",
+                            data: data.counts,
+                            backgroundColor: "skyblue"
+                        }]
+                    }
+                });
+            });
+
+        // Time Chart
+        fetch("/dashboard/api/time-chart-data/")
+            .then(response => response.json())
+            .then(data => {
+                const grouped = {};
+                data.forEach(item => {
+                    const date = item.month.substring(0, 7);
+                    if (!grouped[date]) grouped[date] = {};
+                    grouped[date][item.event_type__name] = item.count;
+                });
+
+                const labels = Object.keys(grouped);
+                const eventTypes = [...new Set(data.map(d => d.event_type__name))];
+                const datasets = eventTypes.map(et => ({
+                    label: et,
+                    data: labels.map(label => grouped[label][et] || 0),
+                    borderWidth: 1
+                }));
+
+                new Chart(document.getElementById("timeChart"), {
+                    type: "bar",
+                    data: { labels, datasets }
+                });
+            });
+            const map = L.map("map", {
+                minZoom: 2,
+                maxZoom: 22,
+                zoomControl: true
+            }).setView([0.5, 37.5], 6);
+
+// Define multiple base map layers
+const satelliteLayer = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
+    attribution: '© Esri, Maxar, Earthstar Geographics',
+    maxZoom: 22
+});
+
+const satelliteLabelsLayer = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}', {
+    attribution: '© Esri',
+    maxZoom: 22
+});
+
+const streetLayer = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    attribution: '© OpenStreetMap contributors',
+    maxZoom: 22
+});
+
+const topoLayer = L.tileLayer('https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png', {
+    attribution: '© OpenTopoMap contributors',
+    maxZoom: 17
+});
+
+const darkLayer = L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
+    attribution: '© CartoDB',
+    maxZoom: 22
+});
+
+const lightLayer = L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png', {
+    attribution: '© CartoDB',
+    maxZoom: 22
+});
+
+// Create a layer group for satellite + labels (default)
+const satelliteWithLabels = L.layerGroup([satelliteLayer, satelliteLabelsLayer]);
+
+// Add satellite with labels as default
+satelliteWithLabels.addTo(map);
+
+// Map layer options
+const baseLayers = {
+    "🛰️ Satellite + Labels": satelliteWithLabels,
+    "🛰️ Satellite Only": satelliteLayer,
+    "🗺️ Street Map": streetLayer,
+    "🏔️ Topographic": topoLayer,
+    "🌙 Dark Mode": darkLayer,
+    "☀️ Light Mode": lightLayer
+};
+
+L.control.layers(baseLayers).addTo(map);
+
+// Add scale control
+L.control.scale({
+    imperial: false,
+    metric: true
+}).addTo(map);
+
+// Fetch incidents as GeoJSON
+fetch("/dashboard/api/incidents-geojson/")
+    .then(response => response.json())
+    .then(geojson => {
+        L.geoJSON(geojson, {
+            onEachFeature: function (feature, layer) {
+                const props = feature.properties;
+                layer.bindPopup(`
+                    <strong>Event Type:</strong> ${props.event_type}<br>
+                    <strong>FIT:</strong> ${props.fit}<br>
+                    <strong>Date:</strong> ${props.date}<br>
+                    <strong>Description:</strong> ${props.description}
+                `);
+            },
+            pointToLayer: function (feature, latlng) {
+                return L.circleMarker(latlng, {
+                    radius: 6,
+                    fillColor: "#f03",
+                    color: "#000",
+                    weight: 1,
+                    opacity: 1,
+                    fillOpacity: 0.8
+                });
+            }
+        }).addTo(map);
+    });
+
+    //for quering the map
+    function fetchFiltersAndIncidents() {
+    const eventType = document.getElementById("filterEventType").value;
+    const fit = document.getElementById("filterFit").value;
+    const location = document.getElementById("filterLocation").value;
+
+    const url = `/dashboard/api/incidents/?event_type=${eventType}&fit=${fit}&location=${location}`;
+    fetch(url)
+        .then(res => res.json())
+        .then(data => {
+            console.log(data); // check if it's actually fetching data
+
+            map.eachLayer(layer => {
+                if (layer instanceof L.Marker) map.removeLayer(layer);
+            });
+
+            data.forEach(i => {
+                L.marker([i.lat, i.lng])
+                    .addTo(map)
+                    .bindPopup(`<strong>${i.event}</strong><br>FIT: ${i.fit}<br>${i.date}<br>${i.location}`);
+            });
+        })
+        .catch(err => console.error("Failed to fetch:", err));
+}
+
+// Call on dropdown change
+["filterEventType", "filterFit", "filterLocation"].forEach(id =>
+    document.getElementById(id).addEventListener("change", fetchFiltersAndIncidents)
+);
+
+// Initial load
+fetchFiltersAndIncidents();
+
+//this is to fetch from the database
+function populateSelect(url, selectId) {
+    fetch(url)
+        .then(response => response.json())
+        .then(data => {
+            const select = document.getElementById(selectId);
+            data.forEach(item => {
+                const option = document.createElement("option");
+                option.value = item.id;
+                option.text = item.name;
+                select.appendChild(option);
+            });
+        })
+        .catch(error => console.error('Error fetching data:', error));
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+    populateSelect('/dashboard/api/event-types/', 'filterEventType');
+    populateSelect('/dashboard/api/fits/', 'filterFit');
+    populateSelect('/dashboard/api/locations/', 'filterLocation');
+});
+   
+   
+   </script>
+</body>
+</html>

@@ -1,0 +1,216 @@
+{% load static %}
+<div class="row">
+  <div class="col-md-12">
+      <div class="card card-round">
+          <div class="card-header">
+              <div class="card-head-row card-tools-still-right">
+                  <h4 class="card-title">East Africa KDF Deployments</h4>
+                  <div class="card-tools">
+                      <button class="btn btn-icon btn-link btn-primary btn-xs">
+                          <span class="fa fa-angle-down"></span>
+                      </button>
+                      <button class="btn btn-icon btn-link btn-primary btn-xs btn-refresh-card">
+                          <span class="fa fa-sync-alt"></span>
+                      </button>
+                      <button class="btn btn-icon btn-link btn-primary btn-xs">
+                          <span class="fa fa-times"></span>
+                      </button>
+                  </div>
+              </div>
+              <p class="card-category">
+                  KDF Units Deployed across Kenya, Somalia, and DR Congo
+              </p>
+              <!-- 🔍 Search Input -->
+              <!-- <input type="text" id="searchInput" class="form-control mt-2" placeholder="Search country..."> -->
+              <form class="d-flex" role="search">
+                <input id="searchInput" class="form-control me-2" type="search" placeholder="Search country..." aria-label="Search">
+                <button class="btn btn-outline-success" type="submit">Search</button>
+              </form>
+          </div>
+          <div class="card-body">
+              <div class="row">
+                  <div class="col-md-4">
+                      <div class="table-responsive table-hover table-sales">
+                          <table class="table" id="countryTable">
+                              <thead>
+                                  <tr>
+                                      <th>Flag</th>
+                                      <th>Country</th>
+                                      <th class="text-end">Unit</th>
+                                      <th class="text-end">Share</th>
+                                      <th>Capital</th>
+                                  </tr>
+                              </thead>
+                              <tbody>
+                                  {% for country in countries %}
+                                  <tr>
+                                      <td>
+                                          <img src="{% static country.flag_image %}" 
+                                               alt="{{ country.name }}"
+                                               class="img-fluid"
+                                               style="width: 40px; height: auto;">
+                                      </td>
+                                      <td>{{ country.name }}</td>
+                                      <td class="text-end">{{ country.user_count|floatformat:0 }}</td>
+                                      <td class="text-end">{{ country.percentage|floatformat:1 }}%</td>
+                                      <td>{{ country.capital }}</td>
+                                  </tr>
+                                  {% endfor %}
+                                  <tr class="table-primary">
+                                      <td colspan="2" class="text-end"><strong>Total</strong></td>
+                                      <td class="text-end"><strong>{{ total_users|floatformat:0 }}</strong></td>
+                                      <td class="text-end"><strong>100%</strong></td>
+                                      <td></td>
+                                  </tr>
+                              </tbody>
+                          </table>
+                      </div>
+                  </div>
+                  <div class="col-md-8">
+                    <div class="mapcontainer">
+                      <ul class="nav nav-pills mb-2" id="mapTabs" role="tablist">
+                        <li class="nav-item">
+                            <a class="nav-link active" id="leaflet-tab" data-toggle="pill" href="#leafletMap" role="tab">Map</a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" id="streetview-tab" data-toggle="pill" href="#streetView" role="tab">Street View</a>
+                        </li>
+                    </ul>
+                    <div class="tab-content">
+                        <div class="tab-pane fade show active" id="leafletMap" role="tabpanel">
+                            <div id="east-africa-map" class="w-100" style="height: 500px;"></div>
+                        </div>
+                        <div class="tab-pane fade" id="streetView" role="tabpanel">
+                            <div id="street-view-map" class="w-100" style="height: 500px;"></div>
+                        </div>
+                    </div>
+                    
+                  </div>
+                  
+                  </div>
+              </div>
+          </div>
+      </div>
+  </div>
+</div>
+
+{% block scripts %}
+<!-- Leaflet CSS and JS -->
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.7.1/dist/leaflet.css" />
+<script src="https://unpkg.com/leaflet@1.7.1/dist/leaflet.js"></script>
+
+<!-- Google Maps JS for Street View -->
+<script
+  src="https://maps.googleapis.com/maps/api/js?key=YOUR_GOOGLE_API_KEY&callback=initMap"
+  async defer>
+</script>
+
+
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    const map = L.map('east-africa-map').setView([0, 35], 5);
+
+    // Map tile layers
+    const street = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        attribution: '© OpenStreetMap contributors',
+    }).addTo(map);
+
+    const topo = L.tileLayer('https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png', {
+        attribution: '© OpenTopoMap contributors',
+    });
+
+    const satellite = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/' +
+                                  'World_Imagery/MapServer/tile/{z}/{y}/{x}', {
+        attribution: 'Tiles © Esri'
+    });
+
+    const streetsEsri = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/' +
+                                    'World_Street_Map/MapServer/tile/{z}/{y}/{x}', {
+        attribution: 'Tiles © Esri'
+    });
+
+    const baseMaps = {
+        "OpenStreetMap": street,
+        "Topographic": topo,
+        "Esri Streets": streetsEsri,
+        "Esri Satellite": satellite
+    };
+
+    L.control.layers(baseMaps).addTo(map);
+
+    const markers = [];
+
+    // Function to init Google Street View
+    let streetViewPanorama = null;
+    window.showStreetView = function(lat, lng) {
+        // Switch to Street View tab
+        document.querySelector('#streetview-tab').click();
+
+        // Delay to ensure DOM is visible
+        setTimeout(() => {
+            const container = document.getElementById('street-view-map');
+
+            if (!container) return;
+
+            // Clear old view
+            container.innerHTML = "";
+
+            // Create new Street View
+            streetViewPanorama = new google.maps.StreetViewPanorama(container, {
+                position: { lat: lat, lng: lng },
+                pov: { heading: 165, pitch: 0 },
+                zoom: 1
+            });
+        }, 400);
+    };
+
+    {% for country in countries %}
+    const lat = {{ country.latitude }};
+    const lng = {{ country.longitude }};
+
+    const marker = L.marker([lat, lng])
+        .addTo(map)
+        .bindPopup(`
+            <div style="text-align:center;">
+                <img src="{% static country.flag_image %}" 
+                     alt="{{ country.name }}" 
+                     style="width:50px;height:auto;margin-bottom:5px;">
+                <h5>${'{{ country.name }}'}</h5>
+                <p><strong>Capital:</strong> ${'{{ country.capital }}'}</p>
+                <p><strong>Users:</strong> ${'{{ country.user_count }}'}</p>
+                <p><strong>Share:</strong> ${'{{ country.percentage|floatformat:1 }}'}%</p>
+                <button onclick="showStreetView(${lat}, ${lng})" class="btn btn-sm btn-primary mt-2">View Street</button>
+            </div>
+        `);
+    markers.push(marker);
+    {% endfor %}
+
+    if (markers.length > 0) {
+        const group = L.featureGroup(markers);
+        map.fitBounds(group.getBounds().pad(0.2));
+    }
+
+    // Search functionality
+    const searchInput = document.getElementById('searchInput');
+    searchInput.addEventListener('keyup', function () {
+        const searchTerm = this.value.toLowerCase();
+        const rows = document.querySelectorAll('#countryTable tbody tr');
+        rows.forEach(row => {
+            const country = row.cells[1]?.textContent?.toLowerCase() || '';
+            row.style.display = country.includes(searchTerm) ? '' : 'none';
+        });
+    });
+});
+
+
+  function initMap() {
+    const map = new google.maps.Map(document.getElementById("map"), {
+      center: { lat: -1.286389, lng: 36.817223 }, // Nairobi example
+      zoom: 6,
+    });
+
+    // Add markers or other logic here
+  }
+</script>
+{% endblock %}
+

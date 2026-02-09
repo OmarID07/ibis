@@ -1,0 +1,62 @@
+{% load static %}
+
+<form method="post" class="container mt-5">
+  {% csrf_token %}
+  <input type="hidden" name="csrfmiddlewaretoken" value="DP6Sak1S5NmSCdvydjJZe0KfPMfDxMYNBiOpyoSUMwkN15xBBM5OGGPDpAjWAnic">
+  
+  <div class="form-group">
+      <label for="id_country_code">Country Code:</label>
+      <select name="country_code" required id="id_country_code" class="form-control">
+          <option value="" selected>---------</option>
+          <option value="KE">Kenya</option>
+          <option value="SO">Somalia</option>
+          <option value="CD">Congo (DRC)</option>
+      </select>
+  </div>
+
+  <div class="form-group">
+      <label for="id_name">Country Name:</label>
+      <input type="text" name="name" maxlength="100" required id="id_name" class="form-control">
+  </div>
+
+  <div class="form-group">
+      <label for="id_user_count">User Count:</label>
+      <input type="number" name="user_count" value="0" min="0" required id="id_user_count" class="form-control">
+  </div>
+
+  <div class="form-group">
+      <label for="id_percentage">Percentage:</label>
+      <input type="number" name="percentage" step="0.01" id="id_percentage" class="form-control">
+  </div>
+
+  <div class="form-group">
+      <label for="id_capital">Capital City:</label>
+      <input type="text" name="capital" maxlength="100" required id="id_capital" class="form-control">
+  </div>
+
+  <div class="form-group">
+      <label for="id_population">Population:</label>
+      <input type="number" name="population" min="-9223372036854775808" max="9223372036854775807" id="id_population" class="form-control">
+  </div>
+
+  <div class="form-group">
+      <label for="id_flag_image">Flag Image Path:</label>
+      <input type="text" name="flag_image" value="assets/img/flags/east-africa/default.png" maxlength="100" required id="id_flag_image" class="form-control">
+  </div>
+
+  <div class="form-group">
+      <label for="id_latitude">Latitude:</label>
+      <input type="number" name="latitude" step="0.000001" required aria-describedby="id_latitude_helptext" id="id_latitude" class="form-control">
+      <small id="id_latitude_helptext" class="form-text text-muted">For map positioning</small>
+  </div>
+
+  <div class="form-group">
+      <label for="id_longitude">Longitude:</label>
+      <input type="number" name="longitude" step="0.000001" required aria-describedby="id_longitude_helptext" id="id_longitude" class="form-control">
+      <small id="id_longitude_helptext" class="form-text text-muted">For map positioning</small>
+  </div>
+
+  <button type="submit" class="btn btn-primary">Submit</button>
+</form>
+
+

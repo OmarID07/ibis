@@ -1,0 +1,260 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta http-equiv="X-UA-Compatible" content="IE=edge" />
+    <title>OSINT Dashboard - KDF GEOINT</title>
+    <meta content="width=device-width, initial-scale=1.0, shrink-to-fit=no" name="viewport" />
+    <link rel="icon" href="{% static 'assets/img/logo.png' %}" type="image/png" />
+    
+    <script src="{% static 'kaiadmin-lite-1.2.0/assets/js/plugin/webfont/webfont.min.js' %}"></script>
+    <script>
+      WebFont.load({
+        google: { families: ["Public Sans:300,400,500,600,700"] },
+        custom: {
+          families: ["Font Awesome 5 Solid", "Font Awesome 5 Regular", "Font Awesome 5 Brands", "simple-line-icons"],
+          urls: ["{% static 'kaiadmin-lite-1.2.0/assets/css/fonts.min.css' %}"],
+        },
+        active: function () { sessionStorage.fonts = true; },
+      });
+    </script>
+
+    <link rel="stylesheet" href="{% static 'kaiadmin-lite-1.2.0/assets/css/bootstrap.min.css' %}" />
+    <link rel="stylesheet" href="{% static 'kaiadmin-lite-1.2.0/assets/css/plugins.min.css' %}" />
+    <link rel="stylesheet" href="{% static 'kaiadmin-lite-1.2.0/assets/css/kaiadmin.min.css' %}" />
+</head>
+<body>
+    <div class="wrapper">
+      {% include 'dashboard/includes/sidebar.html' %}
+
+      <div class="main-panel">
+        {% include 'dashboard/includes/header.html' %}
+
+        <div class="container">
+          <div class="page-inner">
+            <div class="page-header">
+              <h3 class="fw-bold mb-3"><i class="fas fa-user-secret"></i> OSINT Dashboard</h3>
+              <ul class="breadcrumbs mb-3">
+                <li class="nav-home">
+                  <a href="{% url 'dashboard:dashboard' %}"><i class="icon-home"></i></a>
+                </li>
+                <li class="separator"><i class="icon-arrow-right"></i></li>
+                <li class="nav-item"><a href="#">OSINT</a></li>
+              </ul>
+            </div>
+
+            <!-- OSINT Tools Grid -->
+            <div class="row">
+              <div class="col-md-3">
+                <div class="card card-stats card-round">
+                  <div class="card-body text-center">
+                    <div class="icon-big text-center icon-primary bubble-shadow-small mb-3">
+                      <i class="fas fa-user"></i>
+                    </div>
+                    <h5 class="card-title">Username Search</h5>
+                    <p class="text-muted">Search across 25+ social media platforms</p>
+                    <a href="{% url 'osint:username_search' %}" class="btn btn-primary btn-round">
+                      <i class="fas fa-search"></i> Search
+                    </a>
+                  </div>
+                </div>
+              </div>
+
+              <div class="col-md-3">
+                <div class="card card-stats card-round">
+                  <div class="card-body text-center">
+                    <div class="icon-big text-center icon-success bubble-shadow-small mb-3">
+                      <i class="fas fa-envelope"></i>
+                    </div>
+                    <h5 class="card-title">Email Search</h5>
+                    <p class="text-muted">Find information about email addresses</p>
+                    <a href="{% url 'osint:email_search' %}" class="btn btn-success btn-round">
+                      <i class="fas fa-search"></i> Search
+                    </a>
+                  </div>
+                </div>
+              </div>
+
+              <div class="col-md-3">
+                <div class="card card-stats card-round">
+                  <div class="card-body text-center">
+                    <div class="icon-big text-center icon-warning bubble-shadow-small mb-3">
+                      <i class="fas fa-phone"></i>
+                    </div>
+                    <h5 class="card-title">Phone Search</h5>
+                    <p class="text-muted">Lookup phone numbers and carriers</p>
+                    <a href="{% url 'osint:phone_search' %}" class="btn btn-warning btn-round">
+                      <i class="fas fa-search"></i> Search
+                    </a>
+                  </div>
+                </div>
+              </div>
+
+              <div class="col-md-3">
+                <div class="card card-stats card-round">
+                  <div class="card-body text-center">
+                    <div class="icon-big text-center icon-danger bubble-shadow-small mb-3">
+                      <i class="fas fa-camera"></i>
+                    </div>
+                    <h5 class="card-title">Photo Analysis</h5>
+                    <p class="text-muted">AI detection & reverse search</p>
+                    <a href="{% url 'osint:photo_analysis' %}" class="btn btn-danger btn-round">
+                      <i class="fas fa-upload"></i> Analyze
+                    </a>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Second Row -->
+            <div class="row mt-3">
+              <div class="col-md-12">
+                <div class="card card-stats card-round">
+                  <div class="card-body">
+                    <div class="row align-items-center">
+                      <div class="col-md-2 text-center">
+                        <div class="icon-big text-center icon-info bubble-shadow-small">
+                          <i class="fas fa-history"></i>
+                        </div>
+                      </div>
+                      <div class="col-md-7">
+                        <h4 class="card-title mb-2">Search History</h4>
+                        <p class="text-muted mb-0">View and manage your previous OSINT searches and analyses</p>
+                      </div>
+                      <div class="col-md-3 text-center">
+                        <a href="{% url 'osint:history' %}" class="btn btn-info btn-lg btn-round">
+                          <i class="fas fa-list"></i> View History
+                        </a>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Third Row - Hashtag Search -->
+            <div class="row mt-3">
+              <div class="col-md-12">
+                <div class="card card-stats card-round">
+                  <div class="card-body">
+                    <div class="row align-items-center">
+                      <div class="col-md-2 text-center">
+                        <div class="icon-big text-center icon-danger bubble-shadow-small">
+                          <i class="fas fa-hashtag"></i>
+                        </div>
+                      </div>
+                      <div class="col-md-7">
+                        <h4 class="card-title mb-2">Hashtag & Keyword Search</h4>
+                        <p class="text-muted mb-0">Search for hashtags or keywords across 15+ social media platforms including Twitter, Instagram, TikTok, Facebook, LinkedIn, Reddit, YouTube, and more. Find trending posts, videos, and discussions.</p>
+                      </div>
+                      <div class="col-md-3 text-center">
+                        <a href="{% url 'osint:hashtag_search' %}" class="btn btn-danger btn-lg btn-round">
+                          <i class="fas fa-search"></i> Search Hashtags
+                        </a>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Fourth Row - Social Searcher -->
+            <div class="row mt-3">
+              <div class="col-md-12">
+                <div class="card card-stats card-round">
+                  <div class="card-body">
+                    <div class="row align-items-center">
+                      <div class="col-md-2 text-center">
+                        <div class="icon-big text-center icon-primary bubble-shadow-small">
+                          <i class="fas fa-search-plus"></i>
+                        </div>
+                      </div>
+                      <div class="col-md-7">
+                        <h4 class="card-title mb-2">Social Searcher</h4>
+                        <p class="text-muted mb-0">Free social media search engine that finds public profiles, mentions, and posts related to a username across major networks without requiring registration. Includes sentiment analysis and trend monitoring.</p>
+                      </div>
+                      <div class="col-md-3 text-center">
+                        <a href="{% url 'osint:social_searcher' %}" class="btn btn-primary btn-lg btn-round">
+                          <i class="fas fa-search-plus"></i> Start Search
+                        </a>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Recent Searches -->
+            {% if recent_searches %}
+            <div class="row">
+              <div class="col-md-12">
+                <div class="card card-round">
+                  <div class="card-header">
+                    <div class="card-title"><i class="fas fa-clock"></i> Recent Searches</div>
+                  </div>
+                  <div class="card-body">
+                    <div class="table-responsive">
+                      <table class="table table-hover">
+                        <thead>
+                          <tr>
+                            <th>Type</th>
+                            <th>Query</th>
+                            <th>Date</th>
+                            <th>Actions</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {% for search in recent_searches %}
+                          <tr>
+                            <td><span class="badge badge-primary">{{ search.get_search_type_display }}</span></td>
+                            <td><strong>{{ search.query }}</strong></td>
+                            <td>{{ search.timestamp|date:"M d, Y H:i" }}</td>
+                            <td>
+                              <a href="{% url 'osint:history' %}" class="btn btn-sm btn-info">
+                                <i class="fas fa-eye"></i> View
+                              </a>
+                            </td>
+                          </tr>
+                          {% endfor %}
+                        </tbody>
+                      </table>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+            {% endif %}
+
+            <!-- Info Panel -->
+            <div class="row">
+              <div class="col-md-12">
+                <div class="card card-round">
+                  <div class="card-body">
+                    <h5><i class="fas fa-info-circle"></i> About OSINT Tools</h5>
+                    <p>Open Source Intelligence (OSINT) tools help you gather publicly available information from various sources. These tools are designed for legitimate intelligence gathering and security research.</p>
+                    <div class="alert alert-warning">
+                      <strong><i class="fas fa-exclamation-triangle"></i> Important:</strong> Use these tools responsibly and ethically. Respect privacy laws and terms of service.
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+          </div>
+        </div>
+
+        <footer class="footer">
+          <div class="container-fluid d-flex justify-content-between">
+            <div class="copyright">2026, KDF GEOINT Operations Center</div>
+          </div>
+        </footer>
+      </div>
+    </div>
+
+    <script src="{% static 'kaiadmin-lite-1.2.0/assets/js/core/jquery-3.7.1.min.js' %}"></script>
+    <script src="{% static 'kaiadmin-lite-1.2.0/assets/js/core/popper.min.js' %}"></script>
+    <script src="{% static 'kaiadmin-lite-1.2.0/assets/js/core/bootstrap.min.js' %}"></script>
+    <script src="{% static 'kaiadmin-lite-1.2.0/assets/js/plugin/jquery-scrollbar/jquery.scrollbar.min.js' %}"></script>
+    <script src="{% static 'kaiadmin-lite-1.2.0/assets/js/kaiadmin.min.js' %}"></script>
+  </body>
+</html>

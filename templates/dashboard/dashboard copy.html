@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>GEOINT Dashboard</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <style>
+        #map { height: 500px; margin: 20px 0; }
+    </style>
+</head>
+<body>
+    <div class="row">
+        <div class="col-md">
+            <h2>Incident Map</h2>
+            <div id="map"></div>
+        </div>
+    </div>
+    <div class="row">
+        <div class="col-md-6">
+            <h2>Event Type Chart</h2>
+            <canvas id="eventTypeChart"></canvas>
+        </div>
+
+        <div class="col-md-6">
+            <h2>Time Chart</h2>
+            <canvas id="timeChart"></canvas>
+        </div>
+    </div>
+
+    <script>
+        // Event Type Chart
+        fetch("/dashboard/api/event-type-data/")
+            .then(response => response.json())
+            .then(data => {
+                new Chart(document.getElementById("eventTypeChart"), {
+                    type: "bar",
+                    data: {
+                        labels: data.labels,
+                        datasets: [{
+                            label: "Incidents",
+                            data: data.counts,
+                            backgroundColor: "skyblue"
+                        }]
+                    }
+                });
+            });
+
+        // Time Chart
+        fetch("/dashboard/api/time-chart-data/")
+            .then(response => response.json())
+            .then(data => {
+                const grouped = {};
+                data.forEach(item => {
+                    const date = item.month.substring(0, 7);
+                    if (!grouped[date]) grouped[date] = {};
+                    grouped[date][item.event_type__name] = item.count;
+                });
+
+                const labels = Object.keys(grouped);
+                const eventTypes = [...new Set(data.map(d => d.event_type__name))];
+                const datasets = eventTypes.map(et => ({
+                    label: et,
+                    data: labels.map(label => grouped[label][et] || 0),
+                    borderWidth: 1
+                }));
+
+                new Chart(document.getElementById("timeChart"), {
+                    type: "bar",
+                    data: { labels, datasets }
+                });
+            });
+
+            // Initialize the Leaflet map
+    const map = L.map("map").setView([0.5, 37.5], 6);
+
+// Default tile layer
+const defaultLayer = L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+    attribution: "© OpenStreetMap contributors"
+}).addTo(map);
+
+// Base layer options
+const baseLayers = {
+    "OpenStreetMap": defaultLayer,
+
+    "Satellite": L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
+        attribution: '© Esri, Maxar, Earthstar Geographics'
+    }),
+
+    "Terrain": L.tileLayer('https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png', {
+        attribution: '© OpenTopoMap'
+    }),
+
+    "Dark Mode": L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
+        attribution: '© CartoDB'
+    }),
+
+    "Light Mode": L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png', {
+        attribution: '© CartoDB'
+    })
+};
+
+// Add layer control to switch base layers
+L.control.layers(baseLayers).addTo(map);
+
+// Fetch incidents and render them as map markers
+fetch("/dashboard/api/incident-data/")
+    .then(response => response.json())
+    .then(data => {
+        data.forEach(incident => {
+            const popupContent = `
+                <strong>${incident.event_type}</strong><br>
+                <em>${incident.fit}</em><br>
+                <p>${incident.description}</p>
+                <small>${incident.date}</small><br>
+                ${incident.image_url ? `<img src="${incident.image_url}" width="200" style="margin-top:5px; border-radius: 5px;" />` : ""}
+            `;
+
+            L.marker([incident.lat, incident.lng])
+                .addTo(map)
+                .bindPopup(popupContent);
+        });
+    })
+    .catch(err => {
+        console.error("Error loading incident data:", err);
+    });
+    </script>
+</body>
+</html>

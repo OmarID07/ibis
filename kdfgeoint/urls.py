@@ -16,11 +16,17 @@ Including another URLconf
 """
 from django.contrib import admin
 from django.urls import path,include
+from django.conf import settings
+from django.conf.urls.static import static
 
 urlpatterns = [
     path('admin/', admin.site.urls),
     path('', include('geoint_app.urls')),
     path('', include('account.urls')),
+    path("dashboard/", include("dashboard.urls")),
+    path("osint/", include("osint.urls")),
+    path("audio/", include("audio_recognition.urls")),
+
     # path('accounts/', include('allauth.urls')),  # 👈 this is the important line
-]
+]+ static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)
 

@@ -1,0 +1,265 @@
+{% load static %}
+<div class="row">
+    <div class="col-md-4">
+      <div class="card card-round">
+        <div class="card-body">
+          <div class="card-head-row card-tools-still-right">
+            <div class="card-title">Login by</div>
+            <div class="card-tools">
+              <div class="dropdown">
+                <button
+                  class="btn btn-icon btn-clean me-0"
+                  type="button"
+                  id="dropdownMenuButton"
+                  data-bs-toggle="dropdown"
+                  aria-haspopup="true"
+                  aria-expanded="false"
+                >
+                  <i class="fas fa-ellipsis-h"></i>
+                </button>
+                <div
+                  class="dropdown-menu"
+                  aria-labelledby="dropdownMenuButton"
+                >
+                  <a class="dropdown-item" href="#">Action</a>
+                  <a class="dropdown-item" href="#">Another action</a>
+                  <a class="dropdown-item" href="#"
+                    >Something else here</a
+                  >
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="card-list py-4">
+            <div class="item-list">
+              <div class="avatar">
+                <img
+                  src="{% static 'assets/assets/img/profile.jpg' %}"
+                  alt="..."
+                  class="avatar-img rounded-circle"
+                />
+              </div>
+              <div class="info-user ms-3">
+                <div class="username">{{ user.first_name}} {{ user.last_name }}</div>
+                <div class="status">{{ user.email }}</div>
+              </div>
+              <button class="btn btn-icon btn-link op-8 me-1">
+                <i class="far fa-envelope"></i>
+              </button>
+              <button class="btn btn-icon btn-link btn-danger op-8">
+                <i class="fas fa-ban"></i>
+              </button>
+            </div>
+            <!-- <div class="item-list">
+              <div class="avatar">
+                <span
+                  class="avatar-title rounded-circle border border-white"
+                  >CF</span
+                >
+              </div>
+              <div class="info-user ms-3">
+                <div class="username">Chandra Felix</div>
+                <div class="status">Sales Promotion</div>
+              </div>
+              <button class="btn btn-icon btn-link op-8 me-1">
+                <i class="far fa-envelope"></i>
+              </button>
+              <button class="btn btn-icon btn-link btn-danger op-8">
+                <i class="fas fa-ban"></i>
+              </button>
+            </div>
+            <div class="item-list">
+              <div class="avatar">
+                <img
+                  src="{% static 'assets/assets/img/talha.jpg' %}"
+                  alt="..."
+                  class="avatar-img rounded-circle"
+                />
+              </div>
+              <div class="info-user ms-3">
+                <div class="username">Talha</div>
+                <div class="status">Front End Designer</div>
+              </div>
+              <button class="btn btn-icon btn-link op-8 me-1">
+                <i class="far fa-envelope"></i>
+              </button>
+              <button class="btn btn-icon btn-link btn-danger op-8">
+                <i class="fas fa-ban"></i>
+              </button>
+            </div>
+            <div class="item-list">
+              <div class="avatar">
+                <img
+                  src="{% static 'assets/assets/img/chadengle.jpg' %}"
+                  alt="..."
+                  class="avatar-img rounded-circle"
+                />
+              </div>
+              <div class="info-user ms-3">
+                <div class="username">Chad</div>
+                <div class="status">CEO Zeleaf</div>
+              </div>
+              <button class="btn btn-icon btn-link op-8 me-1">
+                <i class="far fa-envelope"></i>
+              </button>
+              <button class="btn btn-icon btn-link btn-danger op-8">
+                <i class="fas fa-ban"></i>
+              </button>
+            </div>
+            <div class="item-list">
+              <div class="avatar">
+                <span
+                  class="avatar-title rounded-circle border border-white bg-primary"
+                  >H</span
+                >
+              </div>
+              <div class="info-user ms-3">
+                <div class="username">Hizrian</div>
+                <div class="status">Web Designer</div>
+              </div>
+              <button class="btn btn-icon btn-link op-8 me-1">
+                <i class="far fa-envelope"></i>
+              </button>
+              <button class="btn btn-icon btn-link btn-danger op-8">
+                <i class="fas fa-ban"></i>
+              </button>
+            </div>
+            <div class="item-list">
+              <div class="avatar">
+                <span
+                  class="avatar-title rounded-circle border border-white bg-secondary"
+                  >F</span
+                >
+              </div>
+              <div class="info-user ms-3">
+                <div class="username">Farrah</div>
+                <div class="status">Marketing</div>
+              </div>
+              <button class="btn btn-icon btn-link op-8 me-1">
+                <i class="far fa-envelope"></i>
+              </button>
+              <button class="btn btn-icon btn-link btn-danger op-8">
+                <i class="fas fa-ban"></i>
+              </button>
+            </div> -->
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="col-md-8">
+      <div class="card card-round">
+        <div class="card-header">
+          <div class="card-head-row card-tools-still-right">
+            <div class="card-title">FIT Users</div>
+            <div class="card-tools">
+              <div class="dropdown">
+                <button
+                  class="btn btn-icon btn-clean me-0"
+                  type="button"
+                  id="dropdownMenuButton"
+                  data-bs-toggle="dropdown"
+                  aria-haspopup="true"
+                  aria-expanded="false"
+                >
+                  <i class="fas fa-ellipsis-h"></i>
+                </button>
+                <div
+                  class="dropdown-menu"
+                  aria-labelledby="dropdownMenuButton"
+                >
+                  <a class="dropdown-item" href="#">Action</a>
+                  <a class="dropdown-item" href="#">Another action</a>
+                  <a class="dropdown-item" href="#"
+                    >Something else here</a
+                  >
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="card-body p-0">
+          <div class="table-responsive">
+            <!-- Projects table -->
+            <table class="table align-items-center mb-0">
+              <thead class="thead-light">
+                <!-- <tr>
+                  <th scope="col">Payment Number</th>
+                  <th scope="col" class="text-end">Date & Time</th>
+                  <th scope="col" class="text-end">Amount</th>
+                  <th scope="col" class="text-end">Status</th>
+                </tr> -->
+                <tr>
+                  <th scope="col" >ID</th>
+                  <th scope="col" class="text-end">Username</th>
+                  <th scope="col" class="text-end" >Name</th>
+                  <th scope="col" class="text-end">Email</th>
+                  <th scope="col" class="text-end">Role</th>
+                  <th scope="col" class="text-end">Created Date</th>
+              </tr>
+              </thead>
+              <tbody>
+                <!-- <th scope="row">
+                  <button
+                    class="btn btn-icon btn-round btn-success btn-sm me-2"
+                  >
+                    <i class="fa fa-check"></i>
+                  </button>
+                  Pesonnel
+                </th> -->
+                {% for user in users %}
+                <tr>
+                  <td scope="col" class="text-end">{{ user.id}}</td>
+                    <td scope="col" class="text-end">{{ user.username }}</td>
+                    <td scope="col" class="text-end" >{{ user.first_name}} {{ user.last_name }}</td>
+                    <td class="text-end">{{ user.email }}</td>
+                    <td class="text-end">{{ user.role }}</td>
+                    <td class="text-end">
+                      <span class="badge badge-success">
+                        {{ user.date_joined }}
+                      </span>
+                    </td>
+                </tr>
+                {% endfor %}
+                <!-- <tr>
+                  <td class="text-end">Mar 19, 2020, 2.45pm</td>
+                  <td class="text-end">$250.00</td>
+                  <td class="text-end">
+                    <span class="badge badge-success">Completed</span>
+                  </td>
+                </tr> -->
+              </tbody>
+              <thead class="thead-light">
+                <!-- <tr>
+                  <th scope="col">Payment Number</th>
+                  <th scope="col" class="text-end">Date & Time</th>
+                  <th scope="col" class="text-end">Amount</th>
+                  <th scope="col" class="text-end">Status</th>
+                </tr> -->
+                <tr>
+                  <th scope="col" >ID</th>
+                  <th scope="col" class="text-end">Username</th>
+                  <th scope="col" class="text-end" >Name</th>
+                  <th scope="col" class="text-end">Email</th>
+                  <th scope="col" class="text-end">Role</th>
+                  <th scope="col" class="text-end">Created Date</th>
+              </tr>
+              </thead>
+            </table>
+            <div style="pagination span.current { font-weight: bold; background-color: #e0e0e0; }">
+              {% if page_obj.has_previous %}
+                  <a href="?q={{ query }}&page=1">First</a>
+                  <a href="?q={{ query }}&page={{ page_obj.previous_page_number }}">Previous</a>
+              {% endif %}
+          
+              <span class="current">Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span>
+          
+              {% if page_obj.has_next %}
+                  <a href="?q={{ query }}&page={{ page_obj.next_page_number }}">Next</a>
+                  <a href="?q={{ query }}&page={{ page_obj.paginator.num_pages }}">Last</a>
+              {% endif %}
+          </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>

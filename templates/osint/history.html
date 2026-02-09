@@ -1,0 +1,191 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta http-equiv="X-UA-Compatible" content="IE=edge" />
+    <title>Search History - OSINT</title>
+    <meta content="width=device-width, initial-scale=1.0, shrink-to-fit=no" name="viewport" />
+    <link rel="icon" href="{% static 'assets/img/logo.png' %}" type="image/png" %}
+    
+    <script src="{% static 'kaiadmin-lite-1.2.0/assets/js/plugin/webfont/webfont.min.js' %}"></script>
+    <script>
+      WebFont.load({
+        google: { families: ["Public Sans:300,400,500,600,700"] },
+        custom: {
+          families: ["Font Awesome 5 Solid", "Font Awesome 5 Regular", "Font Awesome 5 Brands", "simple-line-icons"],
+          urls: ["{% static 'kaiadmin-lite-1.2.0/assets/css/fonts.min.css' %}"],
+        },
+        active: function () { sessionStorage.fonts = true; },
+      });
+    </script>
+
+    <link rel="stylesheet" href="{% static 'kaiadmin-lite-1.2.0/assets/css/bootstrap.min.css' %}" />
+    <link rel="stylesheet" href="{% static 'kaiadmin-lite-1.2.0/assets/css/plugins.min.css' %}" />
+    <link rel="stylesheet" href="{% static 'kaiadmin-lite-1.2.0/assets/css/kaiadmin.min.css' %}" />
+</head>
+<body>
+    <div class="wrapper">
+      {% include 'dashboard/includes/sidebar.html' %}
+
+      <div class="main-panel">
+        {% include 'dashboard/includes/header.html' %}
+
+        <div class="container">
+          <div class="page-inner">
+            <div class="page-header">
+              <h3 class="fw-bold mb-3"><i class="fas fa-history"></i> Search History</h3>
+              <ul class="breadcrumbs mb-3">
+                <li class="nav-home"><a href="{% url 'dashboard:dashboard' %}"><i class="icon-home"></i></a></li>
+                <li class="separator"><i class="icon-arrow-right"></i></li>
+                <li class="nav-item"><a href="{% url 'osint:dashboard' %}">OSINT</a></li>
+                <li class="separator"><i class="icon-arrow-right"></i></li>
+                <li class="nav-item">Search History</li>
+              </ul>
+            </div>
+
+            {% if messages %}
+              {% for message in messages %}
+                <div class="alert alert-{{ message.tags }} alert-dismissible fade show" role="alert">
+                  {{ message }}
+                  <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                </div>
+              {% endfor %}
+            {% endif %}
+
+            <div class="row">
+              <div class="col-md-12">
+                <div class="card">
+                  <div class="card-header">
+                    <div class="d-flex align-items-center">
+                      <h4 class="card-title">Your OSINT Search History</h4>
+                      <div class="ms-auto">
+                        <select class="form-select form-select-sm" id="typeFilter" onchange="filterHistory()">
+                          <option value="all">All Types</option>
+                          <option value="username">Username</option>
+                          <option value="email">Email</option>
+                          <option value="phone">Phone</option>
+                          <option value="hashtag">Hashtag/Keyword</option>
+                          <option value="social_searcher">Social Searcher</option>
+                        </select>
+                      </div>
+                    </div>
+                  </div>
+                  <div class="card-body">
+                    {% if searches %}
+                      <div class="table-responsive">
+                        <table class="table table-hover table-striped" id="historyTable">
+                          <thead>
+                            <tr>
+                              <th width="15%">Type</th>
+                              <th width="30%">Query</th>
+                              <th width="25%">Timestamp</th>
+                              <th width="20%">Results Count</th>
+                              <th width="10%">Actions</th>
+                            </tr>
+                          </thead>
+                          <tbody>
+                            {% for search in searches %}
+                            <tr data-type="{{ search.search_type }}">
+                              <td>
+                                {% if search.search_type == 'username' %}
+                                  <span class="badge badge-primary"><i class="fas fa-user"></i> Username</span>
+                                {% elif search.search_type == 'email' %}
+                                  <span class="badge badge-success"><i class="fas fa-envelope"></i> Email</span>
+                                {% elif search.search_type == 'phone' %}
+                                  <span class="badge badge-warning"><i class="fas fa-phone"></i> Phone</span>
+                                {% elif search.search_type == 'hashtag' %}
+                                  <span class="badge badge-danger"><i class="fas fa-hashtag"></i> Hashtag</span>
+                                {% elif search.search_type == 'social_searcher' %}
+                                  <span class="badge badge-info"><i class="fas fa-search-plus"></i> Social Searcher</span>
+                                {% endif %}
+                              </td>
+                              <td><strong>{{ search.query }}</strong></td>
+                              <td><small>{{ search.timestamp|date:"Y-m-d H:i:s" }}</small></td>
+                              <td>
+                                {% if search.results %}
+                                  {{ search.results|length }} results
+                                {% else %}
+                                  No results
+                                {% endif %}
+                              </td>
+                              <td>
+                                <form method="post" action="{% url 'osint:delete_search' search.id %}" style="display:inline;">
+                                  {% csrf_token %}
+                                  <button type="submit" class="btn btn-sm btn-danger" onclick="return confirm('Delete this search?')">
+                                    <i class="fas fa-trash"></i>
+                                  </button>
+                                </form>
+                              </td>
+                            </tr>
+                            {% endfor %}
+                          </tbody>
+                        </table>
+                      </div>
+                    {% else %}
+                      <div class="alert alert-info">
+                        <i class="fas fa-info-circle"></i> No search history found. Start by running a search!
+                      </div>
+                      <div class="text-center mt-4">
+                        <a href="{% url 'osint:dashboard' %}" class="btn btn-primary">
+                          <i class="fas fa-arrow-left"></i> Back to OSINT Tools
+                        </a>
+                      </div>
+                    {% endif %}
+                  </div>
+                </div>
+              </div>
+            </div>
+
+          </div>
+        </div>
+
+        <footer class="footer">
+          <div class="container-fluid d-flex justify-content-between">
+            <nav class="pull-left">
+              <ul class="nav">
+                <li class="nav-item">
+                  <a class="nav-link" href="/admin/">
+                    Admin Panel
+                  </a>
+                </li>
+                <li class="nav-item">
+                  <a class="nav-link" href="#"> Help </a>
+                </li>
+                <li class="nav-item">
+                  <a class="nav-link" href="#"> Documentation </a>
+                </li>
+              </ul>
+            </nav>
+            <div class="copyright">
+              2026, KDF GEOINT Operations Center
+            </div>
+          </div>
+        </footer>
+      </div>
+    </div>
+
+    <script src="{% static 'kaiadmin-lite-1.2.0/assets/js/core/jquery-3.7.1.min.js' %}"></script>
+    <script src="{% static 'kaiadmin-lite-1.2.0/assets/js/core/popper.min.js' %}"></script>
+    <script src="{% static 'kaiadmin-lite-1.2.0/assets/js/core/bootstrap.min.js' %}"></script>
+    <script src="{% static 'kaiadmin-lite-1.2.0/assets/js/kaiadmin.min.js' %}"></script>
+
+    <script>
+      function filterHistory() {
+        var filter = document.getElementById('typeFilter').value;
+        var rows = document.querySelectorAll('#historyTable tbody tr');
+        
+        rows.forEach(function(row) {
+          if (filter === 'all') {
+            row.style.display = '';
+          } else {
+            if (row.getAttribute('data-type') === filter) {
+              row.style.display = '';
+            } else {
+              row.style.display = 'none';
+            }
+          }
+        });
+      }
+    </script>
+</body>
+</html>

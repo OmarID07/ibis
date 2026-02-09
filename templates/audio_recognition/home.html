@@ -1,0 +1,990 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta http-equiv="X-UA-Compatible" content="IE=edge" />
+    <title>Audio Recognition - Music Identifier</title>
+    <meta content="width=device-width, initial-scale=1.0, shrink-to-fit=no" name="viewport" />
+    <link rel="icon" href="{% static 'assets/img/logo.png' %}" type="image/png" />
+
+    <!-- Fonts and icons -->
+    <script src="{% static 'kaiadmin-lite-1.2.0/assets/js/plugin/webfont/webfont.min.js' %}"></script>
+    <script>
+      WebFont.load({
+        google: { families: ["Public Sans:300,400,500,600,700"] },
+        custom: {
+          families: [
+            "Font Awesome 5 Solid",
+            "Font Awesome 5 Regular",
+            "Font Awesome 5 Brands",
+            "simple-line-icons",
+          ],
+          urls: ["{% static 'kaiadmin-lite-1.2.0/assets/css/fonts.min.css' %}"],
+        },
+        active: function () {
+          sessionStorage.fonts = true;
+        },
+      });
+    </script>
+
+    <!-- CSS Files -->
+    <link rel="stylesheet" href="{% static 'kaiadmin-lite-1.2.0/assets/css/bootstrap.min.css' %}" />
+    <link rel="stylesheet" href="{% static 'kaiadmin-lite-1.2.0/assets/css/plugins.min.css' %}" />
+    <link rel="stylesheet" href="{% static 'kaiadmin-lite-1.2.0/assets/css/kaiadmin.min.css' %}" />
+    <link rel="stylesheet" href="{% static 'kaiadmin-lite-1.2.0/assets/css/demo.css' %}" />
+
+<style>
+  .recognition-container {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 20px;
+  }
+  
+  .record-section {
+    text-align: center;
+    padding: 60px 20px;
+    background: linear-gradient(135deg, #1e3c72 0%, #2a5298 50%, #7e22ce 100%);
+    border-radius: 20px;
+    color: white;
+    margin-bottom: 30px;
+    position: relative;
+    overflow: hidden;
+  }
+  
+  .record-section::before {
+    content: '';
+    position: absolute;
+    top: -50%;
+    left: -50%;
+    width: 200%;
+    height: 200%;
+    background: radial-gradient(circle, rgba(255,255,255,0.1) 0%, transparent 70%);
+    animation: rotate 20s linear infinite;
+  }
+  
+  @keyframes rotate {
+    0% { transform: rotate(0deg); }
+    100% { transform: rotate(360deg); }
+  }
+  
+  .record-button {
+    width: 180px;
+    height: 180px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    border: 6px solid rgba(255,255,255,0.3);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: all 0.4s ease;
+    box-shadow: 0 15px 40px rgba(0,0,0,0.4), 0 0 0 0 rgba(102, 126, 234, 0.7);
+    position: relative;
+    z-index: 10;
+  }
+  
+  .record-button::before {
+    content: '';
+    position: absolute;
+    width: 100%;
+    height: 100%;
+    border-radius: 50%;
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    opacity: 0.5;
+    animation: pulse-ring 2s cubic-bezier(0.215, 0.61, 0.355, 1) infinite;
+  }
+  
+  @keyframes pulse-ring {
+    0% {
+      transform: scale(1);
+      opacity: 1;
+    }
+    100% {
+      transform: scale(1.5);
+      opacity: 0;
+    }
+  }
+  
+  .record-button:hover {
+    transform: scale(1.1);
+    box-shadow: 0 20px 50px rgba(0,0,0,0.5), 0 0 30px rgba(102, 126, 234, 0.9);
+  }
+  
+  .record-button.recording {
+    animation: recording-pulse 1.2s ease-in-out infinite;
+    background: linear-gradient(135deg, #ff6b6b 0%, #ee5a6f 50%, #c92a2a 100%);
+    border-color: rgba(255,255,255,0.5);
+    box-shadow: 0 15px 40px rgba(255,0,0,0.5), 0 0 50px rgba(255,107,107,1);
+  }
+  
+  .record-button.recording::before {
+    animation: recording-ring 1.2s cubic-bezier(0.215, 0.61, 0.355, 1) infinite;
+    background: linear-gradient(135deg, #ff6b6b 0%, #ee5a6f 100%);
+  }
+  
+  @keyframes recording-pulse {
+    0%, 100% {
+      transform: scale(1);
+      box-shadow: 0 15px 40px rgba(255,0,0,0.5), 0 0 50px rgba(255,107,107,1);
+    }
+    50% {
+      transform: scale(1.15);
+      box-shadow: 0 20px 60px rgba(255,0,0,0.7), 0 0 80px rgba(255,107,107,1);
+    }
+  }
+  
+  @keyframes recording-ring {
+    0% {
+      transform: scale(1);
+      opacity: 1;
+    }
+    100% {
+      transform: scale(1.8);
+      opacity: 0;
+    }
+  }
+  
+  .record-button i {
+    font-size: 80px;
+    color: white;
+    filter: drop-shadow(0 5px 10px rgba(0,0,0,0.3));
+    animation: icon-glow 2s ease-in-out infinite;
+  }
+  
+  @keyframes icon-glow {
+    0%, 100% {
+      filter: drop-shadow(0 0 10px rgba(255,255,255,0.5));
+    }
+    50% {
+      filter: drop-shadow(0 0 25px rgba(255,255,255,0.9));
+    }
+  }
+  
+  .record-button.recording i {
+    animation: recording-icon-pulse 0.6s ease-in-out infinite;
+  }
+  
+  @keyframes recording-icon-pulse {
+    0%, 100% {
+      transform: scale(1);
+      filter: drop-shadow(0 0 15px rgba(255,255,255,0.8));
+    }
+    50% {
+      transform: scale(0.9);
+      filter: drop-shadow(0 0 30px rgba(255,255,255,1));
+    }
+  }
+  
+  .waveform {
+    margin-top: 30px;
+    height: 100px;
+    display: none;
+  }
+  
+  .waveform canvas {
+    width: 100%;
+    height: 100%;
+  }
+  
+  .result-card {
+    background: white;
+    border-radius: 20px;
+    padding: 40px;
+    box-shadow: 0 10px 40px rgba(0,0,0,0.15);
+    margin-bottom: 30px;
+    display: none;
+    animation: slideUp 0.5s ease-out;
+  }
+  
+  @keyframes slideUp {
+    from {
+      opacity: 0;
+      transform: translateY(30px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+  
+  .track-cover {
+    width: 100%;
+    max-width: 250px;
+    height: auto;
+    aspect-ratio: 1;
+    border-radius: 20px;
+    object-fit: cover;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+    transition: transform 0.3s ease;
+  }
+  
+  .track-cover:hover {
+    transform: scale(1.05) rotate(2deg);
+  }
+  
+  .platform-links a {
+    display: inline-block;
+    padding: 12px 24px;
+    margin: 5px;
+    border-radius: 30px;
+    text-decoration: none;
+    color: white;
+    font-weight: 600;
+    transition: all 0.3s ease;
+    box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+  }
+  
+  .platform-spotify { background: linear-gradient(135deg, #1DB954 0%, #1ed760 100%); }
+  .platform-youtube { background: linear-gradient(135deg, #FF0000 0%, #ff4444 100%); }
+  .platform-apple { background: linear-gradient(135deg, #FA243C 0%, #ff5470 100%); }
+  .platform-soundcloud { background: linear-gradient(135deg, #FF5500 0%, #ff7733 100%); }
+  
+  .platform-links a:hover {
+    transform: translateY(-3px) scale(1.05);
+    box-shadow: 0 8px 25px rgba(0,0,0,0.3);
+  }
+  
+  .history-item, .favorite-item {
+    background: white;
+    border-radius: 15px;
+    padding: 20px;
+    margin-bottom: 15px;
+    display: flex;
+    align-items: center;
+    gap: 15px;
+    box-shadow: 0 3px 15px rgba(0,0,0,0.1);
+    transition: all 0.3s ease;
+    border-left: 4px solid #667eea;
+  }
+  
+  .history-item:hover, .favorite-item:hover {
+    transform: translateX(5px);
+    box-shadow: 0 5px 20px rgba(102, 126, 234, 0.3);
+    border-left-color: #764ba2;
+  }
+  
+  .history-item img, .favorite-item img {
+    width: 60px;
+    height: 60px;
+    border-radius: 10px;
+    object-fit: cover;
+    box-shadow: 0 3px 10px rgba(0,0,0,0.2);
+  }
+  
+  .badge-success, .badge-info {
+    padding: 8px 16px;
+    border-radius: 20px;
+    font-weight: 600;
+    margin: 5px;
+  }
+  
+  #recordStatus {
+    font-size: 18px;
+    font-weight: 500;
+    letter-spacing: 0.5px;
+    text-shadow: 0 2px 4px rgba(0,0,0,0.2);
+    position: relative;
+    z-index: 10;
+  }
+  .history-item img, .favorite-item img {
+    width: 60px;
+    height: 60px;
+    border-radius: 8px;
+    object-fit: cover;
+  }
+  
+  .waveform {
+    display: none;
+    margin: 20px 0;
+  }
+  
+  .waveform canvas {
+    width: 100%;
+    height: 60px;
+    background: rgba(255,255,255,0.1);
+    border-radius: 5px;
+  }
+</style>
+</head>
+<body>
+  <div class="wrapper">
+    <!-- Sidebar -->
+    {% include 'dashboard/includes/sidebar.html' %}
+    <!-- End Sidebar -->
+
+    <div class="main-panel">
+      <div class="main-header">
+        <div class="main-header-logo">
+          <!-- Logo Header -->
+          <div class="logo-header" data-background-color="dark">
+            <a href="{% url 'dashboard:dashboard' %}" class="logo">
+              <img src="{% static 'assets/img/logo.png' %}" alt="navbar brand" class="navbar-brand" height="20" />
+            </a>
+            <div class="nav-toggle">
+              <button class="btn btn-toggle toggle-sidebar">
+                <i class="gg-menu-right"></i>
+              </button>
+              <button class="btn btn-toggle sidenav-toggler">
+                <i class="gg-menu-left"></i>
+              </button>
+            </div>
+            <button class="topbar-toggler more">
+              <i class="gg-more-vertical-alt"></i>
+            </button>
+          </div>
+          <!-- End Logo Header -->
+        </div>
+        <!-- Navbar Header -->
+        <nav class="navbar navbar-header navbar-header-transparent navbar-expand-lg border-bottom">
+          <div class="container-fluid">
+            <nav class="navbar navbar-header-left navbar-expand-lg navbar-form nav-search p-0 d-none d-lg-flex">
+              <div class="input-group">
+                <div class="input-group-prepend">
+                  <button type="submit" class="btn btn-search pe-1">
+                    <i class="fa fa-search search-icon"></i>
+                  </button>
+                </div>
+                <input type="text" placeholder="Search tracks, artists..." class="form-control" id="trackSearch" />
+              </div>
+            </nav>
+
+            <ul class="navbar-nav topbar-nav ms-md-auto align-items-center">
+              <li class="nav-item topbar-icon dropdown hidden-caret">
+                <a class="nav-link dropdown-toggle" href="#" id="notifDropdown" role="button" data-bs-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
+                  <i class="fa fa-bell"></i>
+                  <span class="notification">0</span>
+                </a>
+                <ul class="dropdown-menu notif-box animated fadeIn" aria-labelledby="notifDropdown">
+                  <li>
+                    <div class="dropdown-title">
+                      You have 0 new notifications
+                    </div>
+                  </li>
+                  <li>
+                    <div class="notif-scroll scrollbar-outer">
+                      <div class="notif-center">
+                        <a href="#">
+                          <div class="notif-icon notif-primary">
+                            <i class="fa fa-info"></i>
+                          </div>
+                          <div class="notif-content">
+                            <span class="block">No new notifications</span>
+                            <span class="time">Now</span>
+                          </div>
+                        </a>
+                      </div>
+                    </div>
+                  </li>
+                </ul>
+              </li>
+              <li class="nav-item topbar-icon dropdown hidden-caret">
+                <a class="nav-link" data-bs-toggle="dropdown" href="#" aria-expanded="false">
+                  <i class="fas fa-layer-group"></i>
+                </a>
+                <div class="dropdown-menu quick-actions animated fadeIn">
+                  <div class="quick-actions-header">
+                    <span class="title mb-1">Quick Actions</span>
+                    <span class="subtitle op-7">Music Tools</span>
+                  </div>
+                  <div class="quick-actions-scroll scrollbar-outer">
+                    <div class="quick-actions-items">
+                      <div class="row m-0">
+                        <a class="col-6 col-md-4 p-0" href="{% url 'audio_recognition_home' %}">
+                          <div class="quick-actions-item">
+                            <div class="avatar-item bg-primary rounded-circle">
+                              <i class="fas fa-music"></i>
+                            </div>
+                            <span class="text">Recognize</span>
+                          </div>
+                        </a>
+                        <a class="col-6 col-md-4 p-0" href="{% url 'all_tracks' %}">
+                          <div class="quick-actions-item">
+                            <div class="avatar-item bg-success rounded-circle">
+                              <i class="fas fa-list"></i>
+                            </div>
+                            <span class="text">All Tracks</span>
+                          </div>
+                        </a>
+                        <a class="col-6 col-md-4 p-0" href="{% url 'favorites_list' %}">
+                          <div class="quick-actions-item">
+                            <div class="avatar-item bg-danger rounded-circle">
+                              <i class="fas fa-heart"></i>
+                            </div>
+                            <span class="text">Favorites</span>
+                          </div>
+                        </a>
+                        <a class="col-6 col-md-4 p-0" href="{% url 'recognition_history' %}">
+                          <div class="quick-actions-item">
+                            <div class="avatar-item bg-info rounded-circle">
+                              <i class="fas fa-history"></i>
+                            </div>
+                            <span class="text">History</span>
+                          </div>
+                        </a>
+                        <a class="col-6 col-md-4 p-0" href="{% url 'dashboard:dashboard' %}">
+                          <div class="quick-actions-item">
+                            <div class="avatar-item bg-warning rounded-circle">
+                              <i class="fas fa-home"></i>
+                            </div>
+                            <span class="text">Dashboard</span>
+                          </div>
+                        </a>
+                        <a class="col-6 col-md-4 p-0" href="{% url 'account:profile_settings' %}">
+                          <div class="quick-actions-item">
+                            <div class="avatar-item bg-secondary rounded-circle">
+                              <i class="fas fa-cog"></i>
+                            </div>
+                            <span class="text">Settings</span>
+                          </div>
+                        </a>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </li>
+              <li class="nav-item topbar-user dropdown hidden-caret">
+                <a class="dropdown-toggle profile-pic" data-bs-toggle="dropdown" href="#" aria-expanded="false">
+                  <div class="avatar-sm">
+                    <img src="{{ user.get_profile_picture_url }}" alt="..." class="avatar-img rounded-circle" />
+                  </div>
+                  <span class="profile-username">
+                    <span class="op-7">Hi,</span>
+                    <span class="fw-bold">{{ user.get_full_name|default:user.username|default:"User" }}</span>
+                  </span>
+                </a>
+                <ul class="dropdown-menu dropdown-user animated fadeIn">
+                  <div class="dropdown-user-scroll scrollbar-outer">
+                    <li>
+                      <div class="user-box">
+                        <div class="avatar-lg">
+                          <img src="{{ user.get_profile_picture_url }}" alt="image profile" class="avatar-img rounded" />
+                        </div>
+                        <div class="u-text">
+                          <h4>{{ user.get_full_name|default:user.username|default:"User" }}</h4>
+                          <p class="text-muted">{{ user.email|default:"user@kdfgeoint.mil" }}</p>
+                          <a href="{% url 'account:profile_settings' %}" class="btn btn-xs btn-secondary btn-sm">View Profile</a>
+                        </div>
+                      </div>
+                    </li>
+                    <li>
+                      <div class="dropdown-divider"></div>
+                      <a class="dropdown-item" href="{% url 'account:profile_settings' %}">My Profile</a>
+                      <a class="dropdown-item" href="{% url 'account:profile_settings' %}">Account Setting</a>
+                      <div class="dropdown-divider"></div>
+                      <a class="dropdown-item" href="{% url 'account:logout' %}">Logout</a>
+                    </li>
+                  </div>
+                </ul>
+              </li>
+            </ul>
+          </div>
+        </nav>
+        <!-- End Navbar -->
+      </div>
+
+      <div class="container">
+        <div class="page-inner">
+  
+  <!-- Quick Actions Bar -->
+  <div class="d-flex justify-content-between align-items-center mb-4">
+    <h1 class="mb-0"><i class="fas fa-music me-2"></i> Professional Audio Recognition</h1>
+    <div>
+      <a href="{% url 'all_tracks' %}" class="btn btn-primary me-2">
+        <i class="fas fa-list"></i> View All Tracks
+      </a>
+      <a href="{% url 'favorites_list' %}" class="btn btn-danger me-2">
+        <i class="fas fa-heart"></i> Favorites
+      </a>
+      <a href="{% url 'recognition_history' %}" class="btn btn-info">
+        <i class="fas fa-history"></i> History
+      </a>
+    </div>
+  </div>
+  
+  <div class="record-section">
+    <p class="lead mb-5">Identify any song with enterprise-grade accuracy</p>
+    
+    <div class="record-button" id="recordButton" onclick="toggleRecording()">
+      <i class="fas fa-music"></i>
+    </div>
+    
+    <div class="waveform" id="waveform">
+      <canvas id="waveformCanvas"></canvas>
+    </div>
+    
+    <p class="mt-4" id="recordStatus">Tap the music icon to start recognition</p>
+  </div>
+  
+  <!-- Result Card -->
+  <div class="result-card" id="resultCard">
+    <div class="row">
+      <div class="col-md-4 text-center">
+        <img id="trackCover" class="track-cover" src="" alt="Album Cover">
+        <div class="mt-3">
+          <button class="btn btn-outline-danger" onclick="toggleFavorite()">
+            <i class="fas fa-heart" id="favoriteIcon"></i> Favorite
+          </button>
+        </div>
+      </div>
+      <div class="col-md-8">
+        <h2 id="trackTitle"></h2>
+        <h4 class="text-muted" id="trackArtist"></h4>
+        <hr>
+        <div class="row mb-3">
+          <div class="col-md-6">
+            <p><strong>Album:</strong> <span id="trackAlbum"></span></p>
+            <p><strong>Duration:</strong> <span id="trackDuration"></span></p>
+          </div>
+          <div class="col-md-6">
+            <p><strong>Genre:</strong> <span id="trackGenre"></span></p>
+            <p><strong>Release:</strong> <span id="trackRelease"></span></p>
+          </div>
+        </div>
+        
+        <div class="mb-3" id="previewSection" style="display:none;">
+          <audio id="audioPreview" controls style="width: 100%;"></audio>
+        </div>
+        
+        <h5>Listen on:</h5>
+        <div class="platform-links" id="platformLinks">
+          <!-- Platform links will be inserted here -->
+        </div>
+        
+        <hr>
+        <div class="mt-3">
+          <h5>About the Artist</h5>
+          <p id="artistBio"></p>
+          <p><strong>Genres:</strong> <span id="artistGenres"></span></p>
+        </div>
+      </div>
+    </div>
+  </div>
+  
+  <!-- Recent Recognitions -->
+  <div class="row">
+    <div class="col-md-6">
+      <div class="card">
+        <div class="card-header">
+          <h4><i class="fas fa-history"></i> Recent Recognitions</h4>
+        </div>
+        <div class="card-body">
+          {% if recent_recognitions %}
+            {% for recognition in recent_recognitions %}
+            <div class="history-item">
+              {% if recognition.track.cover_art_url %}
+              <img src="{{ recognition.track.cover_art_url }}" alt="{{ recognition.track.title }}">
+              {% else %}
+              <div style="width:60px;height:60px;background:#ddd;border-radius:8px;"></div>
+              {% endif %}
+              <div class="flex-grow-1">
+                <strong>{{ recognition.track.title }}</strong><br>
+                <small class="text-muted">{{ recognition.track.artist.name }}</small><br>
+                <small class="text-muted">{{ recognition.matched_at|date:"M d, Y H:i" }}</small>
+              </div>
+              <a href="{% url 'track_detail' recognition.track.id %}" class="btn btn-sm btn-primary">
+                <i class="fas fa-info-circle"></i>
+              </a>
+            </div>
+            {% endfor %}
+          {% else %}
+            <p class="text-muted">No recognitions yet. Start by identifying a song!</p>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+    
+    <div class="col-md-6">
+      <div class="card">
+        <div class="card-header">
+          <h4><i class="fas fa-heart"></i> Favorites</h4>
+        </div>
+        <div class="card-body">
+          {% if favorites %}
+            {% for favorite in favorites %}
+            <div class="favorite-item">
+              {% if favorite.track.cover_art_url %}
+              <img src="{{ favorite.track.cover_art_url }}" alt="{{ favorite.track.title }}">
+              {% else %}
+              <div style="width:60px;height:60px;background:#ddd;border-radius:8px;"></div>
+              {% endif %}
+              <div class="flex-grow-1">
+                <strong>{{ favorite.track.title }}</strong><br>
+                <small class="text-muted">{{ favorite.track.artist.name }}</small>
+              </div>
+              <a href="{% url 'track_detail' favorite.track.id %}" class="btn btn-sm btn-primary">
+                <i class="fas fa-info-circle"></i>
+              </a>
+            </div>
+            {% endfor %}
+          {% else %}
+            <p class="text-muted">No favorites yet. Add tracks you love!</p>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+  </div>
+        </div>
+      </div>
+      
+      <footer class="footer">
+        <div class="container-fluid d-flex justify-content-between">
+          <nav class="pull-left">
+            <ul class="nav">
+              <li class="nav-item">
+                <a class="nav-link" href="https://www.kdf.go.ke">
+                  KDF Official
+                </a>
+              </li>
+            </ul>
+          </nav>
+          <div class="copyright">
+            2026, made with <i class="fa fa-heart heart text-danger"></i> by KDF GEOINT Team
+          </div>
+        </div>
+      </footer>
+    </div>
+  </div>
+
+  <!-- Core JS Files -->
+  <script src="{% static 'kaiadmin-lite-1.2.0/assets/js/core/jquery-3.7.1.min.js' %}"></script>
+  <script src="{% static 'kaiadmin-lite-1.2.0/assets/js/core/popper.min.js' %}"></script>
+  <script src="{% static 'kaiadmin-lite-1.2.0/assets/js/core/bootstrap.min.js' %}"></script>
+
+  <!-- jQuery Scrollbar -->
+  <script src="{% static 'kaiadmin-lite-1.2.0/assets/js/plugin/jquery-scrollbar/jquery.scrollbar.min.js' %}"></script>
+
+  <!-- Kaiadmin JS -->
+  <script src="{% static 'kaiadmin-lite-1.2.0/assets/js/kaiadmin.min.js' %}"></script>
+
+<script>
+let isRecording = false;
+let mediaRecorder;
+let audioChunks = [];
+let audioContext;
+let analyser;
+let animationId;
+let currentTrackId = null;
+
+function toggleRecording() {
+  if (!isRecording) {
+    startRecording();
+  } else {
+    stopRecording();
+  }
+}
+
+async function startRecording() {
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    
+    mediaRecorder = new MediaRecorder(stream);
+    audioChunks = [];
+    
+    mediaRecorder.ondataavailable = (event) => {
+      audioChunks.push(event.data);
+    };
+    
+    mediaRecorder.onstop = () => {
+      const audioBlob = new Blob(audioChunks, { type: 'audio/wav' });
+      recognizeAudio(audioBlob);
+      stream.getTracks().forEach(track => track.stop());
+    };
+    
+    // Start visualization
+    audioContext = new (window.AudioContext || window.webkitAudioContext)();
+    const source = audioContext.createMediaStreamSource(stream);
+    analyser = audioContext.createAnalyser();
+    source.connect(analyser);
+    analyser.fftSize = 2048;
+    
+    document.getElementById('waveform').style.display = 'block';
+    visualize();
+    
+    mediaRecorder.start();
+    isRecording = true;
+    
+    document.getElementById('recordButton').classList.add('recording');
+    document.getElementById('recordStatus').textContent = 'Listening... (Recording for 10 seconds)';
+    
+    // Auto-stop after 10 seconds
+    setTimeout(() => {
+      if (isRecording) {
+        stopRecording();
+      }
+    }, 10000);
+    
+  } catch (err) {
+    console.error('Error accessing microphone:', err);
+    alert('Could not access microphone. Please check permissions.');
+  }
+}
+
+function stopRecording() {
+  if (mediaRecorder && mediaRecorder.state !== 'inactive') {
+    mediaRecorder.stop();
+    isRecording = false;
+    
+    document.getElementById('recordButton').classList.remove('recording');
+    document.getElementById('recordStatus').textContent = 'Processing...';
+    document.getElementById('waveform').style.display = 'none';
+    
+    if (animationId) {
+      cancelAnimationFrame(animationId);
+    }
+    if (audioContext) {
+      audioContext.close();
+    }
+  }
+}
+
+function visualize() {
+  const canvas = document.getElementById('waveformCanvas');
+  const canvasCtx = canvas.getContext('2d');
+  const bufferLength = analyser.frequencyBinCount;
+  const dataArray = new Uint8Array(bufferLength);
+  
+  canvas.width = canvas.offsetWidth;
+  canvas.height = 60;
+  
+  function draw() {
+    animationId = requestAnimationFrame(draw);
+    
+    analyser.getByteTimeDomainData(dataArray);
+    
+    canvasCtx.fillStyle = 'rgba(255, 255, 255, 0.1)';
+    canvasCtx.fillRect(0, 0, canvas.width, canvas.height);
+    
+    canvasCtx.lineWidth = 2;
+    canvasCtx.strokeStyle = 'white';
+    canvasCtx.beginPath();
+    
+    const sliceWidth = canvas.width / bufferLength;
+    let x = 0;
+    
+    for (let i = 0; i < bufferLength; i++) {
+      const v = dataArray[i] / 128.0;
+      const y = v * canvas.height / 2;
+      
+      if (i === 0) {
+        canvasCtx.moveTo(x, y);
+      } else {
+        canvasCtx.lineTo(x, y);
+      }
+      
+      x += sliceWidth;
+    }
+    
+    canvasCtx.lineTo(canvas.width, canvas.height / 2);
+    canvasCtx.stroke();
+  }
+  
+  draw();
+}
+
+async function recognizeAudio(audioBlob) {
+  console.log('Starting audio recognition...');
+  console.log('Audio blob size:', audioBlob.size, 'bytes');
+  
+  const formData = new FormData();
+  formData.append('audio_file', audioBlob, 'recording.wav');
+  
+  try {
+    const response = await fetch('/audio/recognize/', {
+      method: 'POST',
+      body: formData,
+      headers: {
+        'X-CSRFToken': getCookie('csrftoken')
+      }
+    });
+    
+    console.log('Response status:', response.status);
+    
+    if (!response.ok) {
+      throw new Error(`HTTP error! status: ${response.status}`);
+    }
+    
+    const data = await response.json();
+    console.log('Response data:', data);
+    
+    if (data.success) {
+      displayResult(data);
+      document.getElementById('recordStatus').textContent = 'Match found! 🎉';
+    } else {
+      document.getElementById('recordStatus').innerHTML = data.message || 'No match found. Try again.';
+      setTimeout(() => {
+        document.getElementById('recordStatus').textContent = 'Tap the microphone to start listening';
+      }, 5000);
+    }
+  } catch (err) {
+    console.error('Error recognizing audio:', err);
+    document.getElementById('recordStatus').innerHTML = 'Error: ' + err.message + '<br><small>Check browser console for details</small>';
+    setTimeout(() => {
+      document.getElementById('recordStatus').textContent = 'Tap the microphone to start listening';
+    }, 5000);
+  }
+}
+
+// Helper function to get CSRF token from cookies
+function getCookie(name) {
+  let cookieValue = null;
+  if (document.cookie && document.cookie !== '') {
+    const cookies = document.cookie.split(';');
+    for (let i = 0; i < cookies.length; i++) {
+      const cookie = cookies[i].trim();
+      if (cookie.substring(0, name.length + 1) === (name + '=')) {
+        cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+        break;
+      }
+    }
+  }
+  return cookieValue;
+}
+
+function displayResult(data) {
+  const track = data.track;
+  
+  // Handle both local DB results and external API results
+  currentTrackId = track.id || null;
+  
+  // Show result card with animation
+  const resultCard = document.getElementById('resultCard');
+  resultCard.style.display = 'block';
+  resultCard.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  
+  // Display track info
+  document.getElementById('trackCover').src = track.cover_art || 'https://via.placeholder.com/250?text=No+Cover';
+  document.getElementById('trackTitle').textContent = track.title || 'Unknown';
+  document.getElementById('trackArtist').textContent = track.artist || 'Unknown Artist';
+  document.getElementById('trackAlbum').textContent = track.album || 'N/A';
+  document.getElementById('trackDuration').textContent = track.duration || 'N/A';
+  document.getElementById('trackGenre').textContent = track.genre || 'N/A';
+  document.getElementById('trackRelease').textContent = track.release_date || 'N/A';
+  
+  // Preview audio
+  if (track.preview_url) {
+    document.getElementById('audioPreview').src = track.preview_url;
+    document.getElementById('previewSection').style.display = 'block';
+  } else {
+    document.getElementById('previewSection').style.display = 'none';
+  }
+  
+  // Artist info (if available)
+  if (data.artist) {
+    document.getElementById('artistBio').textContent = data.artist.bio || 'No bio available';
+    document.getElementById('artistGenres').textContent = data.artist.genres || 'N/A';
+  } else {
+    document.getElementById('artistBio').textContent = track.artist || 'No bio available';
+    document.getElementById('artistGenres').textContent = track.genre || 'N/A';
+  }
+  
+  // Platform links - handle both formats
+  const platformLinksDiv = document.getElementById('platformLinks');
+  platformLinksDiv.innerHTML = '';
+  
+  const platforms = data.platforms || {};
+  
+  // Spotify
+  const spotifyUrl = platforms.spotify || track.spotify || data.spotify;
+  if (spotifyUrl) {
+    const fullUrl = spotifyUrl.startsWith('http') ? spotifyUrl : `https://open.spotify.com/track/${spotifyUrl}`;
+    platformLinksDiv.innerHTML += `<a href="${fullUrl}" target="_blank" class="platform-spotify"><i class="fab fa-spotify"></i> Listen on Spotify</a>`;
+  }
+  
+  // YouTube
+  const youtubeUrl = platforms.youtube || track.youtube || data.youtube;
+  if (youtubeUrl) {
+    const fullUrl = youtubeUrl.startsWith('http') ? youtubeUrl : `https://youtube.com/watch?v=${youtubeUrl}`;
+    platformLinksDiv.innerHTML += `<a href="${fullUrl}" target="_blank" class="platform-youtube"><i class="fab fa-youtube"></i> Watch on YouTube</a>`;
+  }
+  
+  // Apple Music
+  const appleMusicUrl = platforms.apple_music || track.apple_music || data.apple_music;
+  if (appleMusicUrl) {
+    platformLinksDiv.innerHTML += `<a href="${appleMusicUrl}" target="_blank" class="platform-apple"><i class="fab fa-apple"></i> Open in Apple Music</a>`;
+  }
+  
+  // Deezer
+  const deezerUrl = platforms.deezer || track.deezer || data.deezer;
+  if (deezerUrl) {
+    platformLinksDiv.innerHTML += `<a href="${deezerUrl}" target="_blank" class="platform-soundcloud"><i class="fas fa-music"></i> Play on Deezer</a>`;
+  }
+  
+  // SoundCloud
+  if (platforms.soundcloud) {
+    platformLinksDiv.innerHTML += `<a href="${platforms.soundcloud}" target="_blank" class="platform-soundcloud"><i class="fab fa-soundcloud"></i> Stream on SoundCloud</a>`;
+  }
+  
+  // Show source and confidence with beautiful badges
+  if (data.source) {
+    const sourceColors = {
+      'shazam': 'primary',
+      'audd': 'success',
+      'acrcloud': 'info',
+      'acoustid': 'warning'
+    };
+    const color = sourceColors[data.source.toLowerCase()] || 'info';
+    const sourceBadge = `<span class="badge badge-${color} ms-2">
+      <i class="fas fa-check-circle"></i> Powered by ${data.source.toUpperCase()}
+    </span>`;
+    platformLinksDiv.innerHTML += sourceBadge;
+  }
+  
+  if (data.confidence) {
+    const confidencePercent = (data.confidence * 100).toFixed(0);
+    const confidenceBadge = `<span class="badge badge-success ms-2">
+      <i class="fas fa-chart-line"></i> ${confidencePercent}% Match Confidence
+    </span>`;
+    platformLinksDiv.innerHTML += confidenceBadge;
+  }
+  
+  // Reload recent recognitions to show the new one
+  setTimeout(() => {
+    location.reload();
+  }, 3000);
+}
+
+async function toggleFavorite() {
+  if (!currentTrackId) {
+    alert('No track selected');
+    return;
+  }
+  
+  const formData = new FormData();
+  formData.append('track_id', currentTrackId);
+  
+  try {
+    const response = await fetch('/audio/favorite/toggle/', {
+      method: 'POST',
+      body: formData,
+      headers: {
+        'X-CSRFToken': getCookie('csrftoken')
+      }
+    });
+    
+    const data = await response.json();
+    
+    if (data.success) {
+      const icon = document.getElementById('favoriteIcon');
+      const button = icon.parentElement;
+      
+      if (data.is_favorite) {
+        icon.classList.remove('far');
+        icon.classList.add('fas');
+        icon.style.color = '#e74c3c';
+        button.classList.remove('btn-outline-danger');
+        button.classList.add('btn-danger');
+      } else {
+        icon.classList.remove('fas');
+        icon.classList.add('far');
+        icon.style.color = '';
+        button.classList.remove('btn-danger');
+        button.classList.add('btn-outline-danger');
+      }
+    }
+  } catch (err) {
+    console.error('Error toggling favorite:', err);
+  }
+}
+</script>
+</body>
+</html>

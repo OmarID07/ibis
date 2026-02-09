@@ -1,0 +1,262 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta http-equiv="X-UA-Compatible" content="IE=edge" />
+    <title>Export Data - KDF GEOINT</title>
+    <meta content="width=device-width, initial-scale=1.0, shrink-to-fit=no" name="viewport" />
+    <link rel="icon" href="{% static 'assets/img/logo.png' %}" type="image/png" />
+    
+    <script src="{% static 'kaiadmin-lite-1.2.0/assets/js/plugin/webfont/webfont.min.js' %}"></script>
+    <script>
+      WebFont.load({
+        google: { families: ["Public Sans:300,400,500,600,700"] },
+        custom: {
+          families: ["Font Awesome 5 Solid", "Font Awesome 5 Regular", "Font Awesome 5 Brands", "simple-line-icons"],
+          urls: ["{% static 'kaiadmin-lite-1.2.0/assets/css/fonts.min.css' %}"],
+        },
+        active: function () { sessionStorage.fonts = true; },
+      });
+    </script>
+
+    <link rel="stylesheet" href="{% static 'kaiadmin-lite-1.2.0/assets/css/bootstrap.min.css' %}" />
+    <link rel="stylesheet" href="{% static 'kaiadmin-lite-1.2.0/assets/css/plugins.min.css' %}" />
+    <link rel="stylesheet" href="{% static 'kaiadmin-lite-1.2.0/assets/css/kaiadmin.min.css' %}" />
+  </head>
+  <body>
+    <div class="wrapper">
+      {% include 'dashboard/includes/sidebar.html' %}
+
+      <div class="main-panel">
+        {% include 'dashboard/includes/header.html' %}
+
+        <div class="container">
+          <div class="page-inner">
+            <div class="page-header">
+              <h3 class="fw-bold mb-3">Export Data</h3>
+              <ul class="breadcrumbs mb-3">
+                <li class="nav-home"><a href="{% url 'dashboard:dashboard' %}"><i class="icon-home"></i></a></li>
+                <li class="separator"><i class="icon-arrow-right"></i></li>
+                <li class="nav-item"><a href="#">Export Data</a></li>
+              </ul>
+            </div>
+
+            <div class="row">
+              <div class="col-md-12">
+                <div class="card">
+                  <div class="card-header">
+                    <h4 class="card-title">Export Options</h4>
+                  </div>
+                  <div class="card-body">
+                    <div class="row">
+                      <!-- Incidents Export -->
+                      <div class="col-md-4">
+                        <div class="card card-secondary">
+                          <div class="card-body">
+                            <div class="text-center">
+                              <i class="fas fa-exclamation-triangle fa-3x mb-3"></i>
+                              <h4>Incidents Data</h4>
+                              <p class="text-muted">Export all incident records</p>
+                              <div class="btn-group-vertical w-100">
+                                <a href="{% url 'dashboard:export_incidents_pdf' %}" class="btn btn-danger mb-2">
+                                  <i class="fa fa-file-pdf"></i> PDF
+                                </a>
+                                <a href="{% url 'dashboard:export_incidents_geojson' %}" class="btn btn-primary mb-2">
+                                  <i class="fa fa-map"></i> GeoJSON
+                                </a>
+                                <a href="{% url 'dashboard:export_incidents_csv' %}" class="btn btn-success">
+                                  <i class="fa fa-file-csv"></i> CSV
+                                </a>
+                              </div>
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+
+                      <!-- Locations Export -->
+                      <div class="col-md-4">
+                        <div class="card card-secondary">
+                          <div class="card-body">
+                            <div class="text-center">
+                              <i class="fas fa-map-marker-alt fa-3x mb-3"></i>
+                              <h4>Locations Data</h4>
+                              <p class="text-muted">Export all location records</p>
+                              <div class="btn-group-vertical w-100">
+                                <a href="{% url 'dashboard:export_locations_pdf' %}" class="btn btn-danger mb-2">
+                                  <i class="fa fa-file-pdf"></i> PDF
+                                </a>
+                                <a href="{% url 'dashboard:export_locations_geojson' %}" class="btn btn-primary mb-2">
+                                  <i class="fa fa-map"></i> GeoJSON
+                                </a>
+                                <a href="{% url 'dashboard:export_locations_csv' %}" class="btn btn-success">
+                                  <i class="fa fa-file-csv"></i> CSV
+                                </a>
+                              </div>
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+
+                      <!-- Event Types Export -->
+                      <div class="col-md-4">
+                        <div class="card card-secondary">
+                          <div class="card-body">
+                            <div class="text-center">
+                              <i class="fas fa-list fa-3x mb-3"></i>
+                              <h4>Event Types Data</h4>
+                              <p class="text-muted">Export event type records</p>
+                              <div class="btn-group-vertical w-100">
+                                <a href="{% url 'dashboard:export_event_types_pdf' %}" class="btn btn-danger mb-2">
+                                  <i class="fa fa-file-pdf"></i> PDF
+                                </a>
+                                <a href="{% url 'dashboard:export_event_types_csv' %}" class="btn btn-success">
+                                  <i class="fa fa-file-csv"></i> CSV
+                                </a>
+                              </div>
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+
+                    <!-- Second Row for FITs and Countries -->
+                    <div class="row mt-3">
+                      <!-- FITs Export -->
+                      <div class="col-md-6">
+                        <div class="card card-secondary">
+                          <div class="card-body">
+                            <div class="text-center">
+                              <i class="fas fa-users fa-3x mb-3"></i>
+                              <h4>FITs Data</h4>
+                              <p class="text-muted">Export FIT records</p>
+                              <div class="btn-group-vertical w-100">
+                                <a href="{% url 'dashboard:export_fits_pdf' %}" class="btn btn-danger mb-2">
+                                  <i class="fa fa-file-pdf"></i> PDF
+                                </a>
+                                <a href="{% url 'dashboard:export_fits_csv' %}" class="btn btn-success">
+                                  <i class="fa fa-file-csv"></i> CSV
+                                </a>
+                              </div>
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+
+                      <!-- Countries Export -->
+                      <div class="col-md-6">
+                        <div class="card card-secondary">
+                          <div class="card-body">
+                            <div class="text-center">
+                              <i class="fas fa-globe fa-3x mb-3"></i>
+                              <h4>Countries Data</h4>
+                              <p class="text-muted">Export country records</p>
+                              <div class="btn-group-vertical w-100">
+                                <a href="{% url 'dashboard:export_countries_pdf' %}" class="btn btn-danger mb-2">
+                                  <i class="fa fa-file-pdf"></i> PDF
+                                </a>
+                                <a href="{% url 'dashboard:export_countries_csv' %}" class="btn btn-success">
+                                  <i class="fa fa-file-csv"></i> CSV
+                                </a>
+                              </div>
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+
+                    <!-- Export History -->
+                    <div class="row mt-4">
+                      <div class="col-md-12">
+                        <div class="card">
+                          <div class="card-header">
+                            <h4 class="card-title">Recent Exports</h4>
+                          </div>
+                          <div class="card-body">
+                            <div class="table-responsive">
+                              <table class="table table-hover">
+                                <thead>
+                                  <tr>
+                                    <th>Date</th>
+                                    <th>Data Type</th>
+                                    <th>Format</th>
+                                    <th>Records</th>
+                                    <th>User</th>
+                                    <th>Status</th>
+                                  </tr>
+                                </thead>
+                                <tbody>
+                                  <tr>
+                                    <td>Feb 7, 2026 14:30</td>
+                                    <td>Incidents</td>
+                                    <td><span class="badge badge-success">GeoJSON</span></td>
+                                    <td>245 records</td>
+                                    <td>{{ user.username }}</td>
+                                    <td><span class="badge badge-success">Success</span></td>
+                                  </tr>
+                                  <tr>
+                                    <td>Feb 6, 2026 09:15</td>
+                                    <td>Locations</td>
+                                    <td><span class="badge badge-info">CSV</span></td>
+                                    <td>87 records</td>
+                                    <td>{{ user.username }}</td>
+                                    <td><span class="badge badge-success">Success</span></td>
+                                  </tr>
+                                  <tr>
+                                    <td>Feb 5, 2026 16:45</td>
+                                    <td>Event Types</td>
+                                    <td><span class="badge badge-primary">JSON</span></td>
+                                    <td>12 records</td>
+                                    <td>{{ user.username }}</td>
+                                    <td><span class="badge badge-success">Success</span></td>
+                                  </tr>
+                                </tbody>
+                              </table>
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+
+                    <!-- Export Options -->
+                    <div class="row mt-4">
+                      <div class="col-md-12">
+                        <div class="card card-info">
+                          <div class="card-header">
+                            <h4 class="card-title">Export Information</h4>
+                          </div>
+                          <div class="card-body">
+                            <ul>
+                              <li><strong>PDF:</strong> Professional formatted documents with bold headers, ideal for reports and presentations</li>
+                              <li><strong>GeoJSON:</strong> Geographic data format ideal for mapping applications and GIS software</li>
+                              <li><strong>CSV:</strong> Comma-separated values for spreadsheet applications (Excel, Google Sheets)</li>
+                            </ul>
+                            <div class="alert alert-info mt-3">
+                              <strong><i class="fa fa-info-circle"></i> Note:</strong> All exports include bold headers for easy readability. GeoJSON exports are available for geographic data (Incidents and Locations). PDF exports are limited to recent records for optimal file size.
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <footer class="footer">
+          <div class="container-fluid d-flex justify-content-between">
+            <div class="copyright">2026, KDF GEOINT Operations Center</div>
+          </div>
+        </footer>
+      </div>
+    </div>
+
+    <script src="{% static 'kaiadmin-lite-1.2.0/assets/js/core/jquery-3.7.1.min.js' %}"></script>
+    <script src="{% static 'kaiadmin-lite-1.2.0/assets/js/core/popper.min.js' %}"></script>
+    <script src="{% static 'kaiadmin-lite-1.2.0/assets/js/core/bootstrap.min.js' %}"></script>
+    <script src="{% static 'kaiadmin-lite-1.2.0/assets/js/plugin/jquery-scrollbar/jquery.scrollbar.min.js' %}"></script>
+    <script src="{% static 'kaiadmin-lite-1.2.0/assets/js/plugin/bootstrap-notify/bootstrap-notify.min.js' %}"></script>
+    <script src="{% static 'kaiadmin-lite-1.2.0/assets/js/kaiadmin.min.js' %}"></script>
+  </body>
+</html>

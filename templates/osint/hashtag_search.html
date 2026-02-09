@@ -1,0 +1,209 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta http-equiv="X-UA-Compatible" content="IE=edge" />
+    <title>Hashtag & Keyword Search - OSINT</title>
+    <meta content="width=device-width, initial-scale=1.0, shrink-to-fit=no" name="viewport" />
+    <link rel="icon" href="{% static 'assets/img/logo.png' %}" type="image/png" />
+    
+    <script src="{% static 'kaiadmin-lite-1.2.0/assets/js/plugin/webfont/webfont.min.js' %}"></script>
+    <script>
+      WebFont.load({
+        google: { families: ["Public Sans:300,400,500,600,700"] },
+        custom: {
+          families: ["Font Awesome 5 Solid", "Font Awesome 5 Regular", "Font Awesome 5 Brands", "simple-line-icons"],
+          urls: ["{% static 'kaiadmin-lite-1.2.0/assets/css/fonts.min.css' %}"],
+        },
+        active: function () { sessionStorage.fonts = true; },
+      });
+    </script>
+
+    <link rel="stylesheet" href="{% static 'kaiadmin-lite-1.2.0/assets/css/bootstrap.min.css' %}" />
+    <link rel="stylesheet" href="{% static 'kaiadmin-lite-1.2.0/assets/css/plugins.min.css' %}" />
+    <link rel="stylesheet" href="{% static 'kaiadmin-lite-1.2.0/assets/css/kaiadmin.min.css' %}" />
+</head>
+<body>
+    <div class="wrapper">
+      {% include 'dashboard/includes/sidebar.html' %}
+
+      <div class="main-panel">
+        {% include 'dashboard/includes/header.html' %}
+
+        <div class="container">
+          <div class="page-inner">
+            <div class="page-header">
+              <h3 class="fw-bold mb-3"><i class="fas fa-hashtag"></i> Hashtag & Keyword Search</h3>
+              <ul class="breadcrumbs mb-3">
+                <li class="nav-home"><a href="{% url 'dashboard:dashboard' %}"><i class="icon-home"></i></a></li>
+                <li class="separator"><i class="icon-arrow-right"></i></li>
+                <li class="nav-item"><a href="{% url 'osint:dashboard' %}">OSINT</a></li>
+                <li class="separator"><i class="icon-arrow-right"></i></li>
+                <li class="nav-item">Hashtag Search</li>
+              </ul>
+            </div>
+
+            {% if messages %}
+              {% for message in messages %}
+                <div class="alert alert-{{ message.tags }} alert-dismissible fade show" role="alert">
+                  {{ message }}
+                  <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                </div>
+              {% endfor %}
+            {% endif %}
+
+            <div class="row">
+              <div class="col-md-12">
+                <div class="card">
+                  <div class="card-header">
+                    <div class="card-title"><i class="fas fa-search"></i> Search Social Media Posts</div>
+                  </div>
+                  <div class="card-body">
+                    <form method="post">
+                      {% csrf_token %}
+                      <div class="row">
+                        <div class="col-md-10">
+                          <div class="form-group">
+                            <label for="query">Hashtag or Keyword</label>
+                            <input type="text" class="form-control" id="query" name="query" 
+                                   placeholder="Enter hashtag (e.g., #Kenya or Kenya) or keyword" 
+                                   value="{{ search_query }}" required>
+                            <small class="form-text text-muted">
+                              Search for hashtags or keywords across 15+ social media platforms
+                            </small>
+                          </div>
+                        </div>
+                        <div class="col-md-2">
+                          <div class="form-group">
+                            <label>&nbsp;</label>
+                            <button type="submit" class="btn btn-primary btn-block w-100">
+                              <i class="fas fa-search"></i> Search
+                            </button>
+                          </div>
+                        </div>
+                      </div>
+                    </form>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {% if results %}
+            <div class="row">
+              <div class="col-md-12">
+                <div class="card">
+                  <div class="card-header">
+                    <div class="d-flex align-items-center">
+                      <h4 class="card-title"><i class="fas fa-list"></i> Search Results for "{{ search_query }}"</h4>
+                      <div class="ms-auto">
+                        <span class="badge badge-primary">{{ results|length }} Platforms</span>
+                      </div>
+                    </div>
+                  </div>
+                  <div class="card-body">
+                    <div class="row">
+                      {% for result in results %}
+                      <div class="col-md-6 col-lg-4 mb-3">
+                        <div class="card card-stats card-round h-100">
+                          <div class="card-body">
+                            <div class="d-flex align-items-center mb-3">
+                              <div class="icon-big text-center icon-{{ result.color }} bubble-shadow-small">
+                                <i class="{{ result.icon }}"></i>
+                              </div>
+                              <div class="ms-3">
+                                <h5 class="card-title mb-0">{{ result.platform }}</h5>
+                              </div>
+                            </div>
+                            <p class="text-muted small">{{ result.description }}</p>
+                            <div class="mt-3">
+                              <a href="{{ result.url }}" target="_blank" class="btn btn-{{ result.color }} btn-sm w-100">
+                                <i class="fas fa-external-link-alt"></i> {{ result.button_text }}
+                              </a>
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+                      {% endfor %}
+                    </div>
+                    
+                    <div class="alert alert-info mt-3">
+                      <i class="fas fa-info-circle"></i> <strong>Tip:</strong> Click on any platform to view posts, tweets, or videos related to "{{ search_query }}". Each platform opens in a new tab.
+                    </div>
+                    
+                    <div class="mt-3">
+                      <button class="btn btn-success" onclick="exportResults()">
+                        <i class="fas fa-download"></i> Export Platform List
+                      </button>
+                      <a href="{% url 'osint:hashtag_search' %}" class="btn btn-secondary">
+                        <i class="fas fa-redo"></i> New Search
+                      </a>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+            {% endif %}
+
+          </div>
+        </div>
+
+        <footer class="footer">
+          <div class="container-fluid d-flex justify-content-between">
+            <nav class="pull-left">
+              <ul class="nav">
+                <li class="nav-item">
+                  <a class="nav-link" href="/admin/">
+                    Admin Panel
+                  </a>
+                </li>
+                <li class="nav-item">
+                  <a class="nav-link" href="#"> Help </a>
+                </li>
+                <li class="nav-item">
+                  <a class="nav-link" href="#"> Documentation </a>
+                </li>
+              </ul>
+            </nav>
+            <div class="copyright">
+              2026, KDF GEOINT Operations Center
+            </div>
+          </div>
+        </footer>
+      </div>
+    </div>
+
+    <script src="{% static 'kaiadmin-lite-1.2.0/assets/js/core/jquery-3.7.1.min.js' %}"></script>
+    <script src="{% static 'kaiadmin-lite-1.2.0/assets/js/core/popper.min.js' %}"></script>
+    <script src="{% static 'kaiadmin-lite-1.2.0/assets/js/core/bootstrap.min.js' %}"></script>
+    <script src="{% static 'kaiadmin-lite-1.2.0/assets/js/plugin/bootstrap-notify/bootstrap-notify.min.js' %}"></script>
+    <script src="{% static 'kaiadmin-lite-1.2.0/assets/js/kaiadmin.min.js' %}"></script>
+
+    <script>
+      function exportResults() {
+        var data = [['Platform', 'URL', 'Description']];
+        {% for result in results %}
+        data.push(['{{ result.platform }}', '{{ result.url }}', '{{ result.description|escapejs }}']);
+        {% endfor %}
+        
+        var csv = data.map(row => row.map(cell => '"' + cell.replace(/"/g, '""') + '"').join(',')).join('\n');
+        var blob = new Blob([csv], { type: 'text/csv' });
+        var link = document.createElement('a');
+        link.href = window.URL.createObjectURL(blob);
+        link.download = 'hashtag_search_{{ search_query|slugify }}.csv';
+        link.style.display = 'none';
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        
+        $.notify({
+          icon: 'fas fa-check',
+          message: 'Platform list exported successfully!'
+        }, {
+          type: 'success',
+          placement: { from: 'top', align: 'right' },
+          time: 1000
+        });
+      }
+    </script>
+</body>
+</html>

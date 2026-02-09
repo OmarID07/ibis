@@ -1,0 +1,640 @@
+{% load static %}
+
+<div class="main-panel">
+    <div class="main-header">
+      <div class="main-header-logo">
+        <!-- Logo Header -->
+        <div class="logo-header" data-background-color="dark">
+          <a href="index.html" class="logo">
+            <img
+              src="{% static 'assets/assets/img/kaiadmin/logo.png' %}"
+              alt="navbar brand"
+              class="navbar-brand"
+              height="20"
+            />
+          </a>
+          <div class="nav-toggle">
+            <button class="btn btn-toggle toggle-sidebar">
+              <i class="gg-menu-right"></i>
+            </button>
+            <button class="btn btn-toggle sidenav-toggler">
+              <i class="gg-menu-left"></i>
+            </button>
+          </div>
+          <button class="topbar-toggler more">
+            <i class="gg-more-vertical-alt"></i>
+          </button>
+        </div>
+        <!-- End Logo Header -->
+      </div>
+      <!-- Navbar Header -->
+      <nav
+        class="navbar navbar-header navbar-header-transparent navbar-expand-lg border-bottom"
+      >
+        <div class="container-fluid">
+          <nav
+            class="navbar navbar-header-left navbar-expand-lg navbar-form nav-search p-0 d-none d-lg-flex"
+          >
+            <div class="input-group">
+              <div class="input-group-prepend">
+                <button type="submit" class="btn btn-search pe-1">
+                  <i class="fa fa-search search-icon"></i>
+                </button>
+              </div>
+              <input
+                type="text"
+                placeholder="Search ..."
+                class="form-control"
+              />
+            </div>
+          </nav>
+
+          <ul class="navbar-nav topbar-nav ms-md-auto align-items-center">
+            <li
+              class="nav-item topbar-icon dropdown hidden-caret d-flex d-lg-none"
+            >
+              <a
+                class="nav-link dropdown-toggle"
+                data-bs-toggle="dropdown"
+                href="#"
+                role="button"
+                aria-expanded="false"
+                aria-haspopup="true"
+              >
+                <i class="fa fa-search"></i>
+              </a>
+              <ul class="dropdown-menu dropdown-search animated fadeIn">
+                <form class="navbar-left navbar-form nav-search">
+                  <div class="input-group">
+                    <input
+                      type="text"
+                      placeholder="Search ..."
+                      class="form-control"
+                    />
+                  </div>
+                </form>
+              </ul>
+            </li>
+            <li class="nav-item topbar-icon dropdown hidden-caret">
+              <a
+                class="nav-link dropdown-toggle"
+                href="#"
+                id="messageDropdown"
+                role="button"
+                data-bs-toggle="dropdown"
+                aria-haspopup="true"
+                aria-expanded="false"
+              >
+                <i class="fa fa-envelope"></i>
+              </a>
+              <ul
+                class="dropdown-menu messages-notif-box animated fadeIn"
+                aria-labelledby="messageDropdown"
+              >
+                <li>
+                  <div
+                    class="dropdown-title d-flex justify-content-between align-items-center"
+                  >
+                    Messages
+                    <a href="#" class="small">Mark all as read</a>
+                  </div>
+                </li>
+                <li>
+                  <div class="message-notif-scroll scrollbar-outer">
+                    <div class="notif-center">
+                      <a href="#">
+                        <div class="notif-img">
+                          <img
+                            src="{% static 'assets/assets/img/jm_denis.jpg' %}"
+                            alt="Img Profile"
+                          />
+                        </div>
+                        <div class="notif-content">
+                          <span class="subject">Jimmy Denis</span>
+                          <span class="block"> How are you ? </span>
+                          <span class="time">5 minutes ago</span>
+                        </div>
+                      </a>
+                      <a href="#">
+                        <div class="notif-img">
+                          <img
+                            src="{% static 'assets/assets/img/chadengle.jpg' %}"
+                            alt="Img Profile"
+                          />
+                        </div>
+                        <div class="notif-content">
+                          <span class="subject">Chad</span>
+                          <span class="block"> Ok, Thanks ! </span>
+                          <span class="time">12 minutes ago</span>
+                        </div>
+                      </a>
+                      <a href="#">
+                        <div class="notif-img">
+                          <img
+                            src="{% static 'assets/assets/img/mlane.jpg' %}"
+                            alt="Img Profile"
+                          />
+                        </div>
+                        <div class="notif-content">
+                          <span class="subject">Jhon Doe</span>
+                          <span class="block">
+                            Ready for the meeting today...
+                          </span>
+                          <span class="time">12 minutes ago</span>
+                        </div>
+                      </a>
+                      <a href="#">
+                        <div class="notif-img">
+                          <img
+                            src="{% static 'assets/assets/img/talha.jpg' %}"
+                            alt="Img Profile"
+                          />
+                        </div>
+                        <div class="notif-content">
+                          <span class="subject">Talha</span>
+                          <span class="block"> Hi, Apa Kabar ? </span>
+                          <span class="time">17 minutes ago</span>
+                        </div>
+                      </a>
+                    </div>
+                  </div>
+                </li>
+                <li>
+                  <a class="see-all" href="javascript:void(0);"
+                    >See all messages<i class="fa fa-angle-right"></i>
+                  </a>
+                </li>
+              </ul>
+            </li>
+            <li class="nav-item topbar-icon dropdown hidden-caret">
+              <a
+                class="nav-link dropdown-toggle"
+                href="#"
+                id="notifDropdown"
+                role="button"
+                data-bs-toggle="dropdown"
+                aria-haspopup="true"
+                aria-expanded="false"
+              >
+                <i class="fa fa-bell"></i>
+                <span class="notification">4</span>
+              </a>
+              <ul
+                class="dropdown-menu notif-box animated fadeIn"
+                aria-labelledby="notifDropdown"
+              >
+                <li>
+                  <div class="dropdown-title">
+                    You have 4 new notification
+                  </div>
+                </li>
+                <li>
+                  <div class="notif-scroll scrollbar-outer">
+                    <div class="notif-center">
+                      <a href="#">
+                        <div class="notif-icon notif-primary">
+                          <i class="fa fa-user-plus"></i>
+                        </div>
+                        <div class="notif-content">
+                          <span class="block"> New user registered </span>
+                          <span class="time">5 minutes ago</span>
+                        </div>
+                      </a>
+                      <a href="#">
+                        <div class="notif-icon notif-success">
+                          <i class="fa fa-comment"></i>
+                        </div>
+                        <div class="notif-content">
+                          <span class="block">
+                            Rahmad commented on Admin
+                          </span>
+                          <span class="time">12 minutes ago</span>
+                        </div>
+                      </a>
+                      <a href="#">
+                        <div class="notif-img">
+                          <img
+                            src="{% static 'assets/assets/img/profile2.jpg' %}"
+                            alt="Img Profile"
+                          />
+                        </div>
+                        <div class="notif-content">
+                          <span class="block">
+                            Reza send messages to you
+                          </span>
+                          <span class="time">12 minutes ago</span>
+                        </div>
+                      </a>
+                      <a href="#">
+                        <div class="notif-icon notif-danger">
+                          <i class="fa fa-heart"></i>
+                        </div>
+                        <div class="notif-content">
+                          <span class="block"> Farrah liked Admin </span>
+                          <span class="time">17 minutes ago</span>
+                        </div>
+                      </a>
+                    </div>
+                  </div>
+                </li>
+                <li>
+                  <a class="see-all" href="javascript:void(0);"
+                    >See all notifications<i class="fa fa-angle-right"></i>
+                  </a>
+                </li>
+              </ul>
+            </li>
+            <li class="nav-item topbar-icon dropdown hidden-caret">
+              <a
+                class="nav-link"
+                data-bs-toggle="dropdown"
+                href="#"
+                aria-expanded="false"
+              >
+                <i class="far fa-sun"></i>
+              </a>
+              <div class="dropdown-menu quick-actions animated fadeIn">
+                <div class="quick-actions-header bg-secondary">
+                  <span class="title mb-1">Tools</span>
+                  <span class="subtitle op-7">Shortcuts</span>
+                </div>
+                <div class="quick-actions-scroll scrollbar-outer">
+                  <div class="quick-actions-items">
+                    <div class="row m-0">
+                      <a class="col-6 col-md-4 p-0" href="#">
+                        <div class="quick-actions-item">
+                          <div class="avatar-item bg-danger rounded-circle">
+                            <i class="fas fa-ruler-horizontal"></i>
+                          </div>
+                          <span class="text">Distance Measurement</span>
+                        </div>
+                      </a>
+                      <a class="col-6 col-md-4 p-0" href="#">
+                        <div class="quick-actions-item">
+                          <div
+                            class="avatar-item bg-warning rounded-circle"
+                          >
+                            <i class="fas fa-ruler-combined"></i>
+                          </div>
+                          <span class="text">Area Measurement</span>
+                        </div>
+                      </a>
+                      <a class="col-6 col-md-4 p-0" href="#">
+                        <div class="quick-actions-item">
+                          <div class="avatar-item bg-info rounded-circle">
+                            <i class="fas fa-ruler-vertical"></i>
+                          </div>
+                          <span class="text">Elevation Profile</span>
+                        </div>
+                      </a>
+                      <a class="col-6 col-md-4 p-0" href="#">
+                        <div class="quick-actions-item">
+                          <div
+                            class="avatar-item bg-success rounded-circle"
+                          >
+                            <i class="fas fa-route"></i>
+                          </div>
+                          <span class="text">Coordinates</span>
+                        </div>
+                      </a>
+                      <a class="col-6 col-md-4 p-0" href="#">
+                        <div class="quick-actions-item">
+                          <div
+                            class="avatar-item bg-primary rounded-circle"
+                          >
+                            <i class="fas fa-map-marked"></i>
+                          </div>
+                          <span class="text">views</span>
+                        </div>
+                      </a>
+                      <a class="col-6 col-md-4 p-0" href="#">
+                        <div class="quick-actions-item">
+                          <div
+                            class="avatar-item bg-secondary rounded-circle"
+                          >
+                            <i class="fas fa-file-pdf"></i>
+                          </div>
+                          <span class="text">Repoarts</span>
+                        </div>
+                      </a>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </li>
+            <li class="nav-item topbar-icon dropdown hidden-caret">
+              <a
+                class="nav-link"
+                data-bs-toggle="dropdown"
+                href="#"
+                aria-expanded="false"
+              >
+                <i class="fas fa-layer-group"></i>
+              </a>
+              <div class="dropdown-menu quick-actions animated fadeIn">
+                <div class="quick-actions-header">
+                  <span class="title mb-1">Quick Actions</span>
+                  <span class="subtitle op-7">Shortcuts</span>
+                </div>
+                <div class="quick-actions-scroll scrollbar-outer">
+                  <div class="quick-actions-items">
+                    <div class="row m-0">
+                      <a class="col-6 col-md-4 p-0" href="#">
+                        <div class="quick-actions-item">
+                          <div class="avatar-item bg-danger rounded-circle">
+                            <i class="far fa-calendar-alt"></i>
+                          </div>
+                          <span class="text">Calendar</span>
+                        </div>
+                      </a>
+                      <a class="col-6 col-md-4 p-0" href="#">
+                        <div class="quick-actions-item">
+                          <div
+                            class="avatar-item bg-warning rounded-circle"
+                          >
+                            <i class="fas fa-map"></i>
+                          </div>
+                          <span class="text">Maps</span>
+                        </div>
+                      </a>
+                      <a class="col-6 col-md-4 p-0" href="#">
+                        <div class="quick-actions-item">
+                          <div class="avatar-item bg-info rounded-circle">
+                            <i class="fas fa-file-excel"></i>
+                          </div>
+                          <span class="text">Reports</span>
+                        </div>
+                      </a>
+                      <a class="col-6 col-md-4 p-0" href="#">
+                        <div class="quick-actions-item">
+                          <div
+                            class="avatar-item bg-success rounded-circle"
+                          >
+                            <i class="fas fa-envelope"></i>
+                          </div>
+                          <span class="text">Emails</span>
+                        </div>
+                      </a>
+                      <a class="col-6 col-md-4 p-0" href="#">
+                        <div class="quick-actions-item">
+                          <div
+                            class="avatar-item bg-primary rounded-circle"
+                          >
+                            <i class="fas fa-file-invoice-dollar"></i>
+                          </div>
+                          <span class="text">Invoice</span>
+                        </div>
+                      </a>
+                      <a class="col-6 col-md-4 p-0" href="#">
+                        <div class="quick-actions-item">
+                          <div
+                            class="avatar-item bg-secondary rounded-circle"
+                          >
+                            <i class="fas fa-credit-card"></i>
+                          </div>
+                          <span class="text">Payments</span>
+                        </div>
+                      </a>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </li>
+
+            <li class="nav-item topbar-user dropdown hidden-caret">
+              <a
+                class="dropdown-toggle profile-pic"
+                data-bs-toggle="dropdown"
+                href="#"
+                aria-expanded="false"
+              >
+                <div class="avatar-sm">
+                  <img
+                    src="{% static 'assets/assets/img/profile.jpg' %}"
+                    alt="..."
+                    class="avatar-img rounded-circle"
+                  />
+                </div>
+                <span class="profile-username">
+                  <span class="op-7">Hi,</span>
+                  <span class="fw-bold">{{ user.first_name}} {{ user.last_name }}</span>
+                </span>
+              </a>
+              <ul class="dropdown-menu dropdown-user animated fadeIn">
+                <div class="dropdown-user-scroll scrollbar-outer">
+                  <li>
+                    <div class="user-box">
+                      <div class="avatar-lg">
+                        <img
+                          src="{% static 'assets/assets/img/profile.jpg' %}"
+                          alt="image profile"
+                          class="avatar-img rounded"
+                        />
+                      </div>
+                      <div class="u-text">
+                        <h4>{{ user.first_name }} {{ user.last_name}}</h4>
+                        <p class="text-muted">{{ user.email }}</p>
+                        <a
+                          href="profile.html"
+                          class="btn btn-xs btn-secondary btn-sm"
+                          >View Profile</a
+                        >
+                      </div>
+                    </div>
+                  </li>
+                  <li>
+                    <div class="dropdown-divider"></div>
+                    <a class="dropdown-item" href="#">My Profile</a>
+                    <a class="dropdown-item" href="#">My Balance</a>
+                    <a class="dropdown-item" href="#">Inbox</a>
+                    <div class="dropdown-divider"></div>
+                    <a class="dropdown-item" href="#">Account Setting</a>
+                    <div class="dropdown-divider"></div>
+                    <a class="dropdown-item" href="{% url 'account:logout' %}">Logout</a>
+                  </li>
+                </div>
+              </ul>
+            </li>
+          </ul>
+        </div>
+      </nav>
+      <!-- End Navbar -->
+    </div>
+
+    <div class="container">
+      <div class="page-inner">
+        <div
+          class="d-flex align-items-left align-items-md-center flex-column flex-md-row pt-2 pb-4"
+        >
+          <div>
+            <h3 class="fw-bold mb-3">KDF Viewer Dashboard </h3>
+            <h6 class="op-7 mb-2"> KDF Viewer View</h6>
+          </div>
+          <div class="ms-md-auto py-2 py-md-0">
+            <a href="#" class="btn btn-label-info btn-round me-2">Manage</a>
+            <!-- <a href="#" class="btn btn-primary btn-round">Add User</a> -->
+            <button data-bs-toggle="modal" data-bs-target="#exampleModal" class="btn btn-primary btn-round" disabled>
+              Add User
+            </button>
+          </div>
+        </div>
+        <div class="row">
+          <div class="col-sm-6 col-md-3">
+            <div class="card card-stats card-round">
+              <div class="card-body">
+                <div class="row align-items-center">
+                  <div class="col-icon">
+                    <div
+                      class="icon-big text-center icon-primary bubble-shadow-small"
+                    >
+                      <i class="fas fa-users"></i>
+                    </div>
+                  </div>
+                  <div class="col col-stats ms-3 ms-sm-0">
+                    <div class="numbers">
+                      <p class="card-category">TOTAL USER</p>
+                      <h4 class="card-title">{{ total_users }}</h4>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="col-sm-6 col-md-3">
+            <div class="card card-stats card-round">
+              <div class="card-body">
+                <div class="row align-items-center">
+                  <div class="col-icon">
+                    <div
+                      class="icon-big text-center icon-info bubble-shadow-small"
+                    >
+                      <i class="fas fa-car-crash"></i>
+                    </div>
+                  </div>
+                  <div class="col col-stats ms-3 ms-sm-0">
+                    <div class="numbers">
+                      <p class="card-category">IED</p>
+                      <h4 class="card-title">1303</h4>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="col-sm-6 col-md-3">
+            <div class="card card-stats card-round">
+              <div class="card-body">
+                <div class="row align-items-center">
+                  <div class="col-icon">
+                    <div
+                      class="icon-big text-center icon-success bubble-shadow-small"
+                    >
+                      <i class="fab fa-free-code-camp"></i>
+                    </div>
+                  </div>
+                  <div class="col col-stats ms-3 ms-sm-0">
+                    <div class="numbers">
+                      <p class="card-category">DF</p>
+                      <h4 class="card-title">345</h4>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="col-sm-6 col-md-3">
+            <div class="card card-stats card-round">
+              <div class="card-body">
+                <div class="row align-items-center">
+                  <div class="col-icon">
+                    <div
+                      class="icon-big text-center icon-secondary bubble-shadow-small"
+                    >
+                      <i class="fab fa-sith"></i>
+                    </div>
+                  </div>
+                  <div class="col col-stats ms-3 ms-sm-0">
+                    <div class="numbers">
+                      <p class="card-category">Attack</p>
+                      <h4 class="card-title">576</h4>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="row">
+         <!-- {% include 'accounts/dashboard/charts.html' %}  -->
+         {% include 'accounts/dashboard/stat.html' %} 
+      </div>
+    </div>
+
+    {% include 'accounts/footer.html' %}
+  </div>
+<!-- Modal -->
+<div class="modal fade" id="exampleModal" tabindex="-1" aria-labelledby="exampleModalLabel" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <span class="mb-0 text-muted">
+        {% if msg %}
+            {{ msg | safe }}
+        {% else %}
+            add user
+        {% endif %}
+      </span>
+      <form method="post" action="{% url 'account:adminpage' %}">
+        {% csrf_token %}
+        <div class="modal-header">
+          <h1 class="modal-title fs-5" id="exampleModalLabel">Add User</h1>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+
+        <div class="modal-body">
+          <div class="mb-3">
+            <label class="form-label">Username</label>
+            <input type="text" name="username" class="form-control" placeholder="Enter username" required>
+          </div>
+          <div class="row">
+            <div class="col-md-6 mb-3">
+              <label class="form-label">First Name</label>
+              <input type="text" name="first_name" class="form-control" placeholder="Enter first name" required>
+            </div>
+            <div class="col-md-6 mb-3">
+              <label class="form-label">Last Name</label>
+              <input type="text" name="last_name" class="form-control" placeholder="Enter last name" required>
+            </div>
+          </div>
+          <div class="mb-3">
+            <label class="form-label">Email address</label>
+            <input type="email" name="email" class="form-control" placeholder="Enter email" required>
+          </div>
+          <div class="row">
+            <div class="col-md-6 mb-3">
+              <label class="form-label">Password</label>
+              <input type="password" name="password1" class="form-control" placeholder="Enter password" required>
+            </div>
+            <div class="col-md-6 mb-3">
+              <label class="form-label">Confirm Password</label>
+              <input type="password" name="password2" class="form-control" placeholder="Confirm password" required>
+            </div>
+          </div>
+          <div class="mb-3">
+            <label class="form-label">Role</label>
+            <select name="role" class="form-select" required>
+              <option value="admin">Admin</option>
+              <option value="editor">Editor</option>
+              <option value="viewer">Viewer</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+          <button type="submit" class="btn btn-primary">Add User</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+

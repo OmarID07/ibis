@@ -1,0 +1,448 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta http-equiv="X-UA-Compatible" content="IE=edge" />
+    <title>CCTV Photo Finder - KDF GEOINT</title>
+    <meta content="width=device-width, initial-scale=1.0, shrink-to-fit=no" name="viewport" />
+    <link rel="icon" href="{% static 'kaiadmin-lite-1.2.0/assets/img/kaiadmin/favicon.ico' %}" type="image/x-icon" />
+
+    <!-- Fonts and icons -->
+    <script src="{% static 'kaiadmin-lite-1.2.0/assets/js/plugin/webfont/webfont.min.js' %}"></script>
+    <script>
+      WebFont.load({
+        google: { families: ["Public Sans:300,400,500,600,700"] },
+        custom: {
+          families: [
+            "Font Awesome 5 Solid",
+            "Font Awesome 5 Regular",
+            "Font Awesome 5 Brands",
+            "simple-line-icons",
+          ],
+          urls: ["{% static 'kaiadmin-lite-1.2.0/assets/css/fonts.min.css' %}"],
+        },
+        active: function () {
+          sessionStorage.fonts = true;
+        },
+      });
+    </script>
+
+    <!-- CSS Files -->
+    <link rel="stylesheet" href="{% static 'kaiadmin-lite-1.2.0/assets/css/bootstrap.min.css' %}" />
+    <link rel="stylesheet" href="{% static 'kaiadmin-lite-1.2.0/assets/css/plugins.min.css' %}" />
+    <link rel="stylesheet" href="{% static 'kaiadmin-lite-1.2.0/assets/css/kaiadmin.min.css' %}" />
+
+    <style>
+      .photo-upload-zone {
+        border: 3px dashed #ddd;
+        border-radius: 15px;
+        padding: 60px 20px;
+        text-align: center;
+        transition: all 0.3s ease;
+        cursor: pointer;
+        background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+      }
+      .photo-upload-zone:hover {
+        border-color: #1572e8;
+        background: linear-gradient(135deg, #e0f7fa 0%, #b2ebf2 100%);
+        transform: scale(1.02);
+      }
+      .photo-upload-zone.dragover {
+        border-color: #1572e8;
+        background: linear-gradient(135deg, #e3f2fd 0%, #90caf9 100%);
+      }
+      .preview-image {
+        max-width: 100%;
+        max-height: 400px;
+        border-radius: 10px;
+        box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+      }
+      .stat-card {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+        border-radius: 15px;
+        padding: 25px;
+        margin-bottom: 20px;
+        box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+      }
+      .stat-card h3 {
+        font-size: 36px;
+        font-weight: 700;
+        margin: 0;
+      }
+      .camera-status {
+        background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+      }
+      .search-history-item {
+        background: white;
+        padding: 15px;
+        border-radius: 8px;
+        margin-bottom: 10px;
+        box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+        transition: all 0.3s ease;
+      }
+      .search-history-item:hover {
+        box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+        transform: translateY(-2px);
+      }
+    </style>
+  </head>
+  <body>
+    <div class="wrapper">
+      <!-- Sidebar -->
+      {% include 'dashboard/includes/sidebar.html' %}
+      <!-- End Sidebar -->
+
+      <div class="main-panel">
+        <div class="main-header">
+          <div class="main-header-logo">
+            <div class="logo-header" data-background-color="dark">
+              <a href="{% url 'dashboard:dashboard' %}" class="logo">
+                <img src="{% static 'kaiadmin-lite-1.2.0/assets/img/kaiadmin/logo_light.svg' %}" alt="navbar brand" class="navbar-brand" height="20" />
+              </a>
+              <div class="nav-toggle">
+                <button class="btn btn-toggle toggle-sidebar"><i class="gg-menu-right"></i></button>
+                <button class="btn btn-toggle sidenav-toggler"><i class="gg-menu-left"></i></button>
+              </div>
+              <button class="topbar-toggler more"><i class="gg-more-vertical-alt"></i></button>
+            </div>
+          </div>
+
+          <!-- Navbar Header -->
+          <nav class="navbar navbar-header navbar-header-transparent navbar-expand-lg border-bottom">
+            <div class="container-fluid">
+              <nav class="navbar navbar-header-left navbar-expand-lg navbar-form nav-search p-0 d-none d-lg-flex">
+                <div class="input-group">
+                  <div class="input-group-prepend">
+                    <button type="submit" class="btn btn-search pe-1"><i class="fa fa-search search-icon"></i></button>
+                  </div>
+                  <input type="text" placeholder="Search..." class="form-control" />
+                </div>
+              </nav>
+
+              <ul class="navbar-nav topbar-nav ms-md-auto align-items-center">
+                <li class="nav-item topbar-icon dropdown hidden-caret">
+                  <a class="nav-link dropdown-toggle" href="#" id="notifDropdown" role="button" data-bs-toggle="dropdown">
+                    <i class="fa fa-bell"></i>
+                    <span class="notification">0</span>
+                  </a>
+                  <ul class="dropdown-menu notif-box animated fadeIn" aria-labelledby="notifDropdown">
+                    <li><div class="dropdown-title">You have 0 new notifications</div></li>
+                  </ul>
+                </li>
+                <li class="nav-item topbar-user dropdown hidden-caret">
+                  <a class="dropdown-toggle profile-pic" data-bs-toggle="dropdown" href="#" aria-expanded="false">
+                    <div class="avatar-sm">
+                      <img src="{{ user.get_profile_picture_url }}" alt="..." class="avatar-img rounded-circle" />
+                    </div>
+                    <span class="profile-username">
+                      <span class="op-7">Hi,</span>
+                      <span class="fw-bold">{{ user.get_full_name|default:user.username|default:"User" }}</span>
+                    </span>
+                  </a>
+                  <ul class="dropdown-menu dropdown-user animated fadeIn">
+                    <div class="dropdown-user-scroll scrollbar-outer">
+                      <li>
+                        <div class="user-box">
+                          <div class="avatar-lg">
+                            <img src="{{ user.get_profile_picture_url }}" alt="image profile" class="avatar-img rounded" />
+                          </div>
+                          <div class="u-text">
+                            <h4>{{ user.get_full_name|default:user.username }}</h4>
+                            <p class="text-muted">{{ user.email }}</p>
+                            <a href="{% url 'account:profile_settings' %}" class="btn btn-xs btn-secondary btn-sm">View Profile</a>
+                          </div>
+                        </div>
+                      </li>
+                      <li>
+                        <div class="dropdown-divider"></div>
+                        <a class="dropdown-item" href="{% url 'account:profile_settings' %}">My Profile</a>
+                        <a class="dropdown-item" href="{% url 'account:logout' %}">Logout</a>
+                      </li>
+                    </div>
+                  </ul>
+                </li>
+              </ul>
+            </div>
+          </nav>
+          <!-- End Navbar -->
+        </div>
+
+        <div class="container">
+          <div class="page-inner">
+            <!-- Page Header -->
+            <div class="page-header">
+              <h3 class="fw-bold mb-3">
+                <i class="fas fa-camera-retro me-2"></i>CCTV Photo Finder
+              </h3>
+              <ul class="breadcrumbs mb-3">
+                <li class="nav-home">
+                  <a href="{% url 'dashboard:dashboard' %}"><i class="icon-home"></i></a>
+                </li>
+                <li class="separator"><i class="icon-arrow-right"></i></li>
+                <li class="nav-item"><a href="#">Photo Finder</a></li>
+              </ul>
+            </div>
+
+            <!-- Messages -->
+            {% if messages %}
+              {% for message in messages %}
+                <div class="alert alert-{{ message.tags }} alert-dismissible fade show" role="alert">
+                  {{ message }}
+                  <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                </div>
+              {% endfor %}
+            {% endif %}
+
+            <!-- Statistics Cards -->
+            <div class="row mb-4">
+              <div class="col-md-3">
+                <div class="stat-card">
+                  <div class="d-flex align-items-center">
+                    <i class="fas fa-search fa-3x me-3 opacity-50"></i>
+                    <div>
+                      <h3>{{ total_searches }}</h3>
+                      <p class="mb-0">Total Searches</p>
+                    </div>
+                  </div>
+                </div>
+              </div>
+              <div class="col-md-3">
+                <div class="stat-card" style="background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);">
+                  <div class="d-flex align-items-center">
+                    <i class="fas fa-user-check fa-3x me-3 opacity-50"></i>
+                    <div>
+                      <h3>{{ total_matches }}</h3>
+                      <p class="mb-0">Total Matches</p>
+                    </div>
+                  </div>
+                </div>
+              </div>
+              <div class="col-md-3">
+                <div class="stat-card camera-status">
+                  <div class="d-flex align-items-center">
+                    <i class="fas fa-video fa-3x me-3 opacity-50"></i>
+                    <div>
+                      <h3>{{ active_cameras }}</h3>
+                      <p class="mb-0">Online Cameras</p>
+                    </div>
+                  </div>
+                </div>
+              </div>
+              <div class="col-md-3">
+                <div class="stat-card" style="background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);">
+                  <div class="d-flex align-items-center">
+                    <i class="fas fa-network-wired fa-3x me-3 opacity-50"></i>
+                    <div>
+                      <h3>{{ total_cameras }}</h3>
+                      <p class="mb-0">Total Network</p>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Upload Section -->
+            <div class="row">
+              <div class="col-lg-8">
+                <div class="card shadow-sm">
+                  <div class="card-header bg-primary text-white">
+                    <h4 class="card-title mb-0">
+                      <i class="fas fa-cloud-upload-alt me-2"></i>Upload Photo to Search
+                    </h4>
+                  </div>
+                  <div class="card-body p-4">
+                    <form method="post" action="{% url 'dashboard:photo_finder_search' %}" enctype="multipart/form-data" id="searchForm">
+                      {% csrf_token %}
+                      
+                      <div class="photo-upload-zone mb-4" id="uploadZone">
+                        <i class="fas fa-cloud-upload-alt fa-4x mb-3 text-primary"></i>
+                        <h4>Drag & Drop Photo Here</h4>
+                        <p class="text-muted">or click to browse</p>
+                        <input type="file" name="search_photo" id="photoInput" accept="image/*" style="display: none;" required>
+                      </div>
+
+                      <div id="previewContainer" style="display: none;" class="mb-4 text-center">
+                        <img id="preview" class="preview-image" alt="Preview">
+                        <div class="mt-3">
+                          <button type="button" class="btn btn-sm btn-danger" onclick="clearPhoto()">
+                            <i class="fas fa-times me-1"></i>Remove
+                          </button>
+                        </div>
+                      </div>
+
+                      <div class="row g-3">
+                        <div class="col-md-6">
+                          <label class="form-label fw-bold">
+                            <i class="fas fa-user me-1"></i>Person Name (Optional)
+                          </label>
+                          <input type="text" name="person_name" class="form-control" placeholder="John Doe">
+                        </div>
+                        <div class="col-md-6">
+                          <label class="form-label fw-bold">
+                            <i class="fas fa-percentage me-1"></i>Confidence Threshold
+                          </label>
+                          <select name="confidence_threshold" class="form-select">
+                            <option value="0.60">60% - More Results</option>
+                            <option value="0.70">70% - Balanced</option>
+                            <option value="0.75" selected>75% - Recommended</option>
+                            <option value="0.80">80% - High Accuracy</option>
+                            <option value="0.90">90% - Very High</option>
+                          </select>
+                        </div>
+                        <div class="col-md-6">
+                          <label class="form-label fw-bold">
+                            <i class="fas fa-calendar me-1"></i>Search From
+                          </label>
+                          <input type="datetime-local" name="date_from" class="form-control">
+                        </div>
+                        <div class="col-md-6">
+                          <label class="form-label fw-bold">
+                            <i class="fas fa-calendar-check me-1"></i>Search To
+                          </label>
+                          <input type="datetime-local" name="date_to" class="form-control">
+                        </div>
+                        <div class="col-12">
+                          <label class="form-label fw-bold">
+                            <i class="fas fa-comment me-1"></i>Description/Notes
+                          </label>
+                          <textarea name="description" class="form-control" rows="3" placeholder="Enter any additional information about the search..."></textarea>
+                        </div>
+                      </div>
+
+                      <div class="d-flex justify-content-end mt-4">
+                        <button type="submit" class="btn btn-primary btn-lg px-5" id="submitBtn" disabled>
+                          <i class="fas fa-search me-2"></i>Search CCTV Network
+                        </button>
+                      </div>
+                    </form>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Recent Searches -->
+              <div class="col-lg-4">
+                <div class="card shadow-sm">
+                  <div class="card-header bg-secondary text-white">
+                    <h5 class="card-title mb-0">
+                      <i class="fas fa-history me-2"></i>Recent Searches
+                    </h5>
+                  </div>
+                  <div class="card-body p-3" style="max-height: 600px; overflow-y: auto;">
+                    {% if recent_searches %}
+                      {% for search in recent_searches %}
+                        <div class="search-history-item">
+                          <div class="d-flex align-items-start">
+                            <img src="{{ search.search_photo.url }}" alt="Search" style="width: 60px; height: 60px; object-fit: cover; border-radius: 8px;" class="me-3">
+                            <div class="flex-grow-1">
+                              <h6 class="mb-1">{{ search.person_name|default:"Unknown" }}</h6>
+                              <p class="mb-1 text-muted small">
+                                <i class="fas fa-clock me-1"></i>{{ search.created_at|date:"M d, Y H:i" }}
+                              </p>
+                              <div class="d-flex justify-content-between align-items-center">
+                                <span class="badge badge-{% if search.status == 'completed' %}success{% elif search.status == 'processing' %}warning{% else %}secondary{% endif %}">
+                                  {{ search.status|upper }}
+                                </span>
+                                {% if search.status == 'completed' %}
+                                  <a href="{% url 'dashboard:photo_finder_results' search.id %}" class="btn btn-sm btn-primary">
+                                    <i class="fas fa-eye me-1"></i>{{ search.total_matches }} Matches
+                                  </a>
+                                {% endif %}
+                              </div>
+                            </div>
+                          </div>
+                        </div>
+                      {% endfor %}
+                    {% else %}
+                      <div class="text-center text-muted py-5">
+                        <i class="fas fa-search fa-3x mb-3 opacity-25"></i>
+                        <p>No searches yet.<br>Upload a photo to get started!</p>
+                      </div>
+                    {% endif %}
+                  </div>
+                </div>
+              </div>
+            </div>
+
+          </div>
+        </div>
+
+        <footer class="footer">
+          <div class="container-fluid d-flex justify-content-between">
+            <div class="copyright">
+              2025, made with <i class="fa fa-heart heart text-danger"></i> by KDF GEOINT
+            </div>
+          </div>
+        </footer>
+      </div>
+    </div>
+
+    <!-- Core JS Files -->
+    <script src="{% static 'kaiadmin-lite-1.2.0/assets/js/core/jquery-3.7.1.min.js' %}"></script>
+    <script src="{% static 'kaiadmin-lite-1.2.0/assets/js/core/popper.min.js' %}"></script>
+    <script src="{% static 'kaiadmin-lite-1.2.0/assets/js/core/bootstrap.min.js' %}"></script>
+    <script src="{% static 'kaiadmin-lite-1.2.0/assets/js/plugin/jquery-scrollbar/jquery.scrollbar.min.js' %}"></script>
+    <script src="{% static 'kaiadmin-lite-1.2.0/assets/js/kaiadmin.min.js' %}"></script>
+
+    <script>
+      const uploadZone = document.getElementById('uploadZone');
+      const photoInput = document.getElementById('photoInput');
+      const preview = document.getElementById('preview');
+      const previewContainer = document.getElementById('previewContainer');
+      const submitBtn = document.getElementById('submitBtn');
+
+      // Click to upload
+      uploadZone.addEventListener('click', () => photoInput.click());
+
+      // File input change
+      photoInput.addEventListener('change', handleFileSelect);
+
+      // Drag and drop
+      uploadZone.addEventListener('dragover', (e) => {
+        e.preventDefault();
+        uploadZone.classList.add('dragover');
+      });
+
+      uploadZone.addEventListener('dragleave', () => {
+        uploadZone.classList.remove('dragover');
+      });
+
+      uploadZone.addEventListener('drop', (e) => {
+        e.preventDefault();
+        uploadZone.classList.remove('dragover');
+        const files = e.dataTransfer.files;
+        if (files.length > 0) {
+          photoInput.files = files;
+          handleFileSelect({ target: { files } });
+        }
+      });
+
+      function handleFileSelect(e) {
+        const file = e.target.files[0];
+        if (file && file.type.startsWith('image/')) {
+          const reader = new FileReader();
+          reader.onload = (e) => {
+            preview.src = e.target.result;
+            uploadZone.style.display = 'none';
+            previewContainer.style.display = 'block';
+            submitBtn.disabled = false;
+          };
+          reader.readAsDataURL(file);
+        }
+      }
+
+      function clearPhoto() {
+        photoInput.value = '';
+        uploadZone.style.display = 'block';
+        previewContainer.style.display = 'none';
+        submitBtn.disabled = true;
+      }
+
+      // Form submission
+      document.getElementById('searchForm').addEventListener('submit', function(e) {
+        submitBtn.disabled = true;
+        submitBtn.innerHTML = '<i class="fas fa-spinner fa-spin me-2"></i>Searching...';
+      });
+    </script>
+  </body>
+</html>

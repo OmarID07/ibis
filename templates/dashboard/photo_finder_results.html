@@ -1,0 +1,470 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta http-equiv="X-UA-Compatible" content="IE=edge" />
+    <title>Search Results - CCTV Photo Finder</title>
+    <meta content="width=device-width, initial-scale=1.0, shrink-to-fit=no" name="viewport" />
+    <link rel="icon" href="{% static 'kaiadmin-lite-1.2.0/assets/img/kaiadmin/favicon.ico' %}" type="image/x-icon" />
+
+    <!-- Fonts and icons -->
+    <script src="{% static 'kaiadmin-lite-1.2.0/assets/js/plugin/webfont/webfont.min.js' %}"></script>
+    <script>
+      WebFont.load({
+        google: { families: ["Public Sans:300,400,500,600,700"] },
+        custom: {
+          families: [
+            "Font Awesome 5 Solid",
+            "Font Awesome 5 Regular",
+            "Font Awesome 5 Brands",
+            "simple-line-icons",
+          ],
+          urls: ["{% static 'kaiadmin-lite-1.2.0/assets/css/fonts.min.css' %}"],
+        },
+        active: function () {
+          sessionStorage.fonts = true;
+        },
+      });
+    </script>
+
+    <!-- CSS Files -->
+    <link rel="stylesheet" href="{% static 'kaiadmin-lite-1.2.0/assets/css/bootstrap.min.css' %}" />
+    <link rel="stylesheet" href="{% static 'kaiadmin-lite-1.2.0/assets/css/plugins.min.css' %}" />
+    <link rel="stylesheet" href="{% static 'kaiadmin-lite-1.2.0/assets/css/kaiadmin.min.css' %}" />
+    
+    <!-- Leaflet for Maps -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+
+    <style>
+      .match-card {
+        background: white;
+        border-radius: 10px;
+        overflow: hidden;
+        box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+        transition: all 0.3s ease;
+        margin-bottom: 20px;
+      }
+      .match-card:hover {
+        box-shadow: 0 4px 20px rgba(0,0,0,0.2);
+        transform: translateY(-3px);
+      }
+      .match-image {
+        width: 100%;
+        height: 250px;
+        object-fit: cover;
+      }
+      .confidence-badge {
+        position: absolute;
+        top: 10px;
+        right: 10px;
+        font-size: 14px;
+        padding: 8px 15px;
+        border-radius: 20px;
+        font-weight: bold;
+      }
+      .high-confidence {
+        background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%);
+        color: white;
+      }
+      .medium-confidence {
+        background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+        color: white;
+      }
+      .low-confidence {
+        background: linear-gradient(135deg, #a8c0ff 0%, #3f2b96 100%);
+        color: white;
+      }
+      #map {
+        height: 500px;
+        border-radius: 10px;
+        box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+      }
+      .search-info-card {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+        border-radius: 15px;
+        padding: 25px;
+        margin-bottom: 20px;
+      }
+      .timeline-item {
+        position: relative;
+        padding-left: 30px;
+        padding-bottom: 20px;
+        border-left: 2px solid #ddd;
+      }
+      .timeline-item:last-child {
+        border-left: 0;
+      }
+      .timeline-dot {
+        position: absolute;
+        left: -7px;
+        top: 5px;
+        width: 12px;
+        height: 12px;
+        border-radius: 50%;
+        background: #1572e8;
+      }
+      .export-btn {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        border: none;
+        color: white;
+        padding: 10px 20px;
+        border-radius: 8px;
+        transition: all 0.3s ease;
+      }
+      .export-btn:hover {
+        transform: scale(1.05);
+        box-shadow: 0 4px 15px rgba(102, 126, 234, 0.4);
+      }
+    </style>
+  </head>
+  <body>
+    <div class="wrapper">
+      <!-- Sidebar -->
+      {% include 'dashboard/includes/sidebar.html' %}
+      <!-- End Sidebar -->
+
+      <div class="main-panel">
+        <div class="main-header">
+          <div class="main-header-logo">
+            <div class="logo-header" data-background-color="dark">
+              <a href="{% url 'dashboard:dashboard' %}" class="logo">
+                <img src="{% static 'kaiadmin-lite-1.2.0/assets/img/kaiadmin/logo_light.svg' %}" alt="navbar brand" class="navbar-brand" height="20" />
+              </a>
+              <div class="nav-toggle">
+                <button class="btn btn-toggle toggle-sidebar"><i class="gg-menu-right"></i></button>
+                <button class="btn btn-toggle sidenav-toggler"><i class="gg-menu-left"></i></button>
+              </div>
+              <button class="topbar-toggler more"><i class="gg-more-vertical-alt"></i></button>
+            </div>
+          </div>
+
+          <!-- Navbar Header -->
+          <nav class="navbar navbar-header navbar-header-transparent navbar-expand-lg border-bottom">
+            <div class="container-fluid">
+              <nav class="navbar navbar-header-left navbar-expand-lg navbar-form nav-search p-0 d-none d-lg-flex">
+                <div class="input-group">
+                  <div class="input-group-prepend">
+                    <button type="submit" class="btn btn-search pe-1"><i class="fa fa-search search-icon"></i></button>
+                  </div>
+                  <input type="text" placeholder="Search..." class="form-control" />
+                </div>
+              </nav>
+
+              <ul class="navbar-nav topbar-nav ms-md-auto align-items-center">
+                <li class="nav-item topbar-icon dropdown hidden-caret">
+                  <a class="nav-link dropdown-toggle" href="#" id="notifDropdown" role="button" data-bs-toggle="dropdown">
+                    <i class="fa fa-bell"></i>
+                    <span class="notification">0</span>
+                  </a>
+                  <ul class="dropdown-menu notif-box animated fadeIn" aria-labelledby="notifDropdown">
+                    <li><div class="dropdown-title">You have 0 new notifications</div></li>
+                  </ul>
+                </li>
+                <li class="nav-item topbar-user dropdown hidden-caret">
+                  <a class="dropdown-toggle profile-pic" data-bs-toggle="dropdown" href="#" aria-expanded="false">
+                    <div class="avatar-sm">
+                      <img src="{{ user.get_profile_picture_url }}" alt="..." class="avatar-img rounded-circle" />
+                    </div>
+                    <span class="profile-username">
+                      <span class="op-7">Hi,</span>
+                      <span class="fw-bold">{{ user.get_full_name|default:user.username|default:"User" }}</span>
+                    </span>
+                  </a>
+                  <ul class="dropdown-menu dropdown-user animated fadeIn">
+                    <div class="dropdown-user-scroll scrollbar-outer">
+                      <li>
+                        <div class="user-box">
+                          <div class="avatar-lg">
+                            <img src="{{ user.get_profile_picture_url }}" alt="image profile" class="avatar-img rounded" />
+                          </div>
+                          <div class="u-text">
+                            <h4>{{ user.get_full_name|default:user.username }}</h4>
+                            <p class="text-muted">{{ user.email }}</p>
+                            <a href="{% url 'account:profile_settings' %}" class="btn btn-xs btn-secondary btn-sm">View Profile</a>
+                          </div>
+                        </div>
+                      </li>
+                      <li>
+                        <div class="dropdown-divider"></div>
+                        <a class="dropdown-item" href="{% url 'account:profile_settings' %}">My Profile</a>
+                        <a class="dropdown-item" href="{% url 'account:logout' %}">Logout</a>
+                      </li>
+                    </div>
+                  </ul>
+                </li>
+              </ul>
+            </div>
+          </nav>
+          <!-- End Navbar -->
+        </div>
+
+        <div class="container">
+          <div class="page-inner">
+            <!-- Page Header -->
+            <div class="page-header">
+              <h3 class="fw-bold mb-3">
+                <i class="fas fa-search-location me-2"></i>Search Results
+              </h3>
+              <ul class="breadcrumbs mb-3">
+                <li class="nav-home">
+                  <a href="{% url 'dashboard:dashboard' %}"><i class="icon-home"></i></a>
+                </li>
+                <li class="separator"><i class="icon-arrow-right"></i></li>
+                <li class="nav-item"><a href="{% url 'dashboard:photo_finder' %}">Photo Finder</a></li>
+                <li class="separator"><i class="icon-arrow-right"></i></li>
+                <li class="nav-item"><a href="#">Results</a></li>
+              </ul>
+            </div>
+
+            <!-- Search Info Card -->
+            <div class="search-info-card">
+              <div class="row align-items-center">
+                <div class="col-md-2 text-center">
+                  <img src="{{ search.search_photo.url }}" alt="Search Photo" style="width: 120px; height: 120px; object-fit: cover; border-radius: 15px; border: 3px solid white;">
+                </div>
+                <div class="col-md-7">
+                  <h4 class="mb-2">
+                    <i class="fas fa-user me-2"></i>{{ search.person_name|default:"Unknown Person" }}
+                  </h4>
+                  <p class="mb-1">
+                    <i class="fas fa-clock me-2"></i>Search Date: {{ search.created_at|date:"F d, Y H:i" }}
+                  </p>
+                  {% if search.search_date_from %}
+                    <p class="mb-1">
+                      <i class="fas fa-calendar me-2"></i>Period: {{ search.search_date_from|date:"M d, Y" }} - {{ search.search_date_to|date:"M d, Y" }}
+                    </p>
+                  {% endif %}
+                  {% if search.description %}
+                    <p class="mb-0">
+                      <i class="fas fa-comment me-2"></i>{{ search.description }}
+                    </p>
+                  {% endif %}
+                </div>
+                <div class="col-md-3 text-center">
+                  <h2 class="mb-0">{{ matches|length }}</h2>
+                  <p class="mb-0">Matches Found</p>
+                  <span class="badge badge-light mt-2">{{ search.confidence_threshold|floatformat:0 }}%+ Confidence</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Action Buttons -->
+            <div class="d-flex justify-content-between mb-3">
+              <a href="{% url 'dashboard:photo_finder' %}" class="btn btn-secondary">
+                <i class="fas fa-arrow-left me-2"></i>New Search
+              </a>
+              <div>
+                <button class="btn export-btn me-2" onclick="exportToPDF()">
+                  <i class="fas fa-file-pdf me-2"></i>Export PDF
+                </button>
+                <button class="btn export-btn" onclick="exportToCSV()">
+                  <i class="fas fa-file-csv me-2"></i>Export CSV
+                </button>
+              </div>
+            </div>
+
+            <!-- Map View -->
+            {% if location_groups %}
+              <div class="card shadow-sm mb-4">
+                <div class="card-header bg-primary text-white">
+                  <h5 class="card-title mb-0">
+                    <i class="fas fa-map-marked-alt me-2"></i>Match Locations
+                  </h5>
+                </div>
+                <div class="card-body p-3">
+                  <div id="map"></div>
+                </div>
+              </div>
+            {% endif %}
+
+            <!-- Results Grid -->
+            {% if matches %}
+              <h4 class="mb-3">
+                <i class="fas fa-th-large me-2"></i>All Matches ({{ matches|length }})
+              </h4>
+              <div class="row">
+                {% for match in matches %}
+                  <div class="col-lg-4 col-md-6">
+                    <div class="match-card">
+                      <div style="position: relative;">
+                        <img src="{{ match.matched_photo.url }}" alt="Match" class="match-image">
+                        <span class="confidence-badge {% if match.confidence_score >= 0.85 %}high-confidence{% elif match.confidence_score >= 0.70 %}medium-confidence{% else %}low-confidence{% endif %}">
+                          {{ match.confidence_score|floatformat:0 }}% Match
+                        </span>
+                      </div>
+                      <div class="p-3">
+                        <h6 class="mb-2">
+                          <i class="fas fa-map-marker-alt me-1 text-danger"></i>{{ match.location_name }}
+                        </h6>
+                        <p class="mb-2 text-muted small">
+                          <i class="fas fa-video me-1"></i>{{ match.camera.name }}
+                        </p>
+                        <p class="mb-2">
+                          <i class="fas fa-clock me-1"></i>{{ match.timestamp|date:"M d, Y H:i:s" }}
+                        </p>
+                        <div class="d-flex justify-content-between align-items-center">
+                          <small class="text-muted">
+                            <i class="fas fa-crosshairs me-1"></i>
+                            {{ match.latitude|floatformat:6 }}, {{ match.longitude|floatformat:6 }}
+                          </small>
+                          {% if match.verified %}
+                            <span class="badge badge-success">
+                              <i class="fas fa-check-circle me-1"></i>Verified
+                            </span>
+                          {% else %}
+                            <button class="btn btn-sm btn-outline-primary" onclick="verifyMatch({{ match.id }})">
+                              <i class="fas fa-check me-1"></i>Verify
+                            </button>
+                          {% endif %}
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                {% endfor %}
+              </div>
+
+              <!-- Pagination -->
+              {% if is_paginated %}
+                <nav aria-label="Page navigation">
+                  <ul class="pagination justify-content-center mt-4">
+                    {% if page_obj.has_previous %}
+                      <li class="page-item">
+                        <a class="page-link" href="?page=1">First</a>
+                      </li>
+                      <li class="page-item">
+                        <a class="page-link" href="?page={{ page_obj.previous_page_number }}">Previous</a>
+                      </li>
+                    {% endif %}
+
+                    {% for num in page_obj.paginator.page_range %}
+                      {% if page_obj.number == num %}
+                        <li class="page-item active"><a class="page-link">{{ num }}</a></li>
+                      {% elif num > page_obj.number|add:'-3' and num < page_obj.number|add:'3' %}
+                        <li class="page-item"><a class="page-link" href="?page={{ num }}">{{ num }}</a></li>
+                      {% endif %}
+                    {% endfor %}
+
+                    {% if page_obj.has_next %}
+                      <li class="page-item">
+                        <a class="page-link" href="?page={{ page_obj.next_page_number }}">Next</a>
+                      </li>
+                      <li class="page-item">
+                        <a class="page-link" href="?page={{ page_obj.paginator.num_pages }}">Last</a>
+                      </li>
+                    {% endif %}
+                  </ul>
+                </nav>
+              {% endif %}
+            {% else %}
+              <div class="card shadow-sm">
+                <div class="card-body text-center py-5">
+                  <i class="fas fa-search fa-5x text-muted mb-3 opacity-25"></i>
+                  <h4>No Matches Found</h4>
+                  <p class="text-muted">Try adjusting the confidence threshold or date range for better results.</p>
+                  <a href="{% url 'dashboard:photo_finder' %}" class="btn btn-primary mt-3">
+                    <i class="fas fa-search me-2"></i>New Search
+                  </a>
+                </div>
+              </div>
+            {% endif %}
+
+          </div>
+        </div>
+
+        <footer class="footer">
+          <div class="container-fluid d-flex justify-content-between">
+            <div class="copyright">
+              2025, made with <i class="fa fa-heart heart text-danger"></i> by KDF GEOINT
+            </div>
+          </div>
+        </footer>
+      </div>
+    </div>
+
+    <!-- Core JS Files -->
+    <script src="{% static 'kaiadmin-lite-1.2.0/assets/js/core/jquery-3.7.1.min.js' %}"></script>
+    <script src="{% static 'kaiadmin-lite-1.2.0/assets/js/core/popper.min.js' %}"></script>
+    <script src="{% static 'kaiadmin-lite-1.2.0/assets/js/core/bootstrap.min.js' %}"></script>
+    <script src="{% static 'kaiadmin-lite-1.2.0/assets/js/plugin/jquery-scrollbar/jquery.scrollbar.min.js' %}"></script>
+    <script src="{% static 'kaiadmin-lite-1.2.0/assets/js/kaiadmin.min.js' %}"></script>
+    
+    <!-- Leaflet JS -->
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+    <script>
+      // Initialize Map
+      {% if location_groups %}
+        const locationData = {{ location_groups|safe }};
+        
+        // Calculate center point
+        let centerLat = 0, centerLng = 0;
+        locationData.forEach(loc => {
+          centerLat += loc.latitude;
+          centerLng += loc.longitude;
+        });
+        centerLat /= locationData.length;
+        centerLng /= locationData.length;
+
+        const map = L.map('map').setView([centerLat, centerLng], 10);
+
+        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+          attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+        }).addTo(map);
+
+        // Add markers
+        locationData.forEach(location => {
+          const marker = L.marker([location.latitude, location.longitude]).addTo(map);
+          
+          const popupContent = `
+            <div style="min-width: 200px;">
+              <h6><i class="fas fa-map-marker-alt me-1"></i>${location.location_name}</h6>
+              <p class="mb-1"><strong>${location.match_count}</strong> ${location.match_count === 1 ? 'match' : 'matches'} found</p>
+              <p class="mb-0 text-muted small">
+                <i class="fas fa-clock me-1"></i>Latest: ${new Date(location.latest_timestamp).toLocaleString()}
+              </p>
+            </div>
+          `;
+          marker.bindPopup(popupContent);
+        });
+
+        // Fit bounds to show all markers
+        if (locationData.length > 0) {
+          const bounds = L.latLngBounds(locationData.map(loc => [loc.latitude, loc.longitude]));
+          map.fitBounds(bounds, { padding: [50, 50] });
+        }
+      {% endif %}
+
+      // Verify Match
+      function verifyMatch(matchId) {
+        if (confirm('Are you sure you want to verify this match?')) {
+          // Implement AJAX call to verify match
+          $.ajax({
+            url: '/dashboard/photo-finder/verify/' + matchId + '/',
+            method: 'POST',
+            headers: {
+              'X-CSRFToken': '{{ csrf_token }}'
+            },
+            success: function(response) {
+              location.reload();
+            },
+            error: function() {
+              alert('Error verifying match. Please try again.');
+            }
+          });
+        }
+      }
+
+      // Export to PDF
+      function exportToPDF() {
+        window.print();
+      }
+
+      // Export to CSV
+      function exportToCSV() {
+        const searchId = {{ search.id }};
+        window.location.href = '/dashboard/photo-finder/export-csv/' + searchId + '/';
+      }
+    </script>
+  </body>
+</html>

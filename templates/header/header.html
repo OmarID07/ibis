@@ -1,4 +1,18 @@
 {% load static %}
+<style>
+  @media (min-width: 768px) {
+    li.hide-on-large {
+      display: none;
+    }
+  }
+
+  @media (max-width: 767px) {
+    li.hide-on-large {
+      display: list-item;
+    }
+  }
+</style>
+
 <header id="header" class="header d-flex align-items-center fixed-top">
     <div class="container-fluid container-xl position-relative d-flex align-items-center">
 
@@ -14,7 +28,6 @@
           <li><a href="#speakers">Geospatial Tools</a></li>
           <li><a href="#schedule">Learning Center</a></li>
           <li><a href="#venue">Data Library</a></li>
-          <li><a href="#hotels">Maps</a></li>
           <li><a href="#gallery">Gallery</a></li>
           <li class="dropdown"><a href="#"><span>Community</span> <i class="bi bi-chevron-down toggle-dropdown"></i></a>
             <ul>
@@ -34,6 +47,7 @@
             </ul>
           </li>
           <li><a href="#contact">Contact</a></li>
+          <li class="hide-on-large" ><a href="{% url 'account:login_view' %}">Login</a></li>
         </ul>
         <i class="mobile-nav-toggle d-xl-none bi bi-list"></i>
       </nav>

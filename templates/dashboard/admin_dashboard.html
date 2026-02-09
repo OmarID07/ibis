@@ -1,0 +1,1857 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta http-equiv="X-UA-Compatible" content="IE=edge" />
+    <title>KDF GEOINT - Admin Dashboard</title>
+    <meta
+      content="width=device-width, initial-scale=1.0, shrink-to-fit=no"
+      name="viewport"
+    />
+    <link
+      rel="icon"
+      href="{% static 'assets/img/logo.png' %}"
+      type="image/png"
+    />
+
+    <!-- Fonts and icons -->
+    <script src="{% static 'kaiadmin-lite-1.2.0/assets/js/plugin/webfont/webfont.min.js' %}"></script>
+    <script>
+      WebFont.load({
+        google: { families: ["Public Sans:300,400,500,600,700"] },
+        custom: {
+          families: [
+            "Font Awesome 5 Solid",
+            "Font Awesome 5 Regular",
+            "Font Awesome 5 Brands",
+            "simple-line-icons",
+          ],
+          urls: ["{% static 'kaiadmin-lite-1.2.0/assets/css/fonts.min.css' %}"],
+        },
+        active: function () {
+          sessionStorage.fonts = true;
+        },
+      });
+    </script>
+
+    <!-- CSS Files -->
+    <link rel="stylesheet" href="{% static 'kaiadmin-lite-1.2.0/assets/css/bootstrap.min.css' %}" />
+    <link rel="stylesheet" href="{% static 'kaiadmin-lite-1.2.0/assets/css/plugins.min.css' %}" />
+    <link rel="stylesheet" href="{% static 'kaiadmin-lite-1.2.0/assets/css/kaiadmin.min.css' %}" />
+    <link rel="stylesheet" href="{% static 'kaiadmin-lite-1.2.0/assets/css/demo.css' %}" />
+    
+    <!-- Leaflet for Maps -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    
+    <!-- Leaflet Draw Plugin for Drawing & Measurement -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet.draw/1.0.4/leaflet.draw.css" />
+    
+    <!-- Leaflet Measure Plugin -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet-measure@3.1.0/dist/leaflet-measure.min.css" />
+    
+    <style>
+      #incidentMap { 
+        height: 450px; 
+        width: 100%;
+        border-radius: 8px;
+      }
+      .stat-card {
+        transition: transform 0.2s;
+      }
+      .stat-card:hover {
+        transform: translateY(-5px);
+      }
+      .media-marker-icon {
+        background-color: #ff6b6b;
+        border-radius: 50%;
+        border: 3px solid white;
+        box-shadow: 0 2px 8px rgba(0,0,0,0.3);
+      }
+      .video-marker-icon {
+        background-color: #4ecdc4;
+        border-radius: 50%;
+        border: 3px solid white;
+        box-shadow: 0 2px 8px rgba(0,0,0,0.3);
+      }
+      .map-control-buttons {
+        position: absolute;
+        top: 10px;
+        right: 50px;
+        z-index: 1000;
+      }
+      .map-control-btn {
+        background: white;
+        border: 2px solid rgba(0,0,0,0.2);
+        border-radius: 4px;
+        padding: 8px 12px;
+        margin-left: 5px;
+        cursor: pointer;
+        box-shadow: 0 1px 5px rgba(0,0,0,0.2);
+      }
+      .map-control-btn:hover {
+        background: #f4f4f4;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="wrapper">
+      <!-- Sidebar -->
+      <div class="sidebar" data-background-color="dark">
+        <div class="sidebar-logo">
+          <!-- Logo Header -->
+          <div class="logo-header" data-background-color="dark">
+            <a href="{% url 'dashboard:dashboard' %}" class="logo">
+              <img
+                src="{% static 'assets/img/logo.png' %}"
+                alt="KDF GEOINT"
+                class="navbar-brand"
+                height="44"
+              />
+            </a>
+            <div class="nav-toggle">
+              <button class="btn btn-toggle toggle-sidebar">
+                <i class="gg-menu-right"></i>
+              </button>
+              <button class="btn btn-toggle sidenav-toggler">
+                <i class="gg-menu-left"></i>
+              </button>
+            </div>
+            <button class="topbar-toggler more">
+              <i class="gg-more-vertical-alt"></i>
+            </button>
+          </div>
+          <!-- End Logo Header -->
+        </div>
+        <div class="sidebar-wrapper scrollbar scrollbar-inner">
+          <div class="sidebar-content">
+            <ul class="nav nav-secondary">
+              <li class="nav-item active">
+                <a href="{% url 'dashboard:dashboard' %}">
+                  <i class="fas fa-home"></i>
+                  <p>Dashboard</p>
+                </a>
+              </li>
+              <li class="nav-section">
+                <span class="sidebar-mini-icon">
+                  <i class="fa fa-ellipsis-h"></i>
+                </span>
+                <h4 class="text-section">GEOINT Operations</h4>
+              </li>
+              <li class="nav-item">
+                <a data-bs-toggle="collapse" href="#incidents">
+                  <i class="fas fa-exclamation-triangle"></i>
+                  <p>Incidents</p>
+                  <span class="caret"></span>
+                </a>
+                <div class="collapse" id="incidents">
+                  <ul class="nav nav-collapse">
+                    <li>
+                      <a href="{% url 'dashboard:incidents_list' %}">
+                        <span class="sub-item">All Incidents</span>
+                      </a>
+                    </li>
+                    <li>
+                      <a href="{% url 'dashboard:incident_add' %}">
+                        <span class="sub-item">Add New</span>
+                      </a>
+                    </li>
+                  </ul>
+                </div>
+              </li>
+              <li class="nav-item">
+                <a data-bs-toggle="collapse" href="#locations">
+                  <i class="fas fa-map-marker-alt"></i>
+                  <p>Locations</p>
+                  <span class="caret"></span>
+                </a>
+                <div class="collapse" id="locations">
+                  <ul class="nav nav-collapse">
+                    <li>
+                      <a href="{% url 'dashboard:locations_list' %}">
+                        <span class="sub-item">All Locations</span>
+                      </a>
+                    </li>
+                    <li>
+                      <a href="{% url 'dashboard:locations_list' %}#addLocation">
+                        <span class="sub-item">Add New</span>
+                      </a>
+                    </li>
+                  </ul>
+                </div>
+              </li>
+              <li class="nav-item">
+                <a data-bs-toggle="collapse" href="#eventtypes">
+                  <i class="fas fa-list"></i>
+                  <p>Event Types</p>
+                  <span class="caret"></span>
+                </a>
+                <div class="collapse" id="eventtypes">
+                  <ul class="nav nav-collapse">
+                    <li>
+                      <a href="{% url 'dashboard:event_types_list' %}">
+                        <span class="sub-item">All Event Types</span>
+                      </a>
+                    </li>
+                    <li>
+                      <a href="{% url 'dashboard:event_types_list' %}">
+                        <span class="sub-item">Add New</span>
+                      </a>
+                    </li>
+                  </ul>
+                </div>
+              </li>
+              <li class="nav-item">
+                <a href="{% url 'dashboard:fits_list' %}">
+                  <i class="fas fa-users"></i>
+                  <p>FITs</p>
+                </a>
+              </li>
+              <li class="nav-item">
+                <a href="{% url 'dashboard:countries_list' %}">
+                  <i class="fas fa-flag"></i>
+                  <p>Countries</p>
+                </a>
+              </li>
+              <li class="nav-section">
+                <span class="sidebar-mini-icon">
+                  <i class="fa fa-ellipsis-h"></i>
+                </span>
+                <h4 class="text-section">Intelligence Tools</h4>
+              </li>
+              <li class="nav-item">
+                <a href="{% url 'dashboard:fmv' %}">
+                  <i class="fas fa-video"></i>
+                  <p>FMV Analysis</p>
+                </a>
+              </li>
+              <li class="nav-section">
+                <span class="sidebar-mini-icon">
+                  <i class="fa fa-ellipsis-h"></i>
+                </span>
+                <h4 class="text-section">Reports & Analysis</h4>
+              </li>
+              <li class="nav-item">
+                <a href="{% url 'dashboard:analytics' %}">
+                  <i class="fas fa-chart-bar"></i>
+                  <p>Analytics</p>
+                </a>
+              </li>
+              <li class="nav-item">
+                <a href="{% url 'dashboard:export_data' %}">
+                  <i class="fas fa-file-export"></i>
+                  <p>Export Data</p>
+                </a>
+              </li>
+              <li class="nav-section">
+                <span class="sidebar-mini-icon">
+                  <i class="fa fa-ellipsis-h"></i>
+                </span>
+                <h4 class="text-section">System</h4>
+              </li>
+              <li class="nav-item">
+                <a href="/admin/">
+                  <i class="fas fa-cog"></i>
+                  <p>Admin Panel</p>
+                </a>
+              </li>
+              <li class="nav-item">
+                <a href="/admin/auth/user/">
+                  <i class="fas fa-user-shield"></i>
+                  <p>User Management</p>
+                </a>
+              </li>
+            </ul>
+          </div>
+        </div>
+      </div>
+      <!-- End Sidebar -->
+
+      <div class="main-panel">
+        <div class="main-header">
+          <div class="main-header-logo">
+            <!-- Logo Header -->
+            <div class="logo-header" data-background-color="dark">
+              <a href="{% url 'dashboard:dashboard' %}" class="logo">
+                <img
+                  src="{% static 'assets/img/logo.png' %}"
+                  alt="navbar brand"
+                  class="navbar-brand"
+                  height="44"
+                />
+              </a>
+              <div class="nav-toggle">
+                <button class="btn btn-toggle toggle-sidebar">
+                  <i class="gg-menu-right"></i>
+                </button>
+                <button class="btn btn-toggle sidenav-toggler">
+                  <i class="gg-menu-left"></i>
+                </button>
+              </div>
+              <button class="topbar-toggler more">
+                <i class="gg-more-vertical-alt"></i>
+              </button>
+            </div>
+            <!-- End Logo Header -->
+          </div>
+          <!-- Navbar Header -->
+          <nav
+            class="navbar navbar-header navbar-header-transparent navbar-expand-lg border-bottom"
+          >
+            <div class="container-fluid">
+              <nav
+                class="navbar navbar-header-left navbar-expand-lg navbar-form nav-search p-0 d-none d-lg-flex"
+              >
+                <div class="input-group">
+                  <div class="input-group-prepend">
+                    <button type="submit" class="btn btn-search pe-1">
+                      <i class="fa fa-search search-icon"></i>
+                    </button>
+                  </div>
+                  <input
+                    type="text"
+                    placeholder="Search incidents, locations..."
+                    class="form-control"
+                    id="globalSearch"
+                  />
+                </div>
+              </nav>
+
+              <ul class="navbar-nav topbar-nav ms-md-auto align-items-center">
+                <li class="nav-item topbar-icon dropdown hidden-caret">
+                  <a
+                    class="nav-link dropdown-toggle"
+                    href="#"
+                    id="notifDropdown"
+                    role="button"
+                    data-bs-toggle="dropdown"
+                    aria-haspopup="true"
+                    aria-expanded="false"
+                  >
+                    <i class="fa fa-bell"></i>
+                    <span class="notification" id="notificationCount">0</span>
+                  </a>
+                  <ul
+                    class="dropdown-menu notif-box animated fadeIn"
+                    aria-labelledby="notifDropdown"
+                  >
+                    <li>
+                      <div class="dropdown-title">
+                        You have <span id="notifCountText">0</span> new notifications
+                      </div>
+                    </li>
+                    <li>
+                      <div class="notif-scroll scrollbar-outer">
+                        <div class="notif-center" id="notificationList">
+                          <a href="#">
+                            <div class="notif-icon notif-primary">
+                              <i class="fa fa-info"></i>
+                            </div>
+                            <div class="notif-content">
+                              <span class="block"> No new notifications </span>
+                              <span class="time">Now</span>
+                            </div>
+                          </a>
+                        </div>
+                      </div>
+                    </li>
+                  </ul>
+                </li>
+                <li class="nav-item topbar-icon dropdown hidden-caret">
+                  <a
+                    class="nav-link"
+                    data-bs-toggle="dropdown"
+                    href="#"
+                    aria-expanded="false"
+                  >
+                    <i class="fas fa-layer-group"></i>
+                  </a>
+                  <div class="dropdown-menu quick-actions animated fadeIn">
+                    <div class="quick-actions-header">
+                      <span class="title mb-1">Quick Actions</span>
+                      <span class="subtitle op-7">Shortcuts</span>
+                    </div>
+                    <div class="quick-actions-scroll scrollbar-outer">
+                      <div class="quick-actions-items">
+                        <div class="row m-0">
+                          <a class="col-6 col-md-4 p-0" href="{% url 'dashboard:incident_add' %}">
+                            <div class="quick-actions-item">
+                              <div class="avatar-item bg-danger rounded-circle">
+                                <i class="fas fa-plus"></i>
+                              </div>
+                              <span class="text">New Incident</span>
+                            </div>
+                          </a>
+                          <a class="col-6 col-md-4 p-0" href="{% url 'dashboard:dashboard' %}">
+                            <div class="quick-actions-item">
+                              <div
+                                class="avatar-item bg-warning rounded-circle"
+                              >
+                                <i class="fas fa-map"></i>
+                              </div>
+                              <span class="text">View Map</span>
+                            </div>
+                          </a>
+                          <a class="col-6 col-md-4 p-0" href="#">
+                            <div class="quick-actions-item">
+                              <div class="avatar-item bg-info rounded-circle">
+                                <i class="fas fa-file-export"></i>
+                              </div>
+                              <span class="text">Export</span>
+                            </div>
+                          </a>
+                          <a class="col-6 col-md-4 p-0" href="{% url 'dashboard:locations_list' %}">
+                            <div class="quick-actions-item">
+                              <div
+                                class="avatar-item bg-success rounded-circle"
+                              >
+                                <i class="fas fa-map-marker-alt"></i>
+                              </div>
+                              <span class="text">Add Location</span>
+                            </div>
+                          </a>
+                          <a class="col-6 col-md-4 p-0" href="#">
+                            <div class="quick-actions-item">
+                              <div
+                                class="avatar-item bg-primary rounded-circle"
+                              >
+                                <i class="fas fa-chart-line"></i>
+                              </div>
+                              <span class="text">Analytics</span>
+                            </div>
+                          </a>
+                          <a class="col-6 col-md-4 p-0" href="{% url 'account:profile_settings' %}">
+                            <div class="quick-actions-item">
+                              <div
+                                class="avatar-item bg-secondary rounded-circle"
+                              >
+                                <i class="fas fa-cog"></i>
+                              </div>
+                              <span class="text">Settings</span>
+                            </div>
+                          </a>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </li>
+
+                <li class="nav-item topbar-user dropdown hidden-caret">
+                  <a
+                    class="dropdown-toggle profile-pic"
+                    data-bs-toggle="dropdown"
+                    href="#"
+                    aria-expanded="false"
+                  >
+                    <div class="avatar-sm">
+                      <img
+                        src="{{ user.get_profile_picture_url }}"
+                        alt="..."
+                        class="avatar-img rounded-circle"
+                      />
+                    </div>
+                    <span class="profile-username">
+                      <span class="op-7">Hi,</span>
+                      <span class="fw-bold">{{ user.get_full_name|default:user.username|default:"Admin" }}</span>
+                    </span>
+                  </a>
+                  <ul class="dropdown-menu dropdown-user animated fadeIn">
+                    <div class="dropdown-user-scroll scrollbar-outer">
+                      <li>
+                        <div class="user-box">
+                          <div class="avatar-lg">
+                            <img
+                              src="{{ user.get_profile_picture_url }}"
+                              alt="image profile"
+                              class="avatar-img rounded"
+                            />
+                          </div>
+                          <div class="u-text">
+                            <h4>{{ user.get_full_name|default:user.username|default:"Administrator" }}</h4>
+                            <p class="text-muted">{{ user.email|default:"admin@kdfgeoint.mil" }}</p>
+                            <a
+                              href="{% url 'account:profile_view' %}"
+                              class="btn btn-xs btn-secondary btn-sm"
+                              >View Profile</a
+                            >
+                          </div>
+                        </div>
+                      </li>
+                      <li>
+                        <div class="dropdown-divider"></div>
+                        <a class="dropdown-item" href="{% url 'account:profile_view' %}"><i class="fas fa-user"></i> My Profile</a>
+                        <a class="dropdown-item" href="{% url 'account:profile_edit' %}"><i class="fas fa-edit"></i> Edit Profile</a>
+                        <a class="dropdown-item" href="{% url 'account:profile_settings' %}"><i class="fas fa-cog"></i> Account Settings</a>
+                        <div class="dropdown-divider"></div>
+                        <a class="dropdown-item" href="{% url 'account:logout' %}"><i class="fas fa-sign-out-alt"></i> Logout</a>
+                      </li>
+                    </div>
+                  </ul>
+                </li>
+              </ul>
+            </div>
+          </nav>
+          <!-- End Navbar -->
+        </div>
+
+        <div class="container">
+          <div class="page-inner">
+            <div
+              class="d-flex align-items-left align-items-md-center flex-column flex-md-row pt-2 pb-4"
+            >
+              <div>
+                <h3 class="fw-bold mb-3">GEOINT Dashboard</h3>
+                <h6 class="op-7 mb-2">Intelligence Operations & Analysis Center</h6>
+              </div>
+              <div class="ms-md-auto py-2 py-md-0">
+                <a href="#" class="btn btn-label-info btn-round me-2" onclick="refreshDashboard()">
+                  <i class="fa fa-sync-alt"></i> Refresh
+                </a>
+                <a href="{% url 'dashboard:incident_add' %}" class="btn btn-primary btn-round">
+                  <i class="fa fa-plus"></i> Add Incident
+                </a>
+              </div>
+            </div>
+
+            <!-- Statistics Cards -->
+            <div class="row">
+              <div class="col-sm-6 col-md-3">
+                <div class="card card-stats card-round stat-card">
+                  <div class="card-body">
+                    <div class="row align-items-center">
+                      <div class="col-icon">
+                        <div
+                          class="icon-big text-center icon-primary bubble-shadow-small"
+                        >
+                          <i class="fas fa-exclamation-triangle"></i>
+                        </div>
+                      </div>
+                      <div class="col col-stats ms-3 ms-sm-0">
+                        <div class="numbers">
+                          <p class="card-category">Total Incidents</p>
+                          <h4 class="card-title" id="totalIncidents">{{ total_incidents|default:0 }}</h4>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+              <div class="col-sm-6 col-md-3">
+                <div class="card card-stats card-round stat-card">
+                  <div class="card-body">
+                    <div class="row align-items-center">
+                      <div class="col-icon">
+                        <div
+                          class="icon-big text-center icon-info bubble-shadow-small"
+                        >
+                          <i class="fas fa-map-marker-alt"></i>
+                        </div>
+                      </div>
+                      <div class="col col-stats ms-3 ms-sm-0">
+                        <div class="numbers">
+                          <p class="card-category">Locations</p>
+                          <h4 class="card-title" id="totalLocations">{{ locations.count|default:0 }}</h4>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+              <div class="col-sm-6 col-md-3">
+                <div class="card card-stats card-round stat-card">
+                  <div class="card-body">
+                    <div class="row align-items-center">
+                      <div class="col-icon">
+                        <div
+                          class="icon-big text-center icon-success bubble-shadow-small"
+                        >
+                          <i class="fas fa-list"></i>
+                        </div>
+                      </div>
+                      <div class="col col-stats ms-3 ms-sm-0">
+                        <div class="numbers">
+                          <p class="card-category">Event Types</p>
+                          <h4 class="card-title" id="totalEventTypes">{{ event_types.count|default:0 }}</h4>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+              <div class="col-sm-6 col-md-3">
+                <div class="card card-stats card-round stat-card">
+                  <div class="card-body">
+                    <div class="row align-items-center">
+                      <div class="col-icon">
+                        <div
+                          class="icon-big text-center icon-secondary bubble-shadow-small"
+                        >
+                          <i class="fas fa-users"></i>
+                        </div>
+                      </div>
+                      <div class="col col-stats ms-3 ms-sm-0">
+                        <div class="numbers">
+                          <p class="card-category">Active FITs</p>
+                          <h4 class="card-title" id="totalFits">{{ fits.count|default:0 }}</h4>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Filters Row -->
+            <div class="row">
+              <div class="col-md-12">
+                <div class="card card-round">
+                  <div class="card-header">
+                    <div class="card-head-row">
+                      <div class="card-title">Filters</div>
+                      <div class="card-tools">
+                        <button class="btn btn-sm btn-label-danger" onclick="clearFilters()">
+                          <i class="fa fa-times"></i> Clear
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                  <div class="card-body">
+                    <div class="row">
+                      <div class="col-md-3">
+                        <div class="form-group">
+                          <label>Event Type</label>
+                          <select class="form-select form-control" id="filterEventType">
+                            <option value="">All Event Types</option>
+                            {% for et in event_types %}
+                              <option value="{{ et.id }}">{{ et.name }}</option>
+                            {% endfor %}
+                          </select>
+                        </div>
+                      </div>
+                      <div class="col-md-3">
+                        <div class="form-group">
+                          <label>FIT</label>
+                          <select class="form-select form-control" id="filterFit">
+                            <option value="">All FITs</option>
+                            {% for fit in fits %}
+                              <option value="{{ fit.id }}">{{ fit.name }}</option>
+                            {% endfor %}
+                          </select>
+                        </div>
+                      </div>
+                      <div class="col-md-3">
+                        <div class="form-group">
+                          <label>Location</label>
+                          <select class="form-select form-control" id="filterLocation">
+                            <option value="">All Locations</option>
+                            {% for loc in locations %}
+                              <option value="{{ loc.id }}">{{ loc.name }}</option>
+                            {% endfor %}
+                          </select>
+                        </div>
+                      </div>
+                      <div class="col-md-3">
+                        <div class="form-group">
+                          <label>&nbsp;</label>
+                          <button class="btn btn-primary btn-block w-100" onclick="applyFilters()">
+                            <i class="fa fa-filter"></i> Apply Filters
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Charts and Map Row -->
+            <div class="row">
+              <div class="col-md-8">
+                <div class="card card-round">
+                  <div class="card-header">
+                    <div class="card-head-row">
+                      <div class="card-title">Incident Map</div>
+                      <div class="card-tools">
+                        <button
+                          class="btn btn-label-primary btn-round btn-sm me-2"
+                          data-bs-toggle="modal"
+                          data-bs-target="#addPhotoModal"
+                        >
+                          <span class="btn-label">
+                            <i class="fa fa-camera"></i>
+                          </span>
+                          Add Photo
+                        </button>
+                        <button
+                          class="btn btn-label-warning btn-round btn-sm me-2"
+                          data-bs-toggle="modal"
+                          data-bs-target="#addVideoModal"
+                        >
+                          <span class="btn-label">
+                            <i class="fa fa-video"></i>
+                          </span>
+                          Add Video
+                        </button>
+                        <button
+                          class="btn btn-label-success btn-round btn-sm me-2"
+                          onclick="exportMapData()"
+                        >
+                          <span class="btn-label">
+                            <i class="fa fa-download"></i>
+                          </span>
+                          Export
+                        </button>
+                        <button 
+                          class="btn btn-label-info btn-round btn-sm me-2"
+                          onclick="refreshMap()"
+                        >
+                          <span class="btn-label">
+                            <i class="fa fa-sync-alt"></i>
+                          </span>
+                          Refresh
+                        </button>
+                        <button 
+                          class="btn btn-label-danger btn-round btn-sm"
+                          onclick="enableStreetView()"
+                          id="streetViewBtn"
+                          title="Click on map to open Street View"
+                        >
+                          <span class="btn-label">
+                            <i class="fas fa-street-view"></i>
+                          </span>
+                          Street View
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                  <div class="card-body">
+                    <div style="position: relative;">
+                      <div id="incidentMap"></div>
+                      <div id="streetViewAlert" class="alert alert-info" style="display: none; position: absolute; top: 10px; left: 50%; transform: translateX(-50%); z-index: 1000; max-width: 400px;">
+                        <i class="fas fa-hand-pointer"></i> Click anywhere on the map to open Google Street View at that location.
+                        <button class="btn btn-sm btn-danger ms-2" onclick="disableStreetView()">Cancel</button>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+              <div class="col-md-4">
+                <div class="card card-round">
+                  <div class="card-header">
+                    <div class="card-head-row">
+                      <div class="card-title">Event Type Distribution</div>
+                      <div class="card-tools">
+                        <div class="dropdown">
+                          <button
+                            class="btn btn-sm btn-label-light dropdown-toggle"
+                            type="button"
+                            data-bs-toggle="dropdown"
+                            aria-haspopup="true"
+                            aria-expanded="false"
+                          >
+                            Options
+                          </button>
+                          <div class="dropdown-menu">
+                            <a class="dropdown-item" href="#" onclick="exportChartData('eventType')">Export Data</a>
+                            <a class="dropdown-item" href="#" onclick="printChart('eventType')">Print</a>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                  <div class="card-body">
+                    <div style="height: 180px; position: relative;">
+                      <canvas id="eventTypeChart"></canvas>
+                    </div>
+                  </div>
+                </div>
+                <div class="card card-round">
+                  <div class="card-body pb-0">
+                    <div class="mb-4 mt-2">
+                      <h4>Quick Stats</h4>
+                    </div>
+                    <div class="d-flex">
+                      <div class="flex-1 me-3 pb-3">
+                        <h5 class="text-warning">High Priority</h5>
+                        <h3 class="mb-0" id="highPriorityCount">0</h3>
+                      </div>
+                      <div class="flex-1 me-3 pb-3">
+                        <h5 class="text-danger">Critical</h5>
+                        <h3 class="mb-0" id="criticalCount">0</h3>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Timeline Chart Row -->
+            <div class="row">
+              <div class="col-md-12">
+                <div class="card card-round">
+                  <div class="card-header">
+                    <div class="card-head-row">
+                      <div class="card-title">Incident Timeline</div>
+                      <div class="card-tools">
+                        <button
+                          class="btn btn-label-success btn-round btn-sm me-2"
+                        >
+                          <span class="btn-label">
+                            <i class="fa fa-pencil"></i>
+                          </span>
+                          Export
+                        </button>
+                        <button class="btn btn-label-info btn-round btn-sm">
+                          <span class="btn-label">
+                            <i class="fa fa-print"></i>
+                          </span>
+                          Print
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                  <div class="card-body">
+                    <div class="chart-container" style="min-height: 375px">
+                      <canvas id="timeChart"></canvas>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Recent Incidents Table -->
+            <div class="row">
+              <div class="col-md-12">
+                <div class="card card-round">
+                  <div class="card-header">
+                    <div class="card-head-row card-tools-still-right">
+                      <h4 class="card-title">Recent Incidents</h4>
+                      <div class="card-tools">
+                        <button
+                          class="btn btn-icon btn-link btn-primary btn-xs"
+                          onclick="refreshIncidentsTable()"
+                        >
+                          <span class="fa fa-sync-alt"></span>
+                        </button>
+                        <a href="/admin/dashboard/incident/" class="btn btn-icon btn-link btn-primary btn-xs">
+                          <span class="fa fa-external-link-alt"></span>
+                        </a>
+                      </div>
+                    </div>
+                  </div>
+                  <div class="card-body">
+                    <div class="table-responsive">
+                      <table class="table table-hover table-striped" id="incidentsTable">
+                        <thead>
+                          <tr>
+                            <th>Date</th>
+                            <th>Event Type</th>
+                            <th>Location</th>
+                            <th>FIT</th>
+                            <th>Priority</th>
+                            <th>Status</th>
+                            <th>Actions</th>
+                          </tr>
+                        </thead>
+                        <tbody id="incidentsTableBody">
+                          {% if recent_incidents %}
+                            {% for incident in recent_incidents %}
+                              <tr>
+                                <td>{{ incident.date|date:"M d, Y" }}</td>
+                                <td>
+                                  <span class="badge badge-{% if incident.event_type.severity == 'critical' %}danger{% elif incident.event_type.severity == 'high' %}warning{% else %}info{% endif %}">
+                                    {{ incident.event_type.name }}
+                                  </span>
+                                </td>
+                                <td>{{ incident.location.name }}</td>
+                                <td>{{ incident.fit.name }}</td>
+                                <td>
+                                  <span class="badge badge-{% if incident.priority == 'urgent' %}danger{% elif incident.priority == 'high' %}warning{% elif incident.priority == 'medium' %}info{% else %}secondary{% endif %}">
+                                    {{ incident.priority|upper }}
+                                  </span>
+                                </td>
+                                <td>
+                                  <span class="badge badge-{% if incident.status == 'resolved' %}success{% elif incident.status == 'investigating' %}warning{% else %}secondary{% endif %}">
+                                    {{ incident.status|title }}
+                                  </span>
+                                </td>
+                                <td>
+                                  <button onclick="viewIncidentDetails({{ incident.id }})" class="btn btn-sm btn-primary" title="View Details">
+                                    <i class="fa fa-eye"></i>
+                                  </button>
+                                </td>
+                              </tr>
+                            {% endfor %}
+                          {% else %}
+                            <tr>
+                              <td colspan="7" class="text-center text-muted">No incidents found</td>
+                            </tr>
+                          {% endif %}
+                        </tbody>
+                      </table>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+          </div>
+        </div>
+        
+        <!-- Incident Details Modal -->
+        <div class="modal fade" id="incidentDetailsModal" tabindex="-1" aria-hidden="true">
+          <div class="modal-dialog modal-lg">
+            <div class="modal-content">
+              <div class="modal-header">
+                <h5 class="modal-title">
+                  <i class="fas fa-file-alt"></i> Incident Details
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+              </div>
+              <div class="modal-body" id="incidentDetailsBody">
+                <div class="text-center py-5">
+                  <div class="spinner-border text-primary" role="status">
+                    <span class="visually-hidden">Loading...</span>
+                  </div>
+                </div>
+              </div>
+              <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                <a href="#" id="editIncidentLink" class="btn btn-primary">
+                  <i class="fas fa-edit"></i> Edit
+                </a>
+              </div>
+            </div>
+          </div>
+        </div>
+        
+        <!-- Add Photo to Map Modal -->
+        <div class="modal fade" id="addPhotoModal" tabindex="-1" aria-labelledby="addPhotoModalLabel" aria-hidden="true">
+          <div class="modal-dialog">
+            <div class="modal-content">
+              <div class="modal-header">
+                <h5 class="modal-title" id="addPhotoModalLabel">Add Photo to Map</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+              </div>
+              <div class="modal-body">
+                <div class="alert alert-info">
+                  <i class="fas fa-info-circle"></i> Click on the map to place your photo marker.
+                </div>
+                <div class="form-group">
+                  <label for="photoTitle">Title</label>
+                  <input type="text" class="form-control" id="photoTitle" placeholder="Enter photo title" />
+                </div>
+                <div class="form-group">
+                  <label for="photoFile">Upload Photo</label>
+                  <input type="file" class="form-control" id="photoFile" accept="image/*" />
+                </div>
+                <div class="form-group">
+                  <label for="photoDescription">Description</label>
+                  <textarea class="form-control" id="photoDescription" rows="3" placeholder="Enter description"></textarea>
+                </div>
+                <div class="form-group">
+                  <label>Coordinates</label>
+                  <input type="text" class="form-control" id="photoCoords" placeholder="Click on map to set location" readonly />
+                </div>
+              </div>
+              <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-primary" onclick="savePhotoMarker()">Save Photo</button>
+              </div>
+            </div>
+          </div>
+        </div>
+        
+        <!-- Add Video to Map Modal -->
+        <div class="modal fade" id="addVideoModal" tabindex="-1" aria-labelledby="addVideoModalLabel" aria-hidden="true">
+          <div class="modal-dialog">
+            <div class="modal-content">
+              <div class="modal-header">
+                <h5 class="modal-title" id="addVideoModalLabel">Add Video to Map</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+              </div>
+              <div class="modal-body">
+                <div class="alert alert-info">
+                  <i class="fas fa-info-circle"></i> Click on the map to place your video marker.
+                </div>
+                <div class="form-group">
+                  <label for="videoTitle">Title</label>
+                  <input type="text" class="form-control" id="videoTitle" placeholder="Enter video title" />
+                </div>
+                <div class="form-group">
+                  <label for="videoFile">Upload Video or Enter URL</label>
+                  <input type="file" class="form-control mb-2" id="videoFile" accept="video/*" />
+                  <input type="url" class="form-control" id="videoUrl" placeholder="Or enter YouTube/video URL" />
+                </div>
+                <div class="form-group">
+                  <label for="videoDescription">Description</label>
+                  <textarea class="form-control" id="videoDescription" rows="3" placeholder="Enter description"></textarea>
+                </div>
+                <div class="form-group">
+                  <label>Coordinates</label>
+                  <input type="text" class="form-control" id="videoCoords" placeholder="Click on map to set location" readonly />
+                </div>
+              </div>
+              <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-primary" onclick="saveVideoMarker()">Save Video</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <footer class="footer">
+          <div class="container-fluid d-flex justify-content-between">
+            <nav class="pull-left">
+              <ul class="nav">
+                <li class="nav-item">
+                  <a class="nav-link" href="/admin/">
+                    Admin Panel
+                  </a>
+                </li>
+                <li class="nav-item">
+                  <a class="nav-link" href="#"> Help </a>
+                </li>
+                <li class="nav-item">
+                  <a class="nav-link" href="#"> Documentation </a>
+                </li>
+              </ul>
+            </nav>
+            <div class="copyright">
+              2026, KDF GEOINT Operations Center
+            </div>
+          </div>
+        </footer>
+      </div>
+    </div>
+
+    <!--   Core JS Files   -->
+    <script src="{% static 'kaiadmin-lite-1.2.0/assets/js/core/jquery-3.7.1.min.js' %}"></script>
+    <script src="{% static 'kaiadmin-lite-1.2.0/assets/js/core/popper.min.js' %}"></script>
+    <script src="{% static 'kaiadmin-lite-1.2.0/assets/js/core/bootstrap.min.js' %}"></script>
+
+    <!-- jQuery Scrollbar -->
+    <script src="{% static 'kaiadmin-lite-1.2.0/assets/js/plugin/jquery-scrollbar/jquery.scrollbar.min.js' %}"></script>
+
+    <!-- Chart JS -->
+    <script src="{% static 'kaiadmin-lite-1.2.0/assets/js/plugin/chart.js/chart.min.js' %}"></script>
+
+    <!-- jQuery Sparkline -->
+    <script src="{% static 'kaiadmin-lite-1.2.0/assets/js/plugin/jquery.sparkline/jquery.sparkline.min.js' %}"></script>
+
+    <!-- Chart Circle -->
+    <script src="{% static 'kaiadmin-lite-1.2.0/assets/js/plugin/chart-circle/circles.min.js' %}"></script>
+
+    <!-- Datatables -->
+    <script src="{% static 'kaiadmin-lite-1.2.0/assets/js/plugin/datatables/datatables.min.js' %}"></script>
+
+    <!-- Bootstrap Notify -->
+    <script src="{% static 'kaiadmin-lite-1.2.0/assets/js/plugin/bootstrap-notify/bootstrap-notify.min.js' %}"></script>
+
+    <!-- jQuery Vector Maps -->
+    <script src="{% static 'kaiadmin-lite-1.2.0/assets/js/plugin/jsvectormap/jsvectormap.min.js' %}"></script>
+    <script src="{% static 'kaiadmin-lite-1.2.0/assets/js/plugin/jsvectormap/world.js' %}"></script>
+
+    <!-- Kaiadmin JS -->
+    <script src="{% static 'kaiadmin-lite-1.2.0/assets/js/kaiadmin.min.js' %}"></script>
+    
+    <!-- Leaflet JS (loaded after jQuery) -->
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    
+    <!-- Leaflet Draw Plugin -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet.draw/1.0.4/leaflet.draw.js"></script>
+    
+    <!-- Leaflet GeometryUtil for area calculations -->
+    <script src="https://unpkg.com/leaflet-geometryutil@0.9.3/src/leaflet.geometryutil.js"></script>
+    
+    <!-- Leaflet Measure Plugin -->
+    <script src="https://cdn.jsdelivr.net/npm/leaflet-measure@3.1.0/dist/leaflet-measure.min.js"></script>
+    
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <!-- Custom Dashboard Scripts -->
+    <script>
+      // Initialize Leaflet Map
+      let map;
+      let markers = [];
+      let drawnItems;
+      let measureControl;
+      let photoMarkers = [];
+      let videoMarkers = [];
+      let tempMarker = null;
+      let addingPhotoMode = false;
+      let addingVideoMode = false;
+      let streetViewMode = false;
+      
+      function initMap() {
+        // Initialize map centered on Kenya
+        map = L.map('incidentMap', {
+          minZoom: 2,
+          maxZoom: 22
+        }).setView([0.0236, 37.9062], 6);
+        
+        // Define base layers
+        const streetLayer = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+          attribution: '© OpenStreetMap contributors',
+          maxZoom: 22,
+          name: 'Street View'
+        });
+        
+        const satelliteLayer = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
+          attribution: 'Tiles © Esri — Source: Esri, i-cubed, USDA, USGS, AEX, GeoEye, Getmapping, Aerogrid, IGN, IGP, UPR-EGP',
+          maxZoom: 22,
+          name: 'Satellite'
+        });
+        
+        const satelliteLabelsLayer = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}', {
+          attribution: 'Tiles © Esri',
+          maxZoom: 22
+        });
+        
+        // Create satellite with labels group
+        const satelliteWithLabels = L.layerGroup([satelliteLayer, satelliteLabelsLayer]);
+        
+        const topoLayer = L.tileLayer('https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png', {
+          attribution: '© OpenTopoMap (CC-BY-SA)',
+          maxZoom: 17,
+          name: 'Topographic'
+        });
+        
+        const terrainLayer = L.tileLayer('https://stamen-tiles-{s}.a.ssl.fastly.net/terrain/{z}/{x}/{y}.jpg', {
+          attribution: 'Map tiles by Stamen Design, under CC BY 3.0. Data by OpenStreetMap, under ODbL',
+          maxZoom: 16,
+          name: 'Terrain'
+        });
+        
+        const darkModeLayer = L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
+          attribution: '© OpenStreetMap contributors © CARTO',
+          maxZoom: 22,
+          name: 'Dark Mode'
+        });
+        
+        const waterColorLayer = L.tileLayer('https://stamen-tiles-{s}.a.ssl.fastly.net/watercolor/{z}/{x}/{y}.jpg', {
+          attribution: 'Map tiles by Stamen Design, under CC BY 3.0. Data by OpenStreetMap, under ODbL',
+          maxZoom: 16,
+          name: 'Watercolor'
+        });
+        
+        const humanitarian = L.tileLayer('https://{s}.tile.openstreetmap.fr/hot/{z}/{x}/{y}.png', {
+          attribution: '© OpenStreetMap contributors, Tiles style by Humanitarian OpenStreetMap Team',
+          maxZoom: 22,
+          name: 'Humanitarian'
+        });
+        
+        const cycleLayer = L.tileLayer('https://{s}.tile-cyclosm.openstreetmap.fr/cyclosm/{z}/{x}/{y}.png', {
+          attribution: '© OpenStreetMap contributors',
+          maxZoom: 22,
+          name: 'Cycle Map'
+        });
+        
+        // Add default layer (satellite with labels)
+        satelliteWithLabels.addTo(map);
+        
+        // Layer control
+        const baseMaps = {
+          "�️ Satellite + Labels": satelliteWithLabels,
+          "🛰️ Satellite Only": satelliteLayer,
+          "🗺️ Street Map": streetLayer,
+          "⛰️ Topographic": topoLayer,
+          "🏔️ Terrain": terrainLayer,
+          "🌙 Dark Mode": darkModeLayer,
+          "🎨 Watercolor": waterColorLayer,
+          "🚑 Humanitarian": humanitarian,
+          "🚴 Cycling": cycleLayer
+        };
+        
+        // Initialize FeatureGroup for drawn items
+        drawnItems = new L.FeatureGroup();
+        map.addLayer(drawnItems);
+        
+        // Create weather overlay layers
+        const weatherClouds = L.tileLayer('https://tile.openweathermap.org/map/clouds_new/{z}/{x}/{y}.png?appid=439d4b804bc8187953eb36d2a8c26a02', {
+          attribution: 'Weather from OpenWeatherMap',
+          opacity: 0.5,
+          maxZoom: 22
+        });
+        
+        const weatherPrecipitation = L.tileLayer('https://tile.openweathermap.org/map/precipitation_new/{z}/{x}/{y}.png?appid=439d4b804bc8187953eb36d2a8c26a02', {
+          attribution: 'Weather from OpenWeatherMap',
+          opacity: 0.5,
+          maxZoom: 22
+        });
+        
+        const weatherTemp = L.tileLayer('https://tile.openweathermap.org/map/temp_new/{z}/{x}/{y}.png?appid=439d4b804bc8187953eb36d2a8c26a02', {
+          attribution: 'Weather from OpenWeatherMap',
+          opacity: 0.5,
+          maxZoom: 19
+        });
+        
+        const weatherWind = L.tileLayer('https://tile.openweathermap.org/map/wind_new/{z}/{x}/{y}.png?appid=439d4b804bc8187953eb36d2a8c26a02', {
+          attribution: 'Weather from OpenWeatherMap',
+          opacity: 0.5,
+          maxZoom: 19
+        });
+        
+        // Overlay layers
+        const overlayMaps = {
+          "📍 Drawn Items": drawnItems,
+          "☁️ Clouds": weatherClouds,
+          "🌧️ Precipitation": weatherPrecipitation,
+          "🌡️ Temperature": weatherTemp,
+          "💨 Wind": weatherWind
+        };
+        
+        L.control.layers(baseMaps, overlayMaps, { position: 'topright' }).addTo(map);
+        
+        // Add drawing controls
+        const drawControl = new L.Control.Draw({
+          position: 'topleft',
+          draw: {
+            polygon: {
+              allowIntersection: false,
+              showArea: true,
+              metric: ['km', 'm'],
+              feet: false
+            },
+            polyline: {
+              metric: ['km', 'm'],
+              feet: false,
+              showLength: true
+            },
+            rectangle: {
+              showArea: true,
+              metric: ['km', 'm']
+            },
+            circle: {
+              showRadius: true,
+              metric: ['km', 'm'],
+              feet: false
+            },
+            marker: true,
+            circlemarker: false
+          },
+          edit: {
+            featureGroup: drawnItems,
+            remove: true
+          }
+        });
+        map.addControl(drawControl);
+        
+        // Add measure control
+        measureControl = L.control.measure({
+          position: 'topleft',
+          primaryLengthUnit: 'kilometers',
+          secondaryLengthUnit: 'meters',
+          primaryAreaUnit: 'sqkilometers',
+          secondaryAreaUnit: 'hectares',
+          activeColor: '#F25961',
+          completedColor: '#31CE36'
+        });
+        measureControl.addTo(map);
+        
+        // Handle drawn items
+        map.on(L.Draw.Event.CREATED, function (e) {
+          const layer = e.layer;
+          drawnItems.addLayer(layer);
+          
+          // Calculate measurements
+          let measurement = '';
+          if (e.layerType === 'polygon' || e.layerType === 'rectangle') {
+            const area = L.GeometryUtil.geodesicArea(layer.getLatLngs()[0]);
+            measurement = `Area: ${(area / 1000000).toFixed(2)} km²`;
+          } else if (e.layerType === 'polyline') {
+            const latlngs = layer.getLatLngs();
+            let distance = 0;
+            for (let i = 0; i < latlngs.length - 1; i++) {
+              distance += latlngs[i].distanceTo(latlngs[i + 1]);
+            }
+            measurement = `Distance: ${(distance / 1000).toFixed(2)} km`;
+          } else if (e.layerType === 'circle') {
+            const radius = layer.getRadius();
+            measurement = `Radius: ${(radius / 1000).toFixed(2)} km`;
+          }
+          
+          if (measurement) {
+            layer.bindPopup(`<strong>Measurement</strong><br>${measurement}`).openPopup();
+          }
+        });
+        
+        // Load incident markers
+        loadIncidentMarkers();
+        
+        // Add scale control
+        L.control.scale({ imperial: false, metric: true }).addTo(map);
+        
+        // Map click handler for photo/video placement and street view
+        map.on('click', function(e) {
+          if (streetViewMode) {
+            openGoogleStreetView(e.latlng.lat, e.latlng.lng);
+            disableStreetView();
+            return;
+          }
+          
+          if (addingPhotoMode) {
+            if (tempMarker) {
+              map.removeLayer(tempMarker);
+            }
+            const photoIcon = L.divIcon({
+              className: 'media-marker-icon',
+              html: '<i class="fas fa-camera" style="color: white; margin: 8px;"></i>',
+              iconSize: [32, 32]
+            });
+            tempMarker = L.marker(e.latlng, { icon: photoIcon }).addTo(map);
+            $('#photoCoords').val(e.latlng.lat.toFixed(6) + ',' + e.latlng.lng.toFixed(6));
+          } else if (addingVideoMode) {
+            if (tempMarker) {
+              map.removeLayer(tempMarker);
+            }
+            const videoIcon = L.divIcon({
+              className: 'video-marker-icon',
+              html: '<i class="fas fa-video" style="color: white; margin: 8px;"></i>',
+              iconSize: [32, 32]
+            });
+            tempMarker = L.marker(e.latlng, { icon: videoIcon }).addTo(map);
+            $('#videoCoords').val(e.latlng.lat.toFixed(6) + ',' + e.latlng.lng.toFixed(6));
+          }
+        });
+      }
+      
+      // Handle photo/video marker placement
+      $('#addPhotoModal').on('shown.bs.modal', function () {
+        addingPhotoMode = true;
+        if (map) map.getContainer().style.cursor = 'crosshair';
+      });
+      
+      $('#addPhotoModal').on('hidden.bs.modal', function () {
+        addingPhotoMode = false;
+        if (map) map.getContainer().style.cursor = '';
+        if (tempMarker && map) {
+          map.removeLayer(tempMarker);
+          tempMarker = null;
+        }
+        $('#photoTitle').val('');
+        $('#photoFile').val('');
+        $('#photoDescription').val('');
+        $('#photoCoords').val('');
+      });
+      
+      $('#addVideoModal').on('shown.bs.modal', function () {
+        addingVideoMode = true;
+        if (map) map.getContainer().style.cursor = 'crosshair';
+      });
+      
+      $('#addVideoModal').on('hidden.bs.modal', function () {
+        addingVideoMode = false;
+        if (map) map.getContainer().style.cursor = '';
+        if (tempMarker && map) {
+          map.removeLayer(tempMarker);
+          tempMarker = null;
+        }
+        $('#videoTitle').val('');
+        $('#videoFile').val('');
+        $('#videoUrl').val('');
+        $('#videoDescription').val('');
+        $('#videoCoords').val('');
+      });
+      
+      function savePhotoMarker() {
+        const title = $('#photoTitle').val();
+        const coords = $('#photoCoords').val();
+        const description = $('#photoDescription').val();
+        const file = $('#photoFile')[0].files[0];
+        
+        if (!title || !coords) {
+          alert('Please enter a title and select a location on the map');
+          return;
+        }
+        
+        const [lat, lng] = coords.split(',');
+        const photoIcon = L.divIcon({
+          className: 'media-marker-icon',
+          html: '<i class="fas fa-camera" style="color: white; margin: 8px;"></i>',
+          iconSize: [32, 32]
+        });
+        
+        let popupContent = `<strong>${title}</strong><br>${description || ''}`;
+        if (file) {
+          const reader = new FileReader();
+          reader.onload = function(e) {
+            const marker = L.marker([lat, lng], { icon: photoIcon })
+              .bindPopup(`${popupContent}<br><img src="${e.target.result}" style="max-width: 200px; margin-top: 10px;">`)
+              .addTo(map);
+            photoMarkers.push(marker);
+          };
+          reader.readAsDataURL(file);
+        } else {
+          const marker = L.marker([lat, lng], { icon: photoIcon })
+            .bindPopup(popupContent)
+            .addTo(map);
+          photoMarkers.push(marker);
+        }
+        
+        $('#addPhotoModal').modal('hide');
+        tempMarker = null;
+      }
+      
+      function saveVideoMarker() {
+        const title = $('#videoTitle').val();
+        const coords = $('#videoCoords').val();
+        const description = $('#videoDescription').val();
+        const url = $('#videoUrl').val();
+        
+        if (!title || !coords) {
+          alert('Please enter a title and select a location on the map');
+          return;
+        }
+        
+        const [lat, lng] = coords.split(',');
+        const videoIcon = L.divIcon({
+          className: 'video-marker-icon',
+          html: '<i class="fas fa-video" style="color: white; margin: 8px;"></i>',
+          iconSize: [32, 32]
+        });
+        
+        let popupContent = `<strong>${title}</strong><br>${description || ''}`;
+        if (url) {
+          popupContent += `<br><a href="${url}" target="_blank">Watch Video</a>`;
+        }
+        
+        const marker = L.marker([lat, lng], { icon: videoIcon })
+          .bindPopup(popupContent)
+          .addTo(map);
+        videoMarkers.push(marker);
+        
+        $('#addVideoModal').modal('hide');
+        tempMarker = null;
+      }
+      
+      // Street View Functions
+      function enableStreetView() {
+        streetViewMode = true;
+        document.getElementById('streetViewAlert').style.display = 'block';
+        document.getElementById('streetViewBtn').classList.add('active');
+        document.getElementById('streetViewBtn').style.backgroundColor = '#dc3545';
+        map.getContainer().style.cursor = 'crosshair';
+        
+        $.notify({
+          icon: 'fas fa-street-view',
+          message: 'Street View Mode Activated! Click anywhere on the map to open Street View.'
+        }, {
+          type: 'info',
+          placement: { from: 'top', align: 'center' },
+          time: 3000
+        });
+      }
+      
+      function disableStreetView() {
+        streetViewMode = false;
+        document.getElementById('streetViewAlert').style.display = 'none';
+        document.getElementById('streetViewBtn').classList.remove('active');
+        document.getElementById('streetViewBtn').style.backgroundColor = '';
+        map.getContainer().style.cursor = '';
+      }
+      
+      function openGoogleStreetView(lat, lng) {
+        // Open Google Street View in new tab
+        const url = `https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=${lat},${lng}`;
+        window.open(url, '_blank', 'width=1200,height=800');
+        
+        $.notify({
+          icon: 'fas fa-check-circle',
+          message: `Opening Street View at ${lat.toFixed(6)}, ${lng.toFixed(6)}`
+        }, {
+          type: 'success',
+          placement: { from: 'top', align: 'right' },
+          time: 3000
+        });
+      }
+      
+      function loadIncidentMarkers() {
+        fetch('/dashboard/api/incidents-geojson/')
+          .then(response => response.json())
+          .then(data => {
+            // Clear existing markers
+            markers.forEach(marker => map.removeLayer(marker));
+            markers = [];
+            
+            // Add new markers
+            if (data.features && data.features.length > 0) {
+              data.features.forEach(feature => {
+                const coords = feature.geometry.coordinates;
+                const props = feature.properties;
+                
+                const marker = L.marker([coords[1], coords[0]])
+                  .bindPopup(`
+                    <strong>${props.event_type}</strong><br>
+                    <strong>FIT:</strong> ${props.fit}<br>
+                    <strong>Date:</strong> ${props.date}<br>
+                    <strong>Description:</strong> ${props.description || 'N/A'}
+                  `)
+                  .addTo(map);
+                
+                markers.push(marker);
+              });
+            }
+          })
+          .catch(error => console.error('Error loading markers:', error));
+      }
+      
+      // Event Type Chart
+      function loadEventTypeChart() {
+        fetch('/dashboard/api/event-type-data/')
+          .then(response => response.json())
+          .then(data => {
+            const ctx = document.getElementById('eventTypeChart').getContext('2d');
+            new Chart(ctx, {
+              type: 'doughnut',
+              data: {
+                labels: data.labels,
+                datasets: [{
+                  label: 'Incidents',
+                  data: data.counts,
+                  backgroundColor: [
+                    '#1572E8',
+                    '#F25961',
+                    '#FFC700',
+                    '#31CE36',
+                    '#9B59B6',
+                    '#E67E22',
+                    '#1ABC9C',
+                    '#34495E'
+                  ],
+                  borderWidth: 0
+                }]
+              },
+              options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                legend: {
+                  position: 'bottom',
+                  labels: {
+                    fontColor: '#666',
+                    fontSize: 11,
+                    usePointStyle: true,
+                    padding: 15
+                  }
+                },
+                plugins: {
+                  legend: {
+                    position: 'bottom'
+                  }
+                }
+              }
+            });
+          })
+          .catch(error => console.error('Error loading event type chart:', error));
+      }
+      
+      // Time Chart
+      function loadTimeChart() {
+        fetch('/dashboard/api/time-chart-data/')
+          .then(response => response.json())
+          .then(data => {
+            const grouped = {};
+            data.forEach(item => {
+              const date = item.month.substring(0, 7);
+              if (!grouped[date]) grouped[date] = {};
+              grouped[date][item.event_type__name] = item.count;
+            });
+            
+            const labels = Object.keys(grouped).sort();
+            const eventTypes = [...new Set(data.map(d => d.event_type__name))];
+            const colors = ['#1572E8', '#F25961', '#FFC700', '#31CE36', '#9B59B6'];
+            
+            const datasets = eventTypes.map((et, idx) => ({
+              label: et,
+              data: labels.map(label => grouped[label][et] || 0),
+              backgroundColor: colors[idx % colors.length],
+              borderColor: colors[idx % colors.length],
+              borderWidth: 2,
+              fill: false
+            }));
+            
+            const ctx = document.getElementById('timeChart').getContext('2d');
+            new Chart(ctx, {
+              type: 'line',
+              data: { labels, datasets },
+              options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                scales: {
+                  y: {
+                    beginAtZero: true,
+                    ticks: {
+                      precision: 0
+                    }
+                  }
+                },
+                plugins: {
+                  legend: {
+                    position: 'top'
+                  }
+                }
+              }
+            });
+          })
+          .catch(error => console.error('Error loading time chart:', error));
+      }
+      
+      // Apply Filters
+      function applyFilters() {
+        const eventType = document.getElementById('filterEventType').value;
+        const fit = document.getElementById('filterFit').value;
+        const location = document.getElementById('filterLocation').value;
+        
+        const params = new URLSearchParams();
+        if (eventType) params.append('event_type', eventType);
+        if (fit) params.append('fit', fit);
+        if (location) params.append('location', location);
+        
+        fetch(`/dashboard/api/incidents/?${params.toString()}`)
+          .then(response => response.json())
+          .then(data => {
+            // Clear existing markers
+            markers.forEach(marker => map.removeLayer(marker));
+            markers = [];
+            
+            // Add filtered markers
+            data.forEach(incident => {
+              const marker = L.marker([incident.lat, incident.lng])
+                .bindPopup(`
+                  <strong>${incident.event}</strong><br>
+                  <strong>Location:</strong> ${incident.location}<br>
+                  <strong>FIT:</strong> ${incident.fit}<br>
+                  <strong>Date:</strong> ${incident.date}
+                `)
+                .addTo(map);
+              
+              markers.push(marker);
+            });
+            
+            // Show notification
+            $.notify({
+              icon: 'fas fa-check',
+              message: `Found ${data.length} incidents`
+            }, {
+              type: 'success',
+              placement: {
+                from: 'top',
+                align: 'right'
+              },
+              time: 1000
+            });
+          })
+          .catch(error => {
+            console.error('Error applying filters:', error);
+            $.notify({
+              icon: 'fas fa-times',
+              message: 'Error applying filters'
+            }, {
+              type: 'danger',
+              placement: {
+                from: 'top',
+                align: 'right'
+              },
+              time: 1000
+            });
+          });
+      }
+      
+      // Clear Filters
+      function clearFilters() {
+        document.getElementById('filterEventType').value = '';
+        document.getElementById('filterFit').value = '';
+        document.getElementById('filterLocation').value = '';
+        loadIncidentMarkers();
+        
+        $.notify({
+          icon: 'fas fa-check',
+          message: 'Filters cleared'
+        }, {
+          type: 'info',
+          placement: {
+            from: 'top',
+            align: 'right'
+          },
+          time: 1000
+        });
+      }
+      
+      // Refresh Functions
+      function refreshMap() {
+        loadIncidentMarkers();
+        $.notify({
+          icon: 'fas fa-sync',
+          message: 'Map refreshed'
+        }, {
+          type: 'success',
+          placement: {
+            from: 'top',
+            align: 'right'
+          },
+          time: 1000
+        });
+      }
+      
+      function refreshDashboard() {
+        location.reload();
+      }
+      
+      function refreshIncidentsTable() {
+        // Reload the table data
+        loadIncidentMarkers();
+        $.notify({
+          icon: 'fas fa-sync',
+          message: 'Incidents refreshed'
+        }, {
+          type: 'success',
+          placement: {
+            from: 'top',
+            align: 'right'
+          },
+          time: 1000
+        });
+      }
+      
+      // View Incident Details Modal
+      function viewIncidentDetails(incidentId) {
+        const modal = new bootstrap.Modal(document.getElementById('incidentDetailsModal'));
+        const modalBody = document.getElementById('incidentDetailsBody');
+        
+        // Show loading spinner
+        modalBody.innerHTML = `
+          <div class="text-center py-5">
+            <div class="spinner-border text-primary" role="status">
+              <span class="visually-hidden">Loading...</span>
+            </div>
+          </div>
+        `;
+        
+        // Update edit link
+        document.getElementById('editIncidentLink').href = `/dashboard/incidents/edit/${incidentId}/`;
+        
+        // Show modal
+        modal.show();
+        
+        // Fetch incident details
+        fetch(`/dashboard/api/incident/${incidentId}/`)
+          .then(response => response.json())
+          .then(data => {
+            modalBody.innerHTML = `
+              <div class="row">
+                <div class="col-md-6">
+                  <h6 class="mb-3"><i class="fas fa-info-circle text-primary"></i> Basic Information</h6>
+                  <table class="table table-sm table-borderless">
+                    <tr>
+                      <th width="40%">Date:</th>
+                      <td>${new Date(data.date).toLocaleDateString('en-US', {year: 'numeric', month: 'long', day: 'numeric'})}</td>
+                    </tr>
+                    <tr>
+                      <th>Time:</th>
+                      <td>${data.time || 'N/A'}</td>
+                    </tr>
+                    <tr>
+                      <th>Event Type:</th>
+                      <td><span class="badge badge-${data.event_type_severity === 'critical' ? 'danger' : data.event_type_severity === 'high' ? 'warning' : 'info'}">${data.event_type}</span></td>
+                    </tr>
+                    <tr>
+                      <th>Priority:</th>
+                      <td><span class="badge badge-${data.priority === 'urgent' ? 'danger' : data.priority === 'high' ? 'warning' : data.priority === 'medium' ? 'info' : 'secondary'}">${data.priority.toUpperCase()}</span></td>
+                    </tr>
+                    <tr>
+                      <th>Status:</th>
+                      <td><span class="badge badge-${data.status === 'resolved' ? 'success' : data.status === 'investigating' ? 'warning' : 'secondary'}">${data.status.charAt(0).toUpperCase() + data.status.slice(1)}</span></td>
+                    </tr>
+                  </table>
+                </div>
+                <div class="col-md-6">
+                  <h6 class="mb-3"><i class="fas fa-map-marker-alt text-danger"></i> Location Details</h6>
+                  <table class="table table-sm table-borderless">
+                    <tr>
+                      <th width="40%">Location:</th>
+                      <td>${data.location}</td>
+                    </tr>
+                    <tr>
+                      <th>Country:</th>
+                      <td>${data.country || 'N/A'}</td>
+                    </tr>
+                    <tr>
+                      <th>FIT:</th>
+                      <td>${data.fit}</td>
+                    </tr>
+                    <tr>
+                      <th>Coordinates:</th>
+                      <td>${data.latitude}, ${data.longitude}</td>
+                    </tr>
+                  </table>
+                </div>
+              </div>
+              <hr>
+              <div class="row">
+                <div class="col-md-12">
+                  <h6 class="mb-3"><i class="fas fa-file-alt text-info"></i> Description</h6>
+                  <p class="text-muted">${data.description || 'No description provided.'}</p>
+                </div>
+              </div>
+              ${data.image_url ? `
+              <hr>
+              <div class="row">
+                <div class="col-md-12">
+                  <h6 class="mb-3"><i class="fas fa-image text-success"></i> Attached Image</h6>
+                  <img src="${data.image_url}" alt="Incident Image" class="img-fluid rounded" style="max-height: 400px;">
+                </div>
+              </div>
+              ` : ''}
+              <hr>
+              <div class="row">
+                <div class="col-md-6">
+                  <small class="text-muted">
+                    <i class="fas fa-clock"></i> Created: ${new Date(data.created_at).toLocaleString()}
+                  </small>
+                </div>
+                <div class="col-md-6 text-end">
+                  <small class="text-muted">
+                    <i class="fas fa-edit"></i> Updated: ${new Date(data.updated_at).toLocaleString()}
+                  </small>
+                </div>
+              </div>
+            `;
+          })
+          .catch(error => {
+            modalBody.innerHTML = `
+              <div class="alert alert-danger">
+                <i class="fas fa-exclamation-triangle"></i> Error loading incident details. Please try again.
+              </div>
+            `;
+          });
+      }
+      
+      // Export Functions
+      function exportMapData() {
+        window.open('/dashboard/api/incidents-geojson/', '_blank');
+      }
+      
+      function exportChartData(chartType) {
+        if (chartType === 'eventType') {
+          window.open('/dashboard/api/event-type-data/', '_blank');
+        }
+      }
+      
+      function printChart(chartType) {
+        window.print();
+      }
+      
+      // Initialize on page load
+      document.addEventListener('DOMContentLoaded', function() {
+        initMap();
+        loadEventTypeChart();
+        loadTimeChart();
+        
+        // Add filter change listeners
+        document.getElementById('filterEventType').addEventListener('change', applyFilters);
+        document.getElementById('filterFit').addEventListener('change', applyFilters);
+        document.getElementById('filterLocation').addEventListener('change', applyFilters);
+      });
+    </script>
+  </body>
+</html>

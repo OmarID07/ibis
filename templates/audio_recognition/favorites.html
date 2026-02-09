@@ -1,0 +1,287 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta http-equiv="X-UA-Compatible" content="IE=edge" />
+  <title>Favorite Tracks - Audio Recognition</title>
+  <meta content="width=device-width, initial-scale=1.0, shrink-to-fit=no" name="viewport" />
+  <link rel="icon" href="{% static 'assets/img/logo.png' %}" type="image/png" />
+
+  <!-- Fonts and icons -->
+  <script src="{% static 'kaiadmin-lite-1.2.0/assets/js/plugin/webfont/webfont.min.js' %}"></script>
+  <script>
+    WebFont.load({
+      google: { families: ["Public Sans:300,400,500,600,700"] },
+      custom: {
+        families: ["Font Awesome 5 Solid", "Font Awesome 5 Regular", "Font Awesome 5 Brands", "simple-line-icons"],
+        urls: ["{% static 'kaiadmin-lite-1.2.0/assets/css/fonts.min.css' %}"],
+      },
+      active: function () {
+        sessionStorage.fonts = true;
+      },
+    });
+  </script>
+
+  <!-- CSS Files -->
+  <link rel="stylesheet" href="{% static 'kaiadmin-lite-1.2.0/assets/css/bootstrap.min.css' %}" />
+  <link rel="stylesheet" href="{% static 'kaiadmin-lite-1.2.0/assets/css/plugins.min.css' %}" />
+  <link rel="stylesheet" href="{% static 'kaiadmin-lite-1.2.0/assets/css/kaiadmin.min.css' %}" />
+  <link rel="stylesheet" href="{% static 'kaiadmin-lite-1.2.0/assets/css/demo.css' %}" />
+
+  <style>
+    .track-card {
+      background: white;
+      border-radius: 15px;
+      padding: 20px;
+      margin-bottom: 20px;
+      box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+      transition: all 0.3s ease;
+      display: flex;
+      gap: 20px;
+      align-items: center;
+    }
+    
+    .track-card:hover {
+      transform: translateY(-5px);
+      box-shadow: 0 8px 25px rgba(0, 0, 0, 0.15);
+    }
+    
+    .track-cover {
+      width: 80px;
+      height: 80px;
+      border-radius: 10px;
+      object-fit: cover;
+      flex-shrink: 0;
+    }
+    
+    .track-info {
+      flex: 1;
+    }
+    
+    .track-title {
+      font-size: 1.2rem;
+      font-weight: bold;
+      color: #333;
+      margin-bottom: 5px;
+    }
+    
+    .track-artist {
+      color: #e74c3c;
+      font-size: 1rem;
+      margin-bottom: 5px;
+    }
+    
+    .track-meta {
+      font-size: 0.85rem;
+      color: #666;
+    }
+    
+    .track-actions {
+      display: flex;
+      gap: 10px;
+      flex-shrink: 0;
+    }
+    
+    .btn-action {
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.3s ease;
+    }
+    
+    .btn-action:hover {
+      transform: scale(1.1);
+    }
+    
+    .page-header-custom {
+      background: linear-gradient(135deg, #e74c3c 0%, #c0392b 100%);
+      color: white;
+      padding: 30px;
+      border-radius: 15px;
+      margin-bottom: 30px;
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 60px 20px;
+      background: white;
+      border-radius: 15px;
+      box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+    }
+
+    .empty-state i {
+      font-size: 4rem;
+      color: #e74c3c;
+      margin-bottom: 20px;
+    }
+  </style>
+</head>
+<body>
+  <div class="wrapper">
+    <!-- Sidebar -->
+    {% include 'dashboard/includes/sidebar.html' %}
+    <!-- End Sidebar -->
+
+    <div class="main-panel">
+      <div class="main-header">
+        <div class="main-header-logo">
+          <div class="logo-header" data-background-color="dark">
+            <a href="{% url 'dashboard:dashboard' %}" class="logo">
+              <img src="{% static 'assets/img/logo.png' %}" alt="navbar brand" class="navbar-brand" height="20" />
+            </a>
+            <div class="nav-toggle">
+              <button class="btn btn-toggle toggle-sidebar">
+                <i class="gg-menu-right"></i>
+              </button>
+              <button class="btn btn-toggle sidenav-toggler">
+                <i class="gg-menu-left"></i>
+              </button>
+            </div>
+            <button class="topbar-toggler more">
+              <i class="gg-more-vertical-alt"></i>
+            </button>
+          </div>
+        </div>
+        
+        <!-- Navbar Header -->
+        <nav class="navbar navbar-header navbar-header-transparent navbar-expand-lg border-bottom">
+          <div class="container-fluid">
+            <ul class="navbar-nav topbar-nav ms-md-auto align-items-center">
+              <li class="nav-item topbar-user dropdown hidden-caret">
+                <a class="dropdown-toggle profile-pic" data-bs-toggle="dropdown" href="#" aria-expanded="false">
+                  <div class="avatar-sm">
+                    <img src="{% static 'kaiadmin-lite-1.2.0/assets/img/profile.jpg' %}" alt="..." class="avatar-img rounded-circle" />
+                  </div>
+                  <span class="profile-username">
+                    <span class="op-7">Hi,</span>
+                    <span class="fw-bold">{{ request.user.username }}</span>
+                  </span>
+                </a>
+                <ul class="dropdown-menu dropdown-user animated fadeIn">
+                  <div class="dropdown-user-scroll scrollbar-outer">
+                    <li>
+                      <div class="user-box">
+                        <div class="avatar-lg">
+                          <img src="{% static 'kaiadmin-lite-1.2.0/assets/img/profile.jpg' %}" alt="image profile" class="avatar-img rounded" />
+                        </div>
+                        <div class="u-text">
+                          <h4>{{ request.user.username }}</h4>
+                          <p class="text-muted">{{ request.user.email }}</p>
+                        </div>
+                      </div>
+                    </li>
+                    <li>
+                      <div class="dropdown-divider"></div>
+                      <a class="dropdown-item" href="{% url 'account:profile_settings' %}">My Profile</a>
+                      <div class="dropdown-divider"></div>
+                      <a class="dropdown-item" href="{% url 'account:profile_settings' %}">Account Setting</a>
+                      <div class="dropdown-divider"></div>
+                      <a class="dropdown-item" href="{% url 'account:logout' %}">Logout</a>
+                    </li>
+                  </div>
+                </ul>
+              </li>
+            </ul>
+          </div>
+        </nav>
+        <!-- End Navbar -->
+      </div>
+
+      <div class="container">
+        <div class="page-inner">
+          <div class="page-header-custom">
+            <h1><i class="fas fa-heart"></i> My Favorite Tracks</h1>
+            <p class="mb-0">Your personally curated music collection</p>
+          </div>
+
+          <div class="d-flex justify-content-between align-items-center mb-4">
+            <div>
+              <h4>{{ favorites.count }} Favorite{{ favorites.count|pluralize }}</h4>
+            </div>
+            <div>
+              <a href="{% url 'audio_recognition_home' %}" class="btn btn-primary me-2">
+                <i class="fas fa-music"></i> Recognize Music
+              </a>
+              <a href="{% url 'all_tracks' %}" class="btn btn-secondary">
+                <i class="fas fa-list"></i> All Tracks
+              </a>
+            </div>
+          </div>
+
+          <div class="row">
+            <div class="col-md-12">
+              {% if favorites %}
+                {% for favorite in favorites %}
+                <div class="track-card">
+                  <img src="{{ favorite.track.cover_art_url|default:'https://via.placeholder.com/80?text=♪' }}" 
+                       alt="{{ favorite.track.title }}" 
+                       class="track-cover">
+                  
+                  <div class="track-info">
+                    <div class="track-title">{{ favorite.track.title }}</div>
+                    <div class="track-artist">
+                      <i class="fas fa-heart text-danger"></i> {{ favorite.track.artist.name }}
+                    </div>
+                    <div class="track-meta">
+                      {% if favorite.track.album %}<span><i class="fas fa-compact-disc"></i> {{ favorite.track.album }}</span> • {% endif %}
+                      <span><i class="fas fa-clock"></i> Added {{ favorite.created_at|timesince }} ago</span>
+                    </div>
+                  </div>
+                  
+                  <div class="track-actions">
+                    <a href="{% url 'track_detail' favorite.track.id %}" class="btn btn-primary btn-action" title="View Details">
+                      <i class="fas fa-eye"></i>
+                    </a>
+                    <a href="{% url 'track_update' favorite.track.id %}" class="btn btn-warning btn-action" title="Edit">
+                      <i class="fas fa-edit"></i>
+                    </a>
+                    <form method="POST" action="{% url 'toggle_favorite' %}" style="display: inline;">
+                      {% csrf_token %}
+                      <input type="hidden" name="track_id" value="{{ favorite.track.id }}">
+                      <button type="submit" class="btn btn-danger btn-action" title="Remove from Favorites">
+                        <i class="fas fa-heart-broken"></i>
+                      </button>
+                    </form>
+                  </div>
+                </div>
+                {% endfor %}
+              {% else %}
+                <div class="empty-state">
+                  <i class="fas fa-heart-broken"></i>
+                  <h3>No Favorites Yet</h3>
+                  <p class="text-muted mb-4">Start adding tracks to your favorites by recognizing music!</p>
+                  <a href="{% url 'audio_recognition_home' %}" class="btn btn-primary btn-lg">
+                    <i class="fas fa-music"></i> Start Recognizing Music
+                  </a>
+                  <br><br>
+                  <a href="{% url 'all_tracks' %}" class="btn btn-secondary">
+                    <i class="fas fa-list"></i> Browse All Tracks
+                  </a>
+                </div>
+              {% endif %}
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <footer class="footer">
+        <div class="container-fluid d-flex justify-content-between">
+          <div class="copyright">
+            2026, made with <i class="fa fa-heart heart text-danger"></i> by KDF GEOINT Team
+          </div>
+        </div>
+      </footer>
+    </div>
+  </div>
+
+  <!-- Core JS Files -->
+  <script src="{% static 'kaiadmin-lite-1.2.0/assets/js/core/jquery-3.7.1.min.js' %}"></script>
+  <script src="{% static 'kaiadmin-lite-1.2.0/assets/js/core/popper.min.js' %}"></script>
+  <script src="{% static 'kaiadmin-lite-1.2.0/assets/js/core/bootstrap.min.js' %}"></script>
+  <script src="{% static 'kaiadmin-lite-1.2.0/assets/js/plugin/jquery-scrollbar/jquery.scrollbar.min.js' %}"></script>
+  <script src="{% static 'kaiadmin-lite-1.2.0/assets/js/kaiadmin.min.js' %}"></script>
+</body>
+</html>

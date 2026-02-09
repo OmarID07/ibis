@@ -1,0 +1,215 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta http-equiv="X-UA-Compatible" content="IE=edge" />
+    <title>Edit Incident - KDF GEOINT</title>
+    <meta content="width=device-width, initial-scale=1.0, shrink-to-fit=no" name="viewport" />
+    <link rel="icon" href="{% static 'assets/img/logo.png' %}" type="image/png" />
+    
+    <script src="{% static 'kaiadmin-lite-1.2.0/assets/js/plugin/webfont/webfont.min.js' %}"></script>
+    <script>
+      WebFont.load({
+        google: { families: ["Public Sans:300,400,500,600,700"] },
+        custom: {
+          families: ["Font Awesome 5 Solid", "Font Awesome 5 Regular", "Font Awesome 5 Brands", "simple-line-icons"],
+          urls: ["{% static 'kaiadmin-lite-1.2.0/assets/css/fonts.min.css' %}"],
+        },
+        active: function () { sessionStorage.fonts = true; },
+      });
+    </script>
+
+    <link rel="stylesheet" href="{% static 'kaiadmin-lite-1.2.0/assets/css/bootstrap.min.css' %}" />
+    <link rel="stylesheet" href="{% static 'kaiadmin-lite-1.2.0/assets/css/plugins.min.css' %}" />
+    <link rel="stylesheet" href="{% static 'kaiadmin-lite-1.2.0/assets/css/kaiadmin.min.css' %}" />
+    <link rel="stylesheet" href="{% static 'kaiadmin-lite-1.2.0/assets/css/demo.css' %}" />
+  </head>
+  <body>
+    <div class="wrapper">
+      {% include 'dashboard/includes/sidebar.html' %}
+
+      <div class="main-panel">
+        {% include 'dashboard/includes/header.html' %}
+
+        <div class="container">
+          <div class="page-inner">
+            <div class="page-header">
+              <h3 class="fw-bold mb-3">Edit Incident</h3>
+              <ul class="breadcrumbs mb-3">
+                <li class="nav-home">
+                  <a href="{% url 'dashboard:dashboard' %}"><i class="icon-home"></i></a>
+                </li>
+                <li class="separator"><i class="icon-arrow-right"></i></li>
+                <li class="nav-item">
+                  <a href="{% url 'dashboard:dashboard' %}">Dashboard</a>
+                </li>
+                <li class="separator"><i class="icon-arrow-right"></i></li>
+                <li class="nav-item"><a href="#">Edit Incident</a></li>
+              </ul>
+            </div>
+
+            <div class="row">
+              <div class="col-md-12">
+                <div class="card">
+        <div class="card-header">
+          <div class="d-flex align-items-center">
+            <h4 class="card-title">Incident Details</h4>
+            <a href="{% url 'dashboard:dashboard' %}" class="btn btn-secondary btn-round ms-auto">
+              <i class="fa fa-arrow-left"></i>
+              Back to Dashboard
+            </a>
+          </div>
+        </div>
+        <div class="card-body">
+          <form method="post" enctype="multipart/form-data">
+            {% csrf_token %}
+            
+            {% if messages %}
+              {% for message in messages %}
+                <div class="alert alert-{{ message.tags }} alert-dismissible fade show" role="alert">
+                  {{ message }}
+                  <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                </div>
+              {% endfor %}
+            {% endif %}
+
+            <div class="row">
+              <div class="col-md-6">
+                <div class="form-group">
+                  <label for="date">Date <span class="text-danger">*</span></label>
+                  <input type="date" class="form-control" id="date" name="date" value="{{ incident.date|date:'Y-m-d' }}" required>
+                </div>
+              </div>
+              <div class="col-md-6">
+                <div class="form-group">
+                  <label for="time">Time</label>
+                  <input type="time" class="form-control" id="time" name="time" value="{{ incident.time|time:'H:i' }}">
+                </div>
+              </div>
+            </div>
+
+            <div class="row">
+              <div class="col-md-6">
+                <div class="form-group">
+                  <label for="event_type">Event Type <span class="text-danger">*</span></label>
+                  <select class="form-control" id="event_type" name="event_type" required>
+                    <option value="">Select Event Type</option>
+                    {% for et in event_types %}
+                      <option value="{{ et.id }}" {% if incident.event_type.id == et.id %}selected{% endif %}>
+                        {{ et.name }} ({{ et.severity|title }})
+                      </option>
+                    {% endfor %}
+                  </select>
+                </div>
+              </div>
+              <div class="col-md-6">
+                <div class="form-group">
+                  <label for="fit">FIT <span class="text-danger">*</span></label>
+                  <select class="form-control" id="fit" name="fit" required>
+                    <option value="">Select FIT</option>
+                    {% for f in fits %}
+                      <option value="{{ f.id }}" {% if incident.fit.id == f.id %}selected{% endif %}>
+                        {{ f.name }}
+                      </option>
+                    {% endfor %}
+                  </select>
+                </div>
+              </div>
+            </div>
+
+            <div class="row">
+              <div class="col-md-6">
+                <div class="form-group">
+                  <label for="location">Location <span class="text-danger">*</span></label>
+                  <select class="form-control" id="location" name="location" required>
+                    <option value="">Select Location</option>
+                    {% for loc in locations %}
+                      <option value="{{ loc.id }}" {% if incident.location.id == loc.id %}selected{% endif %}>
+                        {{ loc.name }} - {{ loc.country.name }}
+                      </option>
+                    {% endfor %}
+                  </select>
+                </div>
+              </div>
+              <div class="col-md-6">
+                <div class="form-group">
+                  <label for="priority">Priority <span class="text-danger">*</span></label>
+                  <select class="form-control" id="priority" name="priority" required>
+                    <option value="low" {% if incident.priority == 'low' %}selected{% endif %}>Low</option>
+                    <option value="medium" {% if incident.priority == 'medium' %}selected{% endif %}>Medium</option>
+                    <option value="high" {% if incident.priority == 'high' %}selected{% endif %}>High</option>
+                    <option value="urgent" {% if incident.priority == 'urgent' %}selected{% endif %}>Urgent</option>
+                  </select>
+                </div>
+              </div>
+            </div>
+
+            <div class="row">
+              <div class="col-md-6">
+                <div class="form-group">
+                  <label for="status">Status <span class="text-danger">*</span></label>
+                  <select class="form-control" id="status" name="status" required>
+                    <option value="reported" {% if incident.status == 'reported' %}selected{% endif %}>Reported</option>
+                    <option value="investigating" {% if incident.status == 'investigating' %}selected{% endif %}>Investigating</option>
+                    <option value="resolved" {% if incident.status == 'resolved' %}selected{% endif %}>Resolved</option>
+                  </select>
+                </div>
+              </div>
+              <div class="col-md-6">
+                <div class="form-group">
+                  <label for="coordinates">Coordinates (Lat, Lng)</label>
+                  <input type="text" class="form-control" id="coordinates" name="coordinates" 
+                         value="{{ incident.location.coordinates }}" 
+                         placeholder="e.g., -1.2921, 36.8219">
+                  <small class="form-text text-muted">Format: latitude, longitude</small>
+                </div>
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label for="description">Description</label>
+              <textarea class="form-control" id="description" name="description" rows="5">{{ incident.description }}</textarea>
+            </div>
+
+            <div class="form-group">
+              <label for="image">Incident Image</label>
+              {% if incident.image %}
+                <div class="mb-2">
+                  <img src="{{ incident.image.url }}" alt="Current Image" style="max-width: 300px; max-height: 200px;" class="img-thumbnail">
+                  <p class="text-muted mt-1">Current image - upload a new one to replace</p>
+                </div>
+              {% endif %}
+              <input type="file" class="form-control" id="image" name="image" accept="image/*">
+              <small class="form-text text-muted">Upload a new image to replace the current one (optional)</small>
+            </div>
+
+            <div class="form-group mt-4">
+              <button type="submit" class="btn btn-primary">
+                <i class="fa fa-save"></i> Update Incident
+              </button>
+              <a href="{% url 'dashboard:dashboard' %}" class="btn btn-secondary">
+                <i class="fa fa-times"></i> Cancel
+              </a>
+            </div>
+          </form>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <footer class="footer">
+          <div class="container-fluid d-flex justify-content-between">
+            <div class="copyright">2026, KDF GEOINT Operations Center</div>
+          </div>
+        </footer>
+      </div>
+    </div>
+
+    <script src="{% static 'kaiadmin-lite-1.2.0/assets/js/core/jquery-3.7.1.min.js' %}"></script>
+    <script src="{% static 'kaiadmin-lite-1.2.0/assets/js/core/popper.min.js' %}"></script>
+    <script src="{% static 'kaiadmin-lite-1.2.0/assets/js/core/bootstrap.min.js' %}"></script>
+    <script src="{% static 'kaiadmin-lite-1.2.0/assets/js/plugin/jquery-scrollbar/jquery.scrollbar.min.js' %}"></script>
+    <script src="{% static 'kaiadmin-lite-1.2.0/assets/js/kaiadmin.min.js' %}"></script>
+  </body>
+</html>

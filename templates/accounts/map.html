@@ -1,0 +1,248 @@
+{% extends 'base_template/base1.html' %}
+{% load static %}
+
+{% block content %}
+<div class="wrapper">
+    {% include 'accounts/dashboard/sidebar_new.html' %}
+    
+    <div class="main-panel">
+        <div class="main-header">
+            <div class="main-header-logo">
+                <div class="logo-header" data-background-color="dark">
+                    <a href="{% url 'account:adminpage' %}" class="logo">
+                        <img src="{% static 'assets/img/logo.png' %}" alt="KDF GeoInt" class="navbar-brand" height="20" />
+                    </a>
+                </div>
+            </div>
+            
+            <nav class="navbar navbar-header navbar-header-transparent navbar-expand-lg border-bottom">
+                <div class="container-fluid">
+                    <ul class="navbar-nav topbar-nav ms-md-auto align-items-center">
+                        <li class="nav-item topbar-user-dropdown hidden-caret">
+                            <a class="dropdown-toggle profile-pic" data-bs-toggle="dropdown" href="#" aria-expanded="false">
+                                <div class="avatar-sm">
+                                    <i class="fas fa-user-circle fa-2x"></i>
+                                </div>
+                                <span class="profile-username">
+                                    <span class="op-7">Hi,</span>
+                                    <span class="fw-bold">{{ user.username }}</span>
+                                </span>
+                            </a>
+                            <ul class="dropdown-menu dropdown-user animated fadeIn">
+                                <div class="dropdown-user-scroll scrollbar-outer">
+                                    <li>
+                                        <div class="user-box">
+                                            <div class="avatar-lg">
+                                                <i class="fas fa-user-circle fa-3x"></i>
+                                            </div>
+                                            <div class="u-text">
+                                                <h4>{{ user.username }}</h4>
+                                                <p class="text-muted">{{ user.email }}</p>
+                                            </div>
+                                        </div>
+                                    </li>
+                                    <li>
+                                        <div class="dropdown-divider"></div>
+                                        <a class="dropdown-item" href="{% url 'account:logout' %}">Logout</a>
+                                    </li>
+                                </div>
+                            </ul>
+                        </li>
+                    </ul>
+                </div>
+            </nav>
+        </div>
+
+        <div class="container-fluid" style="padding: 0;">
+            <div class="page-inner" style="padding: 20px;">
+                <div class="page-header">
+                    <h3 class="fw-bold mb-3">Interactive Map</h3>
+                    <ul class="breadcrumbs mb-3">
+                        <li class="nav-home">
+                            <a href="{% url 'account:adminpage' %}">
+                                <i class="icon-home"></i>
+                            </a>
+                        </li>
+                        <li class="separator">
+                            <i class="icon-arrow-right"></i>
+                        </li>
+                        <li class="nav-item">
+                            <a href="#">Maps</a>
+                        </li>
+                        <li class="separator">
+                            <i class="icon-arrow-right"></i>
+                        </li>
+                        <li class="nav-item">
+                            <a href="#">Interactive Map</a>
+                        </li>
+                    </ul>
+                </div>
+
+                <div class="row">
+                    <div class="col-md-12">
+                        <div class="card">
+                            <div class="card-header">
+                                <div class="d-flex align-items-center">
+                                    <h4 class="card-title">Incident Locations</h4>
+                                    <div class="ms-auto">
+                                        <button class="btn btn-primary btn-sm" onclick="fitBounds()">
+                                            <i class="fa fa-expand"></i> Fit All
+                                        </button>
+                                        <button class="btn btn-info btn-sm" onclick="toggleHeatmap()">
+                                            <i class="fa fa-fire"></i> Heat Map
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="card-body" style="padding: 0;">
+                                <div id="map" style="height: 600px; width: 100%;"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Incident Info Panel -->
+                <div class="row">
+                    <div class="col-md-12">
+                        <div class="card">
+                            <div class="card-header">
+                                <h4 class="card-title">Map Legend</h4>
+                            </div>
+                            <div class="card-body">
+                                <div class="row">
+                                    <div class="col-md-3">
+                                        <div class="d-flex align-items-center mb-2">
+                                            <div style="width: 20px; height: 20px; background-color: #dc3545; border-radius: 50%; margin-right: 10px;"></div>
+                                            <span>Critical Priority</span>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-3">
+                                        <div class="d-flex align-items-center mb-2">
+                                            <div style="width: 20px; height: 20px; background-color: #ffc107; border-radius: 50%; margin-right: 10px;"></div>
+                                            <span>High Priority</span>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-3">
+                                        <div class="d-flex align-items-center mb-2">
+                                            <div style="width: 20px; height: 20px; background-color: #17a2b8; border-radius: 50%; margin-right: 10px;"></div>
+                                            <span>Medium Priority</span>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-3">
+                                        <div class="d-flex align-items-center mb-2">
+                                            <div style="width: 20px; height: 20px; background-color: #6c757d; border-radius: 50%; margin-right: 10px;"></div>
+                                            <span>Low Priority</span>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <footer class="footer">
+            <div class="container-fluid d-flex justify-content-between">
+                <div class="copyright">
+                    2025, KDF GeoInt Platform
+                </div>
+            </div>
+        </footer>
+    </div>
+</div>
+
+<!-- Leaflet CSS -->
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+<!-- Leaflet JS -->
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+<script>
+    // Initialize map centered on Kenya
+    const map = L.map('map').setView([-1.286389, 36.817223], 7);
+
+    // Add OpenStreetMap tiles
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
+        maxZoom: 19
+    }).addTo(map);
+
+    // Incident data from Django
+    const incidents = [
+        {% for incident in incidents %}
+        {
+            id: {{ incident.id }},
+            title: "{{ incident.title|escapejs }}",
+            {% if incident.location and incident.location.coordinates %}
+            lat: parseFloat("{{ incident.location.coordinates }}".split(',')[0]),
+            lng: parseFloat("{{ incident.location.coordinates }}".split(',')[1]),
+            {% endif %}
+            priority: "{{ incident.priority }}",
+            status: "{{ incident.status }}",
+            date: "{{ incident.occurrence_date|date:'M d, Y' }}",
+            eventType: "{% if incident.event_type %}{{ incident.event_type.title|escapejs }}{% endif %}"
+        },
+        {% endfor %}
+    ];
+
+    // Priority colors
+    const priorityColors = {
+        'critical': '#dc3545',
+        'high': '#ffc107',
+        'medium': '#17a2b8',
+        'low': '#6c757d'
+    };
+
+    // Add markers for incidents
+    const markers = [];
+    incidents.forEach(incident => {
+        if (incident.lat && incident.lng) {
+            const marker = L.circleMarker([incident.lat, incident.lng], {
+                radius: 8,
+                fillColor: priorityColors[incident.priority] || '#6c757d',
+                color: '#fff',
+                weight: 2,
+                opacity: 1,
+                fillOpacity: 0.8
+            }).addTo(map);
+
+            // Popup content
+            const popupContent = `
+                <div style="min-width: 200px;">
+                    <h6><strong>${incident.title}</strong></h6>
+                    <p style="margin: 5px 0;"><strong>ID:</strong> #${incident.id}</p>
+                    <p style="margin: 5px 0;"><strong>Type:</strong> ${incident.eventType || 'N/A'}</p>
+                    <p style="margin: 5px 0;"><strong>Priority:</strong> 
+                        <span class="badge badge-${incident.priority === 'critical' ? 'danger' : incident.priority === 'high' ? 'warning' : incident.priority === 'medium' ? 'info' : 'secondary'}">
+                            ${incident.priority.toUpperCase()}
+                        </span>
+                    </p>
+                    <p style="margin: 5px 0;"><strong>Status:</strong> ${incident.status}</p>
+                    <p style="margin: 5px 0;"><strong>Date:</strong> ${incident.date}</p>
+                    <a href="/account/incidents/${incident.id}/" class="btn btn-primary btn-sm mt-2">View Details</a>
+                </div>
+            `;
+            marker.bindPopup(popupContent);
+            markers.push(marker);
+        }
+    });
+
+    // Fit bounds to show all markers
+    function fitBounds() {
+        if (markers.length > 0) {
+            const group = L.featureGroup(markers);
+            map.fitBounds(group.getBounds().pad(0.1));
+        }
+    }
+
+    // Toggle heatmap (placeholder - requires Leaflet.heat plugin)
+    function toggleHeatmap() {
+        alert('Heatmap feature coming soon! This will show incident density across regions.');
+    }
+
+    // Fit bounds on load if there are incidents
+    if (incidents.length > 0) {
+        setTimeout(fitBounds, 500);
+    }
+</script>
+{% endblock %}

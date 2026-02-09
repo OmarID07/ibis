@@ -5,7 +5,7 @@
         <div class="sidebar-logo">
           <!-- Logo Header -->
           <div class="logo-header" data-background-color="dark">
-            <a href="index.html" class="logo">
+            <a href="#" class="logo">
               <img
                 src="{% static 'assets/img/logo.png' %}"
                 alt="navbar brand"
@@ -44,7 +44,7 @@
                 <div class="collapse" id="dashboard">
                   <ul class="nav nav-collapse">
                     <li>
-                      <a href="../demo1/index.html">
+                      <a href="#">
                         <span class="sub-item">Dashboard 1</span>
                       </a>
                     </li>
@@ -59,22 +59,22 @@
               </li>
               <li class="nav-item">
                 <a data-bs-toggle="collapse" href="#base">
-                  <i class="fas fa-layer-group"></i>
-                  <p>Layers</p>
+                  <i class="fas fa-user-plus"></i>
+                  <p>Users</p>
                   <span class="caret"></span>
                 </a>
                 <div class="collapse" id="base">
                   <ul class="nav nav-collapse">
                     <li>
                       <a href="#">
-                        <span class="sub-item">Avatars</span>
+                        <span class="sub-item">Add User</span>
                       </a>
                     </li>
                     <li>
                       <a href="#">
-                        <span class="sub-item">Buttons</span>
+                        <span class="sub-item">Manage</span>
                       </a>
-                    </li>
+                    <!-- </li>
                     <li>
                       <a href="#">
                         <span class="sub-item">Grid System</span>
@@ -109,26 +109,51 @@
                       <a href="#">
                         <span class="sub-item">Typography</span>
                       </a>
-                    </li>
+                    </li> -->
                   </ul>
                 </div>
               </li>
               <li class="nav-item">
                 <a data-bs-toggle="collapse" href="#sidebarLayouts">
                   <i class="fas fa-th-list"></i>
-                  <p>Sidebar Layouts</p>
+                  <p>Incidence</p>
                   <span class="caret"></span>
                 </a>
                 <div class="collapse" id="sidebarLayouts">
                   <ul class="nav nav-collapse">
                     <li>
-                      <a href="sidebar-style-2.html">
-                        <span class="sub-item">Sidebar Style 2</span>
+                      <a href="#">
+                        <span class="sub-item">Ambush</span>
+                      </a>
+                    </li>
+                    <li>
+                      <a href="#">
+                        <span class="sub-item">Attack</span>
+                      </a>
+                    </li>
+                    <li>
+                      <a href="#">
+                        <span class="sub-item">IED</span>
                       </a>
                     </li>
                     <li>
                       <a href="icon-menu.html">
-                        <span class="sub-item">Icon Menu</span>
+                        <span class="sub-item">Meeting</span>
+                      </a>
+                    </li>
+                    <li>
+                      <a href="icon-menu.html">
+                        <span class="sub-item">Sighting</span>
+                      </a>
+                    </li>
+                    <li>
+                      <a href="icon-menu.html">
+                        <span class="sub-item">Probing</span>
+                      </a>
+                    </li>
+                    <li>
+                      <a href="icon-menu.html">
+                        <span class="sub-item">Special Ops</span>
                       </a>
                     </li>
                   </ul>
@@ -143,8 +168,13 @@
                 <div class="collapse" id="forms">
                   <ul class="nav nav-collapse">
                     <li>
-                      <a href="forms/forms.html">
-                        <span class="sub-item">Basic Form</span>
+                      <a href="#">
+                        <span class="sub-item">+ Add Incident</span>
+                      </a>
+                    </li>
+                    <li>
+                      <a href="#">
+                        <span class="sub-item">View Incident</span>
                       </a>
                     </li>
                   </ul>
@@ -159,12 +189,12 @@
                 <div class="collapse" id="tables">
                   <ul class="nav nav-collapse">
                     <li>
-                      <a href="tables/tables.html">
+                      <a href="#">
                         <span class="sub-item">Basic Table</span>
                       </a>
                     </li>
                     <li>
-                      <a href="tables/datatables.html">
+                      <a href="#">
                         <span class="sub-item">Datatables</span>
                       </a>
                     </li>
@@ -180,12 +210,12 @@
                 <div class="collapse" id="maps">
                   <ul class="nav nav-collapse">
                     <li>
-                      <a href="maps/googlemaps.html">
+                      <a href="#">
                         <span class="sub-item">Google Maps</span>
                       </a>
                     </li>
                     <li>
-                      <a href="maps/jsvectormap.html">
+                      <a href="#">
                         <span class="sub-item">Jsvectormap</span>
                       </a>
                     </li>
@@ -201,12 +231,12 @@
                 <div class="collapse" id="charts">
                   <ul class="nav nav-collapse">
                     <li>
-                      <a href="charts/charts.html">
+                      <a href="#">
                         <span class="sub-item">Chart Js</span>
                       </a>
                     </li>
                     <li>
-                      <a href="charts/sparkline.html">
+                      <a href="#">
                         <span class="sub-item">Sparkline</span>
                       </a>
                     </li>
@@ -214,20 +244,206 @@
                 </div>
               </li>
               <li class="nav-item">
-                <a href="widgets.html">
+                <a href="#">
                   <i class="fas fa-desktop"></i>
                   <p>Widgets</p>
                   <span class="badge badge-success">4</span>
                 </a>
               </li>
               <li class="nav-item">
-                <a href="../../documentation/index.html">
+                <a href="#">
                   <i class="fas fa-file"></i>
                   <p>Documentation</p>
                   <span class="badge badge-secondary">1</span>
                 </a>
               </li>
+              <hr>
               <li class="nav-item">
+                <style>
+                  #weather-card {
+                    position: fixed;
+                    bottom: 20px;
+                    left: 20px;
+                    width: 250px;
+                    max-width: 90vw;
+                    z-index: 1050;
+                    cursor: grab;
+                    user-select: none;
+                    resize: none;
+                  }
+              
+                  #weather-card.dragging {
+                    cursor: grabbing;
+                  }
+              
+                  #close-btn {
+                    display: none;
+                    position: absolute;
+                    top: 5px;
+                    right: 5px;
+                    background-color: transparent;
+                    border: none;
+                    color: white;
+                    font-size: 16px;
+                    cursor: pointer;
+                  }
+              
+                  .resize-handle {
+                    position: absolute;
+                    width: 15px;
+                    height: 15px;
+                    bottom: 5px;
+                    right: 5px;
+                    cursor: se-resize;
+                    background: rgba(255, 255, 255, 0.4);
+                    border-radius: 3px;
+                  }
+              
+                  .collapsed .card-body {
+                    display: none;
+                  }
+              
+                  .toggle-btn {
+                    background: none;
+                    border: none;
+                    color: white;
+                    font-size: 16px;
+                    cursor: pointer;
+                  }
+              
+                  @media (max-width: 768px) {
+                    #weather-card {
+                      left: 50%;
+                      transform: translateX(-50%);
+                    }
+              
+                    #close-btn {
+                      display: block;
+                    }
+                  }
+                </style>
+              
+                <div id="weather-card" class="card bg-primary text-white shadow">
+                  <div class="card-header d-flex justify-content-between align-items-center">
+                    <h4 class="card-title mb-0">Weather</h4>
+                    <div>
+                      <button class="toggle-btn" onclick="toggleWeatherView()">▾</button>
+                      <button id="close-btn" onclick="closeWeatherCard()">×</button>
+                    </div>
+                  </div>
+                  <div class="card-body">
+                    <div id="weather-widget">
+                      <p>Loading weather...</p>
+                    </div>
+                  </div>
+                  <div class="resize-handle"></div>
+                </div>
+              
+                <script>
+                  document.addEventListener("DOMContentLoaded", function () {
+                    const weatherCard = document.getElementById("weather-card");
+                    const weatherWidget = document.getElementById("weather-widget");
+              
+                    const apiKey = "eaf468cefca863db50a225f9f68beeec";
+                    const city = "Nairobi,KE";
+              
+                    fetch(`https://api.openweathermap.org/data/2.5/weather?q=${city}&units=metric&appid=${apiKey}`)
+                      .then(res => res.json())
+                      .then(data => {
+                        const { main, weather, wind, name } = data;
+                        weatherWidget.innerHTML = `
+                          <h5 class="text-white">${name}</h5>
+                          <p><strong>${weather[0].main}</strong> - ${weather[0].description}</p>
+                          <p>🌡️ Temp: ${main.temp}°C</p>
+                          <p>💧 Humidity: ${main.humidity}%</p>
+                          <p>💨 Wind: ${wind.speed} m/s</p>
+                        `;
+                      })
+                      .catch(() => {
+                        weatherWidget.innerHTML = `<p class="text-danger">Unable to load weather.</p>`;
+                      });
+              
+                    // Dragging with localStorage
+                    let isDragging = false;
+                    let offsetX, offsetY;
+              
+                    weatherCard.addEventListener("mousedown", function (e) {
+                      if (e.target.classList.contains("resize-handle")) return;
+                      isDragging = true;
+                      offsetX = e.clientX - weatherCard.getBoundingClientRect().left;
+                      offsetY = e.clientY - weatherCard.getBoundingClientRect().top;
+                      weatherCard.classList.add("dragging");
+                    });
+              
+                    document.addEventListener("mousemove", function (e) {
+                      if (isDragging) {
+                        e.preventDefault();
+                        const x = e.clientX - offsetX;
+                        const y = e.clientY - offsetY;
+                        weatherCard.style.left = `${x}px`;
+                        weatherCard.style.top = `${y}px`;
+                        weatherCard.style.bottom = "auto";
+                        weatherCard.style.transform = "none";
+              
+                        localStorage.setItem("weatherCardPos", JSON.stringify({ left: x, top: y }));
+                      }
+                    });
+              
+                    document.addEventListener("mouseup", function () {
+                      isDragging = false;
+                      weatherCard.classList.remove("dragging");
+                    });
+              
+                    // Restore position
+                    const savedPos = localStorage.getItem("weatherCardPos");
+                    if (savedPos) {
+                      const { left, top } = JSON.parse(savedPos);
+                      weatherCard.style.left = `${left}px`;
+                      weatherCard.style.top = `${top}px`;
+                      weatherCard.style.bottom = "auto";
+                      weatherCard.style.transform = "none";
+                    }
+              
+                    // Resizing
+                    const resizeHandle = document.querySelector(".resize-handle");
+                    resizeHandle.addEventListener("mousedown", function (e) {
+                      e.preventDefault();
+                      const startWidth = weatherCard.offsetWidth;
+                      const startHeight = weatherCard.offsetHeight;
+                      const startX = e.clientX;
+                      const startY = e.clientY;
+              
+                      function resize(e) {
+                        const newWidth = startWidth + (e.clientX - startX);
+                        const newHeight = startHeight + (e.clientY - startY);
+                        weatherCard.style.width = newWidth + "px";
+                        weatherCard.style.height = newHeight + "px";
+                      }
+              
+                      function stopResize() {
+                        document.removeEventListener("mousemove", resize);
+                        document.removeEventListener("mouseup", stopResize);
+                      }
+              
+                      document.addEventListener("mousemove", resize);
+                      document.addEventListener("mouseup", stopResize);
+                    });
+              
+                    // Compact toggle
+                    window.toggleWeatherView = function () {
+                      weatherCard.classList.toggle("collapsed");
+                    };
+                  });
+              
+                  function closeWeatherCard() {
+                    document.getElementById("weather-card").style.display = "none";
+                  }
+                </script>
+              </li>
+              
+              
+              
+              <!-- <li class="nav-item">
                 <a data-bs-toggle="collapse" href="#submenu">
                   <i class="fas fa-bars"></i>
                   <p>Menu Levels</p>
@@ -277,8 +493,8 @@
                     </li>
                   </ul>
                 </div>
-              </li>
-            </ul>
+              </li> -->
+            </ul> 
           </div>
         </div>
       </div>
