@@ -1,0 +1,12 @@
+{% extends 'base_template/base.html' %}
+{% load static %}
+
+{% block content %}
+{% include 'header/header.html' %}
+<main class="main">
+  {% include 'banner/hero.html' %}
+  {% include 'tools/tools.html' %}
+  {% include 'contacts/contacts.html' %}
+</main>
+{% include 'footer/footer.html' %}
+{% endblock %}

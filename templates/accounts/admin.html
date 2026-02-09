@@ -1,0 +1,11 @@
+{% extends 'base_template/base1.html' %}
+{% load static %}
+
+
+{% block content %}
+<div class="wrapper">
+    {% include 'accounts/dashboard/sidebar.html' %}
+    {% include 'accounts/dashboard/main.html' %}
+    {% include 'accounts/dashboard/settings.html' %}
+</div>
+{% endblock %}
