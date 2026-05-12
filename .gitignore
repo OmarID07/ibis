@@ -49,3 +49,5 @@ Thumbs.db
 # Migrations (optional - uncomment if you don't want to track migrations)
 # */migrations/*.py
 # !*/migrations/__init__.py
+static/assets/img/about-geoint-hero-video.gif
+static/assets/img/about-geoint-hero-video.gif
