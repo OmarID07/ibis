@@ -1,0 +1,537 @@
+{% load static %}
+<!-- Sidebar -->
+<div class="sidebar" data-background-color="dark">
+
+  <!-- Logo Header -->
+  <div class="sidebar-logo">
+    <div class="logo-header" data-background-color="dark">
+      <a href="{% url 'dashboard:dashboard' %}" class="logo">
+        <img src="{% static 'assets/img/logo.png' %}" alt="KDF GEOINT" class="navbar-brand" height="36" />KDF GEOINT ADMIN
+      </a>
+      <div class="nav-toggle">
+        <button class="btn btn-toggle toggle-sidebar"><i class="gg-menu-right"></i></button>
+        <button class="btn btn-toggle sidenav-toggler"><i class="gg-menu-left"></i></button>
+      </div>
+      <button class="topbar-toggler more"><i class="gg-more-vertical-alt"></i></button>
+    </div>
+  </div>
+
+  <div class="sidebar-wrapper scrollbar scrollbar-inner">
+    <div class="sidebar-content">
+      <ul class="nav nav-secondary">
+
+        <!-- Dashboard -->
+        <li class="nav-item">
+          <a href="{% url 'dashboard:dashboard' %}">
+            <i class="fas fa-home"></i><p>Dashboard</p>
+          </a>
+        </li>
+
+        <!-- ── GEOINT Operations ─────────────────────────── -->
+        <li class="nav-section">
+          <span class="sidebar-mini-icon"><i class="fa fa-ellipsis-h"></i></span>
+          <h4 class="text-section">GEOINT Operations</h4>
+        </li>
+
+        <li class="nav-item">
+          <a data-bs-toggle="collapse" href="#incidents">
+            <i class="fas fa-exclamation-triangle"></i><p>Incidents</p><span class="caret"></span>
+          </a>
+          <div class="collapse" id="incidents">
+            <ul class="nav nav-collapse">
+              <li><a href="{% url 'dashboard:incidents_list' %}"><span class="sub-item">All Incidents</span></a></li>
+              <li><a href="{% url 'dashboard:incident_add' %}"><span class="sub-item">Add New</span></a></li>
+            </ul>
+          </div>
+        </li>
+
+        <li class="nav-item">
+          <a data-bs-toggle="collapse" href="#locations">
+            <i class="fas fa-map-marker-alt"></i><p>Locations</p><span class="caret"></span>
+          </a>
+          <div class="collapse" id="locations">
+            <ul class="nav nav-collapse">
+              <li><a href="{% url 'dashboard:locations_list' %}"><span class="sub-item">All Locations</span></a></li>
+              <li><a href="{% url 'dashboard:locations_list' %}"><span class="sub-item">Add New</span></a></li>
+            </ul>
+          </div>
+        </li>
+
+        <li class="nav-item">
+          <a data-bs-toggle="collapse" href="#eventtypes">
+            <i class="fas fa-list"></i><p>Event Types</p><span class="caret"></span>
+          </a>
+          <div class="collapse" id="eventtypes">
+            <ul class="nav nav-collapse">
+              <li><a href="{% url 'dashboard:event_types_list' %}"><span class="sub-item">All Event Types</span></a></li>
+              <li><a href="{% url 'dashboard:event_types_list' %}"><span class="sub-item">Add New</span></a></li>
+            </ul>
+          </div>
+        </li>
+
+        <li class="nav-item">
+          <a href="{% url 'dashboard:fits_list' %}">
+            <i class="fas fa-users"></i><p>FITs</p>
+          </a>
+        </li>
+
+        <li class="nav-item">
+          <a href="{% url 'dashboard:countries_list' %}">
+            <i class="fas fa-flag"></i><p>Countries</p>
+          </a>
+        </li>
+
+        <!-- ── Intelligence Tools ───────────────────────── -->
+        <li class="nav-section">
+          <span class="sidebar-mini-icon"><i class="fa fa-ellipsis-h"></i></span>
+          <h4 class="text-section">Intelligence Tools</h4>
+        </li>
+
+        <li class="nav-item">
+          <a href="{% url 'osint:dashboard' %}">
+            <i class="fas fa-user-secret"></i><p>OSINT</p>
+          </a>
+        </li>
+        {# Reverse Image Search link removed #}
+        <li class="nav-item">
+          <a href="{% url 'audio_recognition_home' %}">
+            <i class="fas fa-music"></i><p>Audio Recognition</p>
+          </a>
+        </li>
+
+        <li class="nav-item">
+          <a href="{% url 'dashboard:photo_finder' %}">
+            <i class="fas fa-camera-retro"></i><p>Photo Finder</p>
+          </a>
+        </li>
+
+        <li class="nav-item">
+          <a href="{% url 'dashboard:fmv' %}">
+            <i class="fas fa-video"></i><p>FMV Analysis</p>
+          </a>
+        </li>
+
+        <li class="nav-item">
+          <a href="{% url 'dashboard:oriented_imagery' %}">
+            <i class="fas fa-camera"></i><p>Oriented Imagery</p>
+          </a>
+        </li>
+
+        <li class="nav-item">
+          <a href="{% url 'dashboard:phone_tracker' %}">
+            <i class="fas fa-mobile-alt"></i><p>Phone Tracker</p>
+          </a>
+        </li>
+
+        <li class="nav-item">
+          <a href="{% url 'green_garden:home' %}">
+            <i class="fas fa-broadcast-tower"></i><p>Green Garden TV &amp; Radio</p>
+          </a>
+        </li>
+
+        <li class="nav-item">
+          <a href="{% url 'dashboard:map_3d' %}">
+            <i class="fas fa-cube"></i><p>3D Map Viewer</p>
+          </a>
+        </li>
+
+        <!-- ── Reports & Analysis ───────────────────────── -->
+        <li class="nav-section">
+          <span class="sidebar-mini-icon"><i class="fa fa-ellipsis-h"></i></span>
+          <h4 class="text-section">Reports &amp; Analysis</h4>
+        </li>
+
+        <li class="nav-item">
+          <a href="{% url 'dashboard:analytics' %}">
+            <i class="fas fa-chart-bar"></i><p>Analytics</p>
+          </a>
+        </li>
+
+        <li class="nav-item">
+          <a href="{% url 'dashboard:export_data' %}">
+            <i class="fas fa-file-export"></i><p>Export Data</p>
+          </a>
+        </li>
+
+        <!-- ── System ──────────────────────────────────── -->
+        <li class="nav-section">
+          <span class="sidebar-mini-icon"><i class="fa fa-ellipsis-h"></i></span>
+          <h4 class="text-section">System</h4>
+        </li>
+
+        <li class="nav-item">
+          <a href="{% url 'account:profile_settings' %}">
+            <i class="fas fa-cog"></i><p>Settings</p>
+          </a>
+        </li>
+
+        <li class="nav-item">
+          <a href="{% url 'dashboard:users_list' %}">
+            <i class="fas fa-user-shield"></i><p>User Management</p>
+          </a>
+        </li>
+        <!-- Satelite========== -->
+                 <li class="nav-section"><span class="sidebar-mini-icon"><i class="fa fa-ellipsis-h"></i></span><h4 class="text-section">Satelite imagery</h4></li>
+<li class="nav-item">
+    <a class="nav-item" href="{% url 'geoint_map:map' %}">
+        <i class="fas fa-satellite"></i>
+        <span class="ms-2">Satellite Map</span>
+    </a>
+</li>
+      </ul>
+    </div>
+  </div>
+</div>
+<!-- End Sidebar -->
+
+<style>
+/* ══════════════════════════════════════════════════════════
+   KDF GEOINT — SIDEBAR THEME
+   Layered on top of kaiadmin base styles, overriding only
+   visual properties so all collapse/toggle JS still works.
+══════════════════════════════════════════════════════════ */
+
+/* ── TOKENS (local, no conflict with page tokens) ─────── */
+:root {
+  --sb-bg:           #060e17;
+  --sb-bg-hover:     #0c1d2e;
+  --sb-bg-active:    #0e2235;
+  --sb-border:       rgba(0,200,239,0.09);
+  --sb-accent:       #00c8ef;
+  --sb-accent-dim:   rgba(0,200,239,0.10);
+  --sb-text:         #8db8d4;
+  --sb-text-hover:   #ddeef8;
+  --sb-text-section: #2a4f6a;
+  --sb-icon:         #3d7294;
+  --sb-icon-hover:   #00c8ef;
+  --sb-font-body:    'Inter', 'Public Sans', sans-serif;
+  --sb-font-mono:    'JetBrains Mono', monospace;
+  --sb-font-display: 'Rajdhani', sans-serif;
+  --sb-radius:       6px;
+  --sb-transition:   150ms ease;
+  --sb-width:        260px;
+}
+
+/* ── SIDEBAR SHELL ───────────────────────────────────── */
+.sidebar {
+  background: var(--sb-bg) !important;
+  border-right: 1px solid var(--sb-border);
+  width: var(--sb-width) !important;
+  box-shadow: 4px 0 24px rgba(0,0,0,0.4);
+  font-family: var(--sb-font-body);
+}
+
+/* Scanline texture overlay */
+.sidebar::before {
+  content: '';
+  position: fixed;
+  top: 0; left: 0;
+  width: var(--sb-width);
+  height: 100%;
+  background: repeating-linear-gradient(
+    0deg, transparent, transparent 3px,
+    rgba(0,200,239,0.013) 3px, rgba(0,200,239,0.013) 4px
+  );
+  pointer-events: none;
+  z-index: 0;
+}
+
+/* ── LOGO HEADER ─────────────────────────────────────── */
+.sidebar .logo-header,
+.sidebar .sidebar-logo .logo-header {
+  background: #040b12 !important;
+  border-bottom: 1px solid var(--sb-border);
+  padding: 0 18px;
+  height: 64px;
+  display: flex; align-items: center; justify-content: space-between;
+  position: relative;
+}
+
+/* cyan accent line under logo */
+.sidebar .logo-header::after {
+  content: '';
+  position: absolute; left: 0; bottom: 0;
+  width: 60px; height: 2px;
+  background: linear-gradient(90deg, var(--sb-accent), transparent);
+}
+
+.sidebar .logo-header .logo img {
+  filter: brightness(1) saturate(0.8);
+  transition: filter var(--sb-transition);
+}
+.sidebar .logo-header .logo:hover img {
+  filter: brightness(1.1) saturate(1.2);
+}
+
+/* toggle buttons */
+.sidebar .logo-header .nav-toggle .btn-toggle,
+.sidebar .logo-header .topbar-toggler {
+  background: transparent !important;
+  border: none;
+  color: var(--sb-icon) !important;
+  transition: color var(--sb-transition);
+  padding: 6px;
+}
+.sidebar .logo-header .nav-toggle .btn-toggle:hover,
+.sidebar .logo-header .topbar-toggler:hover {
+  color: var(--sb-accent) !important;
+}
+
+/* ── SIDEBAR WRAPPER ─────────────────────────────────── */
+.sidebar .sidebar-wrapper {
+  background: transparent !important;
+  padding-top: 10px;
+}
+
+/* ── SECTION LABELS ──────────────────────────────────── */
+.sidebar .nav-section {
+  padding: 18px 20px 6px;
+  display: flex; align-items: center; gap: 8px;
+  margin-top: 4px;
+}
+.sidebar .nav-section .text-section {
+  font-family: var(--sb-font-mono);
+  font-size: 9px;
+  font-weight: 500;
+  letter-spacing: 2.5px;
+  text-transform: uppercase;
+  color: var(--sb-text-section);
+  margin: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.sidebar .nav-section .sidebar-mini-icon {
+  color: var(--sb-text-section) !important;
+  font-size: 10px;
+}
+/* section top divider */
+.sidebar .nav-section::before {
+  content: '';
+  display: block;
+  position: absolute;
+  left: 16px; right: 16px;
+  height: 1px;
+  background: var(--sb-border);
+  margin-top: -8px;
+}
+
+/* ── NAV ITEMS ───────────────────────────────────────── */
+.sidebar .nav.nav-secondary {
+  padding: 0 10px;
+  position: relative;
+}
+
+.sidebar .nav.nav-secondary > .nav-item > a {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding: 9px 12px;
+  border-radius: var(--sb-radius);
+  color: var(--sb-text) !important;
+  font-size: 13px;
+  font-weight: 500;
+  letter-spacing: 0.2px;
+  text-decoration: none;
+  transition: background var(--sb-transition), color var(--sb-transition);
+  position: relative;
+  margin-bottom: 2px;
+  border: 1px solid transparent;
+}
+
+.sidebar .nav.nav-secondary > .nav-item > a:hover {
+  background: var(--sb-bg-hover) !important;
+  color: var(--sb-text-hover) !important;
+  border-color: var(--sb-border);
+}
+
+/* Active state */
+.sidebar .nav.nav-secondary > .nav-item > a.active,
+.sidebar .nav.nav-secondary > .nav-item.active > a {
+  background: var(--sb-bg-active) !important;
+  color: var(--sb-accent) !important;
+  border-color: rgba(0,200,239,0.2);
+  box-shadow: inset 3px 0 0 var(--sb-accent);
+}
+
+/* Icons */
+.sidebar .nav.nav-secondary > .nav-item > a i {
+  font-size: 14px;
+  width: 18px;
+  text-align: center;
+  color: var(--sb-icon);
+  flex-shrink: 0;
+  transition: color var(--sb-transition);
+}
+.sidebar .nav.nav-secondary > .nav-item > a:hover i,
+.sidebar .nav.nav-secondary > .nav-item.active > a i {
+  color: var(--sb-icon-hover);
+}
+
+/* Paragraph text */
+.sidebar .nav.nav-secondary > .nav-item > a p {
+  margin: 0;
+  flex: 1;
+  font-size: 13px;
+  font-weight: 500;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  line-height: 1;
+}
+
+/* Caret */
+.sidebar .nav.nav-secondary > .nav-item > a .caret {
+  margin-left: auto;
+  font-size: 10px;
+  color: var(--sb-text-section);
+  transition: transform var(--sb-transition), color var(--sb-transition);
+  flex-shrink: 0;
+}
+.sidebar .nav.nav-secondary > .nav-item > a[aria-expanded="true"] .caret {
+  transform: rotate(180deg);
+  color: var(--sb-accent);
+}
+
+/* ── COLLAPSE / SUB-MENU ─────────────────────────────── */
+.sidebar .nav.nav-collapse {
+  padding: 4px 0 4px 14px;
+  margin-left: 30px;
+  border-left: 1px solid rgba(0,200,239,0.12);
+  list-style: none;
+}
+
+.sidebar .nav.nav-collapse li a {
+  display: flex; align-items: center;
+  padding: 7px 10px;
+  border-radius: var(--sb-radius);
+  text-decoration: none;
+  transition: background var(--sb-transition), color var(--sb-transition);
+  color: var(--sb-text) !important;
+  margin-bottom: 1px;
+}
+.sidebar .nav.nav-collapse li a:hover {
+  background: var(--sb-bg-hover);
+  color: var(--sb-text-hover) !important;
+}
+.sidebar .nav.nav-collapse li a.active,
+.sidebar .nav.nav-collapse li.active a {
+  color: var(--sb-accent) !important;
+  background: var(--sb-bg-active);
+}
+
+.sidebar .nav.nav-collapse .sub-item {
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0.2px;
+  position: relative;
+  padding-left: 14px;
+}
+/* dot before sub-item */
+.sidebar .nav.nav-collapse .sub-item::before {
+  content: '';
+  position: absolute;
+  left: 2px; top: 50%;
+  transform: translateY(-50%);
+  width: 4px; height: 4px;
+  border-radius: 50%;
+  background: var(--sb-text-section);
+  transition: background var(--sb-transition);
+}
+.sidebar .nav.nav-collapse li a:hover .sub-item::before,
+.sidebar .nav.nav-collapse li.active .sub-item::before {
+  background: var(--sb-accent);
+}
+
+/* ── SCROLLBAR STYLING ───────────────────────────────── */
+.sidebar .sidebar-wrapper::-webkit-scrollbar {
+  width: 4px;
+}
+.sidebar .sidebar-wrapper::-webkit-scrollbar-track {
+  background: transparent;
+}
+.sidebar .sidebar-wrapper::-webkit-scrollbar-thumb {
+  background: rgba(0,200,239,0.15);
+  border-radius: 2px;
+}
+.sidebar .sidebar-wrapper::-webkit-scrollbar-thumb:hover {
+  background: rgba(0,200,239,0.3);
+}
+
+/* ── MINI SIDEBAR (collapsed) ────────────────────────── */
+.sidebar_minimize .sidebar {
+  width: 75px !important;
+}
+.sidebar_minimize .sidebar .nav-section .text-section,
+.sidebar_minimize .sidebar .nav.nav-secondary > .nav-item > a p,
+.sidebar_minimize .sidebar .nav.nav-secondary > .nav-item > a .caret {
+  display: none;
+}
+.sidebar_minimize .sidebar .nav.nav-secondary > .nav-item > a {
+  justify-content: center;
+  padding: 10px;
+  gap: 0;
+}
+.sidebar_minimize .sidebar .nav.nav-secondary > .nav-item > a i {
+  font-size: 16px;
+  width: auto;
+}
+.sidebar_minimize .sidebar .nav.nav-collapse {
+  display: none !important;
+}
+.sidebar_minimize .sidebar .logo-header .nav-toggle {
+  justify-content: center;
+}
+.sidebar_minimize .sidebar::before {
+  width: 75px;
+}
+
+/* ── MOBILE ──────────────────────────────────────────── */
+@media (max-width: 991px) {
+  .sidebar {
+    position: fixed !important;
+    z-index: 1050;
+    transform: translateX(-100%);
+    transition: transform .25s ease;
+    width: 260px !important;
+  }
+  .sidebar.sidebar-open,
+  .nav_open .sidebar {
+    transform: translateX(0);
+    box-shadow: 6px 0 32px rgba(0,0,0,0.6);
+  }
+  .sidebar::before { width: 260px; }
+
+  /* dark overlay behind sidebar on mobile */
+  .nav_open::after {
+    content: '';
+    position: fixed; inset: 0;
+    background: rgba(0,0,0,0.55);
+    z-index: 1049;
+    backdrop-filter: blur(2px);
+  }
+}
+
+@media (max-width: 575px) {
+  :root { --sb-width: 240px; }
+  .sidebar { width: 240px !important; }
+  .sidebar::before { width: 240px; }
+
+  .sidebar .nav.nav-secondary > .nav-item > a {
+    padding: 8px 10px;
+    font-size: 12px;
+  }
+  .sidebar .nav.nav-secondary > .nav-item > a p { font-size: 12px; }
+  .sidebar .nav.nav-secondary > .nav-item > a i { font-size: 13px; }
+  .sidebar .nav.nav-collapse .sub-item { font-size: 11px; }
+  .sidebar .nav-section { padding: 14px 14px 5px; }
+  .sidebar .nav.nav-secondary { padding: 0 8px; }
+}
+
+@media (max-width: 360px) {
+  :root { --sb-width: 220px; }
+  .sidebar { width: 220px !important; }
+  .sidebar::before { width: 220px; }
+  .sidebar .nav.nav-secondary > .nav-item > a p { font-size: 11px; }
+}
+</style>

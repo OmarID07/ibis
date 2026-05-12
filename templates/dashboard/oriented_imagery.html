@@ -6,13 +6,13 @@
     <title>Oriented Imagery | KDF GEOINT</title>
     <meta content="width=device-width, initial-scale=1.0, shrink-to-fit=no" name="viewport" />
     <link rel="icon" href="{% static 'assets/img/logo.png' %}" type="image/png" />
-    
+
     <script src="{% static 'kaiadmin-lite-1.2.0/assets/js/plugin/webfont/webfont.min.js' %}"></script>
     <script>
       WebFont.load({
         google: { families: ["Public Sans:300,400,500,600,700"] },
         custom: {
-          families: ["Font Awesome 5 Solid", "Font Awesome 5 Regular", "Font Awesome 5 Brands", "simple-line-icons"],
+          families: ["Font Awesome 5 Solid","Font Awesome 5 Regular","Font Awesome 5 Brands","simple-line-icons"],
           urls: ["{% static 'kaiadmin-lite-1.2.0/assets/css/fonts.min.css' %}"],
         },
         active: function () { sessionStorage.fonts = true; },
@@ -23,278 +23,683 @@
     <link rel="stylesheet" href="{% static 'kaiadmin-lite-1.2.0/assets/css/plugins.min.css' %}" />
     <link rel="stylesheet" href="{% static 'kaiadmin-lite-1.2.0/assets/css/kaiadmin.min.css' %}" />
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
-    
+
     <style>
-      .imagery-container {
-        height: calc(100vh - 140px);
-        display: flex;
-        gap: 15px;
+      /* ── CSS Variables ── */
+      :root {
+        --panel-bg: #ffffff;
+        --panel-border: #e0e6ef;
+        --accent: #2563eb;
+        --accent-light: #eff6ff;
+        --accent-dark: #1d4ed8;
+        --success: #16a34a;
+        --warning: #d97706;
+        --danger: #dc2626;
+        --text-primary: #111827;
+        --text-secondary: #6b7280;
+        --panel-radius: 12px;
+        --shadow: 0 1px 4px rgba(0,0,0,0.08), 0 4px 16px rgba(0,0,0,0.06);
+        --sidebar-w: 300px;
+        --mobile-tab-h: 52px;
       }
-      .imagery-left {
+
+      /* ── Layout Shell ── */
+      body { background: #f1f5f9; }
+
+      .oi-page {
+        display: flex;
+        flex-direction: column;
+        height: calc(100vh - 110px);
+        gap: 0;
+      }
+
+      /* Mobile tab bar */
+      .mobile-tabs {
+        display: none;
+        background: var(--panel-bg);
+        border-bottom: 2px solid var(--panel-border);
+        position: sticky;
+        top: 0;
+        z-index: 500;
+      }
+      .mobile-tabs .tab-btn {
         flex: 1;
+        padding: 12px 6px;
+        border: none;
+        background: none;
+        font-size: 12px;
+        font-weight: 600;
+        color: var(--text-secondary);
         display: flex;
         flex-direction: column;
-        background: #fff;
-        border-radius: 8px;
-        padding: 20px;
+        align-items: center;
+        gap: 3px;
+        cursor: pointer;
+        transition: color .2s;
+        border-bottom: 3px solid transparent;
+      }
+      .mobile-tabs .tab-btn.active {
+        color: var(--accent);
+        border-bottom-color: var(--accent);
+      }
+      .mobile-tabs .tab-btn i { font-size: 16px; }
+
+      /* ── Three-column workspace ── */
+      .oi-workspace {
+        display: flex;
+        gap: 12px;
+        padding: 12px;
+        flex: 1;
+        min-height: 0;
+        overflow: hidden;
+      }
+
+      /* ── LEFT: Upload + List ── */
+      .oi-sidebar {
+        width: var(--sidebar-w);
+        min-width: var(--sidebar-w);
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
         overflow-y: auto;
+        overflow-x: hidden;
       }
-      .imagery-right {
-        flex: 2;
+
+      .panel {
+        background: var(--panel-bg);
+        border-radius: var(--panel-radius);
+        border: 1px solid var(--panel-border);
+        box-shadow: var(--shadow);
+      }
+      .panel-header {
+        padding: 12px 16px;
+        border-bottom: 1px solid var(--panel-border);
+        font-weight: 700;
+        font-size: 13px;
+        color: var(--text-primary);
         display: flex;
-        flex-direction: column;
-        background: #fff;
-        border-radius: 8px;
-        padding: 20px;
+        align-items: center;
+        gap: 8px;
       }
-      #imageryMap {
-        width: 100%;
-        height: 100%;
-        border-radius: 8px;
-        border: 2px solid #dee2e6;
-      }
+      .panel-body { padding: 14px 16px; }
+
+      /* Drop Zone */
       .drop-zone {
-        border: 3px dashed #3498db;
-        border-radius: 8px;
-        padding: 40px;
+        border: 2px dashed var(--accent);
+        border-radius: 10px;
+        padding: 22px 14px;
         text-align: center;
         cursor: pointer;
-        transition: all 0.3s;
-        background: #f8f9fa;
-        margin-bottom: 20px;
+        background: var(--accent-light);
+        transition: all .25s;
       }
-      .drop-zone:hover {
-        background: #e3f2fd;
-        border-color: #2980b9;
+      .drop-zone:hover, .drop-zone.dragover {
+        background: #dbeafe;
+        border-color: var(--accent-dark);
       }
-      .drop-zone.dragover {
-        background: #bbdefb;
-        border-color: #1976d2;
+      .drop-zone h6 { margin: 8px 0 4px; font-size: 13px; font-weight: 700; }
+      .drop-zone p  { font-size: 11px; color: var(--text-secondary); margin: 0; }
+
+      /* Stats Row */
+      .stats-row {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 8px;
       }
-      .image-preview {
-        max-width: 100%;
-        max-height: 300px;
-        border-radius: 8px;
-        margin: 15px 0;
-        box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+      .stat-card {
+        border-radius: 10px;
+        padding: 12px;
+        text-align: center;
+        color: #fff;
+      }
+      .stat-card.blue  { background: linear-gradient(135deg, #2563eb, #1d4ed8); }
+      .stat-card.pink  { background: linear-gradient(135deg, #ec4899, #be185d); }
+      .stat-number { font-size: 22px; font-weight: 800; line-height: 1; }
+      .stat-label  { font-size: 10px; opacity: .85; margin-top: 3px; }
+
+      /* Image List */
+      .image-list-scroll {
+        max-height: 340px;
+        overflow-y: auto;
+        padding: 4px 0;
       }
       .image-item {
         display: flex;
         align-items: center;
-        padding: 10px;
-        border: 1px solid #dee2e6;
-        border-radius: 5px;
-        margin-bottom: 10px;
+        padding: 8px 12px;
+        border-radius: 8px;
         cursor: pointer;
-        transition: all 0.2s;
+        transition: background .15s;
+        gap: 10px;
       }
-      .image-item:hover {
-        background: #f8f9fa;
-        border-color: #3498db;
-      }
-      .image-item.active {
-        background: #e3f2fd;
-        border-color: #2196f3;
-      }
+      .image-item:hover  { background: #f8fafc; }
+      .image-item.active { background: var(--accent-light); }
       .image-thumb {
-        width: 80px;
-        height: 60px;
+        width: 56px;
+        height: 42px;
         object-fit: cover;
-        border-radius: 5px;
-        margin-right: 15px;
+        border-radius: 6px;
+        flex-shrink: 0;
+        border: 1px solid var(--panel-border);
       }
-      .image-info {
-        flex: 1;
-      }
+      .image-info { flex: 1; min-width: 0; }
       .image-name {
         font-weight: 600;
-        color: #212529;
-        margin-bottom: 3px;
-      }
-      .image-meta {
         font-size: 12px;
-        color: #6c757d;
+        color: var(--text-primary);
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
       }
-      .location-badge {
-        display: inline-block;
-        padding: 3px 8px;
-        border-radius: 3px;
-        font-size: 11px;
-        font-weight: 600;
-        margin-top: 5px;
+      .image-meta { font-size: 10px; color: var(--text-secondary); margin-top: 2px; }
+      .gps-dot {
+        width: 8px; height: 8px;
+        border-radius: 50%;
+        flex-shrink: 0;
       }
-      .location-found {
-        background: #d4edda;
-        color: #155724;
-      }
-      .location-missing {
-        background: #f8d7da;
-        color: #721c24;
-      }
-      .exif-panel {
-        background: #f8f9fa;
-        border: 1px solid #dee2e6;
-        border-radius: 8px;
-        padding: 15px;
-        margin-top: 15px;
-        max-height: 250px;
-        overflow-y: auto;
-      }
-      .exif-item {
+      .gps-dot.yes { background: var(--success); }
+      .gps-dot.no  { background: var(--danger); }
+
+      /* ── CENTER: Map ── */
+      .oi-map-col {
+        flex: 1;
         display: flex;
-        justify-content: space-between;
-        padding: 5px 0;
-        border-bottom: 1px solid #e9ecef;
-      }
-      .exif-label {
-        font-weight: 600;
-        color: #495057;
-      }
-      .exif-value {
-        color: #212529;
-        font-family: monospace;
-        font-size: 12px;
-      }
-      .action-buttons {
-        display: flex;
+        flex-direction: column;
         gap: 10px;
-        margin-top: 15px;
+        min-width: 0;
       }
-      .stats-grid {
-        display: grid;
-        grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
-        gap: 15px;
-        margin-bottom: 20px;
+      .map-panel {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        min-height: 0;
       }
-      .stat-card {
-        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-        color: white;
-        padding: 15px;
+      #imageryMap {
+        flex: 1;
+        border-radius: 0 0 var(--panel-radius) var(--panel-radius);
+        min-height: 0;
+      }
+      .map-toolbar {
+        padding: 8px 14px;
+        display: flex;
+        gap: 8px;
+        align-items: center;
+        flex-wrap: wrap;
+      }
+      .map-toolbar .badge-info {
+        font-size: 11px;
+        background: var(--accent-light);
+        color: var(--accent);
+        border-radius: 20px;
+        padding: 3px 10px;
+        font-weight: 600;
+      }
+
+      /* Street View Alert */
+      .sv-alert {
+        display: none;
+        margin: 0 14px 8px;
+        background: #fffbeb;
+        border: 1px solid #fbbf24;
         border-radius: 8px;
-        text-align: center;
-      }
-      .stat-number {
-        font-size: 28px;
-        font-weight: bold;
-        margin-bottom: 5px;
-      }
-      .stat-label {
+        padding: 8px 14px;
         font-size: 12px;
-        opacity: 0.9;
+        color: #92400e;
+        align-items: center;
+        gap: 8px;
       }
-      .image-list {
-        max-height: calc(100vh - 600px);
-        overflow-y: auto;
+      .sv-alert.show { display: flex; }
+
+      /* ── RIGHT: Comparison Panel ── */
+      .oi-compare-col {
+        width: 420px;
+        min-width: 300px;
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
       }
+
+      .compare-panel {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        min-height: 0;
+        overflow: hidden;
+      }
+
+      /* Side-by-side comparison */
+      .compare-viewport {
+        flex: 1;
+        display: flex;
+        gap: 3px;
+        min-height: 0;
+        position: relative;
+        background: #000;
+        border-radius: 0 0 var(--panel-radius) var(--panel-radius);
+        overflow: hidden;
+      }
+
+      .compare-pane {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        position: relative;
+        overflow: hidden;
+      }
+      .compare-label {
+        position: absolute;
+        top: 8px;
+        left: 8px;
+        z-index: 10;
+        background: rgba(0,0,0,0.65);
+        color: #fff;
+        font-size: 10px;
+        font-weight: 700;
+        padding: 3px 8px;
+        border-radius: 4px;
+        letter-spacing: .5px;
+        text-transform: uppercase;
+      }
+      .compare-divider {
+        width: 3px;
+        background: #fff;
+        flex-shrink: 0;
+        position: relative;
+        z-index: 5;
+        cursor: col-resize;
+      }
+      .compare-divider::after {
+        content: '⇔';
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%,-50%);
+        background: #fff;
+        border-radius: 50%;
+        width: 28px;
+        height: 28px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 12px;
+        color: #333;
+        box-shadow: 0 2px 8px rgba(0,0,0,0.3);
+      }
+
+      #photoPane {
+        background: #111;
+      }
+      #photoPane img {
+        width: 100%;
+        height: 100%;
+        object-fit: contain;
+      }
+      .photo-placeholder, .sv-placeholder {
+        width: 100%;
+        height: 100%;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        color: #555;
+        gap: 10px;
+        background: #1a1a2e;
+      }
+      .photo-placeholder i, .sv-placeholder i { font-size: 36px; opacity: .4; }
+      .photo-placeholder p,  .sv-placeholder p  { font-size: 12px; opacity: .5; text-align: center; }
+
+      #streetViewPane {
+        background: #111;
+      }
+      #streetViewPane iframe {
+        width: 100%;
+        height: 100%;
+        border: none;
+        display: block;
+      }
+
+      /* EXIF Details strip */
+      .exif-strip {
+        padding: 10px 14px;
+        background: var(--panel-bg);
+        border-top: 1px solid var(--panel-border);
+        display: flex;
+        gap: 12px;
+        flex-wrap: wrap;
+        font-size: 11px;
+        color: var(--text-secondary);
+      }
+      .exif-chip {
+        display: flex;
+        gap: 4px;
+        align-items: center;
+      }
+      .exif-chip strong { color: var(--text-primary); }
+
+      /* Action bar */
+      .action-bar {
+        padding: 10px 14px;
+        display: flex;
+        gap: 6px;
+        flex-wrap: wrap;
+        border-top: 1px solid var(--panel-border);
+      }
+      .action-bar .btn { font-size: 11px; padding: 5px 10px; border-radius: 6px; }
+
+      /* No-selection placeholder */
+      .compare-placeholder-full {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 14px;
+        color: var(--text-secondary);
+        background: linear-gradient(135deg, #f8fafc, #eff6ff);
+        border-radius: 0 0 var(--panel-radius) var(--panel-radius);
+      }
+      .compare-placeholder-full i { font-size: 48px; opacity: .25; }
+      .compare-placeholder-full p { font-size: 13px; opacity: .6; text-align: center; max-width: 220px; }
+
+      /* ─── MOBILE RESPONSIVE ─── */
+      @media (max-width: 991px) {
+        .mobile-tabs { display: flex; }
+
+        .oi-workspace {
+          padding: 0;
+          gap: 0;
+          overflow: visible;
+          display: block;
+        }
+
+        /* Hide all panels; JS shows active one */
+        .oi-sidebar,
+        .oi-map-col,
+        .oi-compare-col {
+          display: none !important;
+          width: 100% !important;
+          min-width: unset !important;
+          height: calc(100vh - 165px);
+          overflow-y: auto;
+          padding: 10px;
+        }
+
+        .oi-sidebar.mobile-active,
+        .oi-map-col.mobile-active,
+        .oi-compare-col.mobile-active {
+          display: flex !important;
+          flex-direction: column;
+          gap: 10px;
+        }
+
+        /* Map fills full height on mobile */
+        .map-panel, #imageryMap {
+          min-height: 380px;
+        }
+
+        /* Compare stacks vertically on mobile */
+        .compare-viewport {
+          flex-direction: column;
+          min-height: 520px;
+        }
+        .compare-pane { min-height: 240px; }
+        .compare-divider {
+          width: 100%;
+          height: 3px;
+          cursor: row-resize;
+        }
+        .compare-divider::after { content: '⇕'; }
+
+        .oi-compare-col { width: 100% !important; }
+
+        .action-bar { justify-content: center; }
+      }
+
+      @media (max-width: 575px) {
+        .stats-row { grid-template-columns: 1fr 1fr; }
+        .exif-strip { gap: 8px; }
+      }
+
+      /* Scrollbar styling */
+      ::-webkit-scrollbar { width: 5px; height: 5px; }
+      ::-webkit-scrollbar-track { background: transparent; }
+      ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
+
+      /* Leaflet z-fix */
+      .leaflet-control-layers { font-size: 12px; }
     </style>
   </head>
   <body>
     <div class="wrapper">
       {% include 'dashboard/includes/sidebar.html' %}
-
       <div class="main-panel">
         {% include 'dashboard/includes/header.html' %}
 
-        <div class="container">
-          <div class="page-inner">
-            <div class="page-header">
-              <h3 class="fw-bold mb-3">Oriented Imagery</h3>
-              <ul class="breadcrumbs mb-3">
+        <div class="container-fluid px-0">
+          <div class="page-inner px-3 pb-0">
+            <!-- Page Header -->
+            <div class="page-header mb-2">
+              <h3 class="fw-bold mb-1" style="font-size:18px;">Oriented Imagery</h3>
+              <ul class="breadcrumbs mb-0">
                 <li class="nav-home"><a href="{% url 'dashboard:dashboard' %}"><i class="icon-home"></i></a></li>
                 <li class="separator"><i class="icon-arrow-right"></i></li>
                 <li class="nav-item"><a href="{% url 'dashboard:oriented_imagery' %}">Oriented Imagery</a></li>
               </ul>
             </div>
+          </div>
 
-            <div class="imagery-container">
-              <!-- Left Panel: Upload & Image List -->
-              <div class="imagery-left">
-                <h5 class="mb-3"><i class="fas fa-upload"></i> Upload Images</h5>
-                
-                <!-- Drop Zone -->
-                <div class="drop-zone" id="dropZone">
-                  <i class="fas fa-cloud-upload-alt fa-3x text-primary mb-3"></i>
-                  <h5>Drag & Drop Images Here</h5>
-                  <p class="text-muted">or click to browse</p>
-                  <input type="file" id="fileInput" accept="image/*" multiple style="display: none;">
-                  <button class="btn btn-primary btn-sm mt-2" onclick="document.getElementById('fileInput').click()">
-                    <i class="fas fa-folder-open"></i> Browse Files
-                  </button>
-                </div>
+          <!-- Mobile Tab Bar -->
+          <div class="mobile-tabs" id="mobileTabs">
+            <button class="tab-btn active" onclick="showMobileTab('sidebar', this)">
+              <i class="fas fa-upload"></i>Upload
+            </button>
+            <button class="tab-btn" onclick="showMobileTab('map', this)">
+              <i class="fas fa-map"></i>Map
+            </button>
+            <button class="tab-btn" onclick="showMobileTab('compare', this)">
+              <i class="fas fa-columns"></i>Compare
+            </button>
+          </div>
 
-                <div class="mb-3">
-                  <button class="btn btn-outline-primary btn-sm w-100" onclick="loadFromURL()">
+          <!-- Main Workspace -->
+          <div class="oi-workspace" id="oiWorkspace">
+
+            <!-- ════ LEFT: Sidebar ════ -->
+            <div class="oi-sidebar mobile-active" id="panelSidebar">
+
+              <!-- Drop Zone -->
+              <div class="panel">
+                <div class="panel-header"><i class="fas fa-cloud-upload-alt text-primary"></i> Upload Images</div>
+                <div class="panel-body">
+                  <div class="drop-zone" id="dropZone">
+                    <i class="fas fa-cloud-upload-alt fa-2x text-primary"></i>
+                    <h6>Drag &amp; Drop Images Here</h6>
+                    <p>or click to browse files</p>
+                    <input type="file" id="fileInput" accept="image/*" multiple style="display:none;">
+                    <button class="btn btn-primary btn-sm mt-2" onclick="document.getElementById('fileInput').click()">
+                      <i class="fas fa-folder-open"></i> Browse
+                    </button>
+                  </div>
+                  <button class="btn btn-outline-secondary btn-sm w-100 mt-2" onclick="loadFromURL()">
                     <i class="fas fa-link"></i> Load from URL
                   </button>
                 </div>
+              </div>
 
-                <!-- Statistics -->
-                <div class="stats-grid">
-                  <div class="stat-card">
-                    <div class="stat-number" id="totalImages">0</div>
-                    <div class="stat-label">Total Images</div>
-                  </div>
-                  <div class="stat-card" style="background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);">
-                    <div class="stat-number" id="geotaggedImages">0</div>
-                    <div class="stat-label">Geotagged</div>
-                  </div>
+              <!-- Stats -->
+              <div class="stats-row px-1">
+                <div class="stat-card blue">
+                  <div class="stat-number" id="totalImages">0</div>
+                  <div class="stat-label">Total Images</div>
                 </div>
-
-                <!-- Image List -->
-                <h6 class="mb-2"><i class="fas fa-images"></i> Loaded Images</h6>
-                <div class="image-list" id="imageList">
-                  <p class="text-muted text-center">No images loaded yet</p>
+                <div class="stat-card pink">
+                  <div class="stat-number" id="geotaggedImages">0</div>
+                  <div class="stat-label">Geotagged</div>
                 </div>
               </div>
 
-              <!-- Right Panel: Map & Image Details -->
-              <div class="imagery-right">
-                <div style="flex: 1; display: flex; flex-direction: column;">
-                  <div class="d-flex justify-content-between align-items-center mb-3">
-                    <h5 class="mb-0"><i class="fas fa-map-marked-alt"></i> Map View</h5>
-                    <button class="btn btn-danger btn-sm" onclick="enableStreetView()" id="streetViewBtn" title="Click map to open Street View">
-                      <i class="fas fa-street-view"></i> Street View
+              <!-- Image List -->
+              <div class="panel" style="flex:1; display:flex; flex-direction:column; min-height:0;">
+                <div class="panel-header"><i class="fas fa-images text-primary"></i> Loaded Images</div>
+                <div class="image-list-scroll" id="imageList" style="flex:1;">
+                  <div style="padding:24px 12px; text-align:center; color:var(--text-secondary); font-size:12px;">
+                    <i class="fas fa-inbox fa-2x mb-2 d-block" style="opacity:.3;"></i>
+                    No images loaded yet
+                  </div>
+                </div>
+              </div>
+
+            </div><!-- /sidebar -->
+
+            <!-- ════ CENTER: Map ════ -->
+            <div class="oi-map-col" id="panelMap">
+              <div class="panel map-panel">
+                <div class="panel-header">
+                  <i class="fas fa-map-marked-alt text-primary"></i> Map View
+                  <div class="ms-auto d-flex gap-2">
+                    <button class="btn btn-sm btn-outline-danger" onclick="enableStreetView()" id="streetViewBtn" title="Click map for Street View">
+                      <i class="fas fa-street-view"></i> <span class="d-none d-sm-inline">Street View</span>
+                    </button>
+                    <button class="btn btn-sm btn-outline-secondary" onclick="fitAllMarkers()" title="Fit all markers">
+                      <i class="fas fa-compress-arrows-alt"></i>
                     </button>
                   </div>
-                  <div style="position: relative; flex: 1;">
-                    <div id="imageryMap" style="height: 100%;"></div>
-                    <div id="streetViewAlert" class="alert alert-info" style="display: none; position: absolute; top: 10px; left: 50%; transform: translateX(-50%); z-index: 1000; max-width: 400px;">
-                      <i class="fas fa-hand-pointer"></i> Click anywhere on the map to open Google Street View.
-                      <button class="btn btn-sm btn-danger ms-2" onclick="disableStreetView()">Cancel</button>
+                </div>
+                <div class="sv-alert" id="streetViewAlert">
+                  <i class="fas fa-hand-pointer"></i>
+                  <span>Click anywhere on the map to open Street View</span>
+                  <button class="btn btn-sm btn-danger ms-auto" onclick="disableStreetView()">Cancel</button>
+                </div>
+                <div id="imageryMap" style="height: 100%; min-height: 300px;"></div>
+              </div>
+            </div><!-- /map col -->
+
+            <!-- ════ RIGHT: Compare Panel ════ -->
+            <div class="oi-compare-col" id="panelCompare">
+              <div class="panel compare-panel">
+                <div class="panel-header">
+                  <i class="fas fa-columns text-primary"></i> Photo vs Street View
+                  <span class="ms-auto badge bg-primary" style="font-size:9px; letter-spacing:.5px;">COMPARE</span>
+                </div>
+
+                <!-- Side-by-side viewport -->
+                <div class="compare-viewport" id="compareViewport">
+
+                  <!-- Photo Pane -->
+                  <div class="compare-pane" id="photoPane">
+                    <span class="compare-label">📷 PHOTO</span>
+                    <div class="photo-placeholder" id="photoPlaceholder">
+                      <i class="fas fa-image"></i>
+                      <p>Select a geotagged image to compare</p>
                     </div>
                   </div>
-                </div>
 
-                <!-- Selected Image Details -->
-                <div id="imageDetails" style="display: none; margin-top: 15px;">
-                  <h6><i class="fas fa-info-circle"></i> Image Details</h6>
-                  <img id="selectedImagePreview" class="image-preview" />
-                  
-                  <div class="exif-panel" id="exifData">
-                    <p class="text-muted text-center">Select an image to view details</p>
+                  <!-- Draggable divider -->
+                  <div class="compare-divider" id="compareDivider"></div>
+
+                  <!-- Street View Pane -->
+                  <div class="compare-pane" id="streetViewPane">
+                    <span class="compare-label">🌍 STREET VIEW</span>
+                    <div class="sv-placeholder" id="svPlaceholder">
+                      <i class="fas fa-street-view"></i>
+                      <p>GPS coordinates needed for Street View</p>
+                    </div>
                   </div>
 
-                  <div class="action-buttons">
-                    <button class="btn btn-success btn-sm" onclick="saveToIncident()">
-                      <i class="fas fa-save"></i> Save to Incident
-                    </button>
-                    <button class="btn btn-primary btn-sm" onclick="downloadImage()">
-                      <i class="fas fa-download"></i> Download
-                    </button>
-                    <button class="btn btn-warning btn-sm" onclick="shareLocation()">
-                      <i class="fas fa-share-alt"></i> Share Location
-                    </button>
-                    <button class="btn btn-danger btn-sm" onclick="removeImage()">
-                      <i class="fas fa-trash"></i> Remove
-                    </button>
-                  </div>
+                </div><!-- /compare-viewport -->
+
+                <!-- EXIF strip -->
+                <div class="exif-strip" id="exifStrip" style="display:none;">
+                  <div class="exif-chip"><i class="fas fa-camera" style="color:var(--accent)"></i> <strong id="ec-camera">—</strong></div>
+                  <div class="exif-chip"><i class="fas fa-ruler-combined" style="color:var(--accent)"></i> <strong id="ec-dims">—</strong></div>
+                  <div class="exif-chip"><i class="fas fa-map-pin" style="color:var(--success)"></i> <strong id="ec-coords">No GPS</strong></div>
+                  <div class="exif-chip"><i class="fas fa-calendar" style="color:var(--text-secondary)"></i> <strong id="ec-date">—</strong></div>
                 </div>
+
+                <!-- Action bar -->
+                <div class="action-bar" id="actionBar" style="display:none;">
+                  <button class="btn btn-success btn-sm" onclick="saveToIncident()">
+                    <i class="fas fa-save"></i> Save to Incident
+                  </button>
+                  <button class="btn btn-primary btn-sm" onclick="downloadImage()">
+                    <i class="fas fa-download"></i> Download
+                  </button>
+                  <button class="btn btn-warning btn-sm text-white" onclick="shareLocation()">
+                    <i class="fas fa-share-alt"></i> Share
+                  </button>
+                  <button class="btn btn-outline-danger btn-sm" onclick="removeImage()">
+                    <i class="fas fa-trash"></i> Remove
+                  </button>
+                  <button class="btn btn-outline-secondary btn-sm ms-auto" onclick="openFullStreetView()" id="openSVBtn" style="display:none;">
+                    <i class="fas fa-external-link-alt"></i> Full Street View
+                  </button>
+                </div>
+
+              </div>
+            </div><!-- /compare col -->
+
+          </div><!-- /workspace -->
+        </div>
+        <!-- ════ BOTTOM: Metadata Table ════ -->
+        <div class="container-fluid px-3 pb-3">
+          <div class="panel" style="border-radius:var(--panel-radius);box-shadow:var(--shadow);">
+            <div class="panel-header d-flex align-items-center" style="padding:12px 18px;">
+              <i class="fas fa-table text-primary me-2"></i>
+              <span style="font-weight:700;font-size:13px;">Image Metadata Registry</span>
+              <span class="ms-2 badge" id="metaBadge"
+                style="background:var(--accent-light);color:var(--accent);font-size:10px;border-radius:20px;padding:3px 10px;font-weight:700;">
+                0 records
+              </span>
+              <div class="ms-auto d-flex gap-2">
+                <button class="btn btn-sm btn-outline-secondary" onclick="exportMetaCSV()" id="exportCSVBtn" style="font-size:11px;display:none;">
+                  <i class="fas fa-file-csv"></i> Export CSV
+                </button>
+                <button class="btn btn-sm btn-outline-primary" onclick="copyMetaJSON()" id="copyJSONBtn" style="font-size:11px;display:none;">
+                  <i class="fas fa-copy"></i> Copy JSON
+                </button>
               </div>
             </div>
 
+            <div id="metaEmptyState" style="padding:40px 20px;text-align:center;color:var(--text-secondary);">
+              <i class="fas fa-database fa-2x mb-3 d-block" style="opacity:.2;"></i>
+              <div style="font-size:13px;font-weight:600;opacity:.6;">No imagery loaded</div>
+              <div style="font-size:11px;opacity:.4;margin-top:4px;">Upload geotagged images to populate the metadata registry</div>
+            </div>
+
+            <div style="overflow-x:auto;display:none;" id="metaTableWrap">
+              <table class="table table-hover mb-0" style="font-size:12px;min-width:860px;">
+                <thead style="background:#f8fafc;border-top:1px solid var(--panel-border);">
+                  <tr style="color:var(--text-secondary);font-weight:700;font-size:11px;letter-spacing:.4px;text-transform:uppercase;">
+                    <th style="padding:10px 14px;width:36px;">#</th>
+                    <th style="padding:10px 14px;width:52px;">Thumb</th>
+                    <th style="padding:10px 14px;">Filename</th>
+                    <th style="padding:10px 14px;">Camera</th>
+                    <th style="padding:10px 14px;">Dimensions</th>
+                    <th style="padding:10px 14px;">Size</th>
+                    <th style="padding:10px 14px;">Latitude</th>
+                    <th style="padding:10px 14px;">Longitude</th>
+                    <th style="padding:10px 14px;">Date / Time</th>
+                    <th style="padding:10px 14px;text-align:center;">GPS</th>
+                    <th style="padding:10px 14px;text-align:center;">View</th>
+                  </tr>
+                </thead>
+                <tbody id="metaTbody"></tbody>
+              </table>
+            </div>
+
+            <div id="metaFooter" style="display:none;padding:10px 18px;border-top:1px solid var(--panel-border);
+                 background:#f8fafc;border-radius:0 0 var(--panel-radius) var(--panel-radius);
+                 gap:20px;flex-wrap:wrap;font-size:11px;color:var(--text-secondary);">
+              <span><i class="fas fa-images me-1"></i> Total: <strong id="mf-total" class="text-dark">0</strong></span>
+              <span><i class="fas fa-map-pin me-1" style="color:var(--success)"></i> Geotagged: <strong id="mf-geo" class="text-dark">0</strong></span>
+              <span><i class="fas fa-ban me-1" style="color:var(--danger)"></i> No GPS: <strong id="mf-nogps" class="text-dark">0</strong></span>
+              <span><i class="fas fa-hdd me-1"></i> Total Size: <strong id="mf-size" class="text-dark">0 KB</strong></span>
+              <span class="ms-auto" style="font-style:italic;opacity:.5;">Last updated: <span id="mf-time">—</span></span>
+            </div>
           </div>
         </div>
-
+        <br><br><br>
+        <footer class="footer">
         <footer class="footer">
           <div class="container-fluid d-flex justify-content-between">
             <div class="copyright">2026, KDF GEOINT Dashboard</div>
@@ -303,694 +708,615 @@
       </div>
     </div>
 
+    <!-- Scripts -->
     <script src="{% static 'kaiadmin-lite-1.2.0/assets/js/core/jquery-3.7.1.min.js' %}"></script>
     <script src="{% static 'kaiadmin-lite-1.2.0/assets/js/core/popper.min.js' %}"></script>
     <script src="{% static 'kaiadmin-lite-1.2.0/assets/js/core/bootstrap.min.js' %}"></script>
     <script src="{% static 'kaiadmin-lite-1.2.0/assets/js/plugin/bootstrap-notify/bootstrap-notify.min.js' %}"></script>
     <script src="{% static 'kaiadmin-lite-1.2.0/assets/js/kaiadmin.min.js' %}"></script>
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-    <!-- Full EXIF library for better compatibility with all camera formats -->
     <script src="https://cdn.jsdelivr.net/npm/exifr@7.1.3/dist/full.umd.js"></script>
 
     <script>
+      // ── State ──
       let imageryMap;
       let imageMarkers = [];
       let loadedImages = [];
       let selectedImageIndex = null;
+      let streetViewMode = false;
+      let currentSVCoords = null;
 
-      // Initialize map
-      $(document).ready(function() {
+      // ── Init ──
+      $(document).ready(function () {
         initMap();
         setupDropZone();
         setupFileInput();
+        setupDividerDrag();
+        handleResize();
+        window.addEventListener('resize', handleResize);
       });
 
-      let streetViewMode = false;
-      
+      // ── Mobile Tab Switching ──
+      function showMobileTab(tab, btn) {
+        document.getElementById('panelSidebar').classList.remove('mobile-active');
+        document.getElementById('panelMap').classList.remove('mobile-active');
+        document.getElementById('panelCompare').classList.remove('mobile-active');
+
+        document.querySelectorAll('.mobile-tabs .tab-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+
+        if (tab === 'sidebar') document.getElementById('panelSidebar').classList.add('mobile-active');
+        if (tab === 'map')     document.getElementById('panelMap').classList.add('mobile-active');
+        if (tab === 'compare') document.getElementById('panelCompare').classList.add('mobile-active');
+
+        if (tab === 'map') {
+          setTimeout(() => imageryMap && imageryMap.invalidateSize(), 100);
+        }
+      }
+
+      function handleResize() {
+        const isMobile = window.innerWidth <= 991;
+        if (!isMobile) {
+          // Ensure all columns visible on desktop
+          document.getElementById('panelSidebar').style.removeProperty('display');
+          document.getElementById('panelMap').style.removeProperty('display');
+          document.getElementById('panelCompare').style.removeProperty('display');
+          setTimeout(() => imageryMap && imageryMap.invalidateSize(), 100);
+        }
+      }
+
+      // ── Map Init ──
       function initMap() {
-        imageryMap = L.map('imageryMap', {
-          minZoom: 2,
-          maxZoom: 22
-        }).setView([0.0236, 37.9062], 2);
-        
-        // Define base layers
-        const streetLayer = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-          attribution: '© OpenStreetMap contributors',
-          maxZoom: 22
-        });
-        
-        const satelliteLayer = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
-          attribution: 'Tiles © Esri',
-          maxZoom: 22
-        });
-        
-        const satelliteLabelsLayer = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}', {
-          attribution: 'Tiles © Esri',
-          maxZoom: 22
-        });
-        
-        const satelliteWithLabels = L.layerGroup([satelliteLayer, satelliteLabelsLayer]);
-        
-        const topoLayer = L.tileLayer('https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png', {
-          attribution: '© OpenTopoMap (CC-BY-SA)',
-          maxZoom: 17
-        });
-        
-        const terrainLayer = L.tileLayer('https://stamen-tiles-{s}.a.ssl.fastly.net/terrain/{z}/{x}/{y}.jpg', {
-          attribution: 'Map tiles by Stamen Design, under CC BY 3.0',
-          maxZoom: 16
-        });
-        
-        const darkModeLayer = L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
-          attribution: '© OpenStreetMap contributors © CARTO',
-          maxZoom: 22
-        });
-        
-        const waterColorLayer = L.tileLayer('https://stamen-tiles-{s}.a.ssl.fastly.net/watercolor/{z}/{x}/{y}.jpg', {
-          attribution: 'Map tiles by Stamen Design, under CC BY 3.0',
-          maxZoom: 16
-        });
-        
-        const humanitarian = L.tileLayer('https://{s}.tile.openstreetmap.fr/hot/{z}/{x}/{y}.png', {
-          attribution: '© OpenStreetMap contributors, Tiles style by Humanitarian OpenStreetMap Team',
-          maxZoom: 22
-        });
-        
-        const cycleLayer = L.tileLayer('https://{s}.tile-cyclosm.openstreetmap.fr/cyclosm/{z}/{x}/{y}.png', {
-          attribution: '© OpenStreetMap contributors',
-          maxZoom: 22
-        });
+        imageryMap = L.map('imageryMap', { minZoom: 2, maxZoom: 22 })
+          .setView([0.0236, 37.9062], 5);
+
+        const satelliteLayer = L.tileLayer(
+          'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
+          { attribution: 'Tiles © Esri', maxZoom: 22 }
+        );
+        const satelliteLabels = L.tileLayer(
+          'https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}',
+          { attribution: 'Tiles © Esri', maxZoom: 22 }
+        );
+        const satelliteWithLabels = L.layerGroup([satelliteLayer, satelliteLabels]);
+
+        const streetLayer = L.tileLayer(
+          'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',
+          { attribution: '© OpenStreetMap contributors', maxZoom: 22 }
+        );
+        const topoLayer = L.tileLayer(
+          'https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png',
+          { attribution: '© OpenTopoMap', maxZoom: 17 }
+        );
+        const darkLayer = L.tileLayer(
+          'https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png',
+          { attribution: '© CARTO', maxZoom: 22 }
+        );
+        const humanitarian = L.tileLayer(
+          'https://{s}.tile.openstreetmap.fr/hot/{z}/{x}/{y}.png',
+          { attribution: '© HOT', maxZoom: 22 }
+        );
 
         satelliteWithLabels.addTo(imageryMap);
 
-        // Base layers with emojis
         const baseLayers = {
           "🛰️ Satellite + Labels": satelliteWithLabels,
-          "🛰️ Satellite Only": satelliteLayer,
-          "🗺️ Street Map": streetLayer,
-          "⛰️ Topographic": topoLayer,
-          "🏔️ Terrain": terrainLayer,
-          "🌙 Dark Mode": darkModeLayer,
-          "🎨 Watercolor": waterColorLayer,
-          "🚑 Humanitarian": humanitarian,
-          "🚴 Cycling": cycleLayer
-        };
-        
-        // Weather overlays
-        const weatherClouds = L.tileLayer('https://tile.openweathermap.org/map/clouds_new/{z}/{x}/{y}.png?appid=439d4b804bc8187953eb36d2a8c26a02', {
-          attribution: 'Weather from OpenWeatherMap',
-          opacity: 0.5,
-          maxZoom: 19
-        });
-        
-        const weatherPrecipitation = L.tileLayer('https://tile.openweathermap.org/map/precipitation_new/{z}/{x}/{y}.png?appid=439d4b804bc8187953eb36d2a8c26a02', {
-          attribution: 'Weather from OpenWeatherMap',
-          opacity: 0.5,
-          maxZoom: 19
-        });
-        
-        const weatherTemp = L.tileLayer('https://tile.openweathermap.org/map/temp_new/{z}/{x}/{y}.png?appid=439d4b804bc8187953eb36d2a8c26a02', {
-          attribution: 'Weather from OpenWeatherMap',
-          opacity: 0.5,
-          maxZoom: 19
-        });
-        
-        const weatherWind = L.tileLayer('https://tile.openweathermap.org/map/wind_new/{z}/{x}/{y}.png?appid=439d4b804bc8187953eb36d2a8c26a02', {
-          attribution: 'Weather from OpenWeatherMap',
-          opacity: 0.5,
-          maxZoom: 19
-        });
-        
-        const overlayLayers = {
-          "☁️ Clouds": weatherClouds,
-          "🌧️ Precipitation": weatherPrecipitation,
-          "🌡️ Temperature": weatherTemp,
-          "💨 Wind": weatherWind
+          "🛰️ Satellite Only":     satelliteLayer,
+          "🗺️ Street Map":         streetLayer,
+          "⛰️ Topographic":        topoLayer,
+          "🌙 Dark Mode":          darkLayer,
+          "🚑 Humanitarian":       humanitarian,
         };
 
-        L.control.layers(baseLayers, overlayLayers, { position: 'topright' }).addTo(imageryMap);
+        const weatherClouds = L.tileLayer(
+          'https://tile.openweathermap.org/map/clouds_new/{z}/{x}/{y}.png?appid=439d4b804bc8187953eb36d2a8c26a02',
+          { opacity: 0.5, maxZoom: 19 }
+        );
+        const weatherPrecip = L.tileLayer(
+          'https://tile.openweathermap.org/map/precipitation_new/{z}/{x}/{y}.png?appid=439d4b804bc8187953eb36d2a8c26a02',
+          { opacity: 0.5, maxZoom: 19 }
+        );
+        const overlays = {
+          "☁️ Clouds":      weatherClouds,
+          "🌧️ Precipitation": weatherPrecip,
+        };
+
+        L.control.layers(baseLayers, overlays, { position: 'topright' }).addTo(imageryMap);
         L.control.scale({ imperial: false, metric: true }).addTo(imageryMap);
-        
-        // Add click handler for Street View
-        imageryMap.on('click', function(e) {
+
+        imageryMap.on('click', function (e) {
           if (streetViewMode) {
             openGoogleStreetView(e.latlng.lat, e.latlng.lng);
             disableStreetView();
           }
         });
       }
-      
-      // Street View Functions
+
+      // ── Street View ──
       function enableStreetView() {
         streetViewMode = true;
-        document.getElementById('streetViewAlert').style.display = 'block';
-        document.getElementById('streetViewBtn').classList.add('active');
-        document.getElementById('streetViewBtn').style.backgroundColor = '#dc3545';
+        document.getElementById('streetViewAlert').classList.add('show');
         imageryMap.getContainer().style.cursor = 'crosshair';
-        
-        $.notify({
-          icon: 'fas fa-street-view',
-          message: 'Street View Mode Activated! Click anywhere on the map.'
-        }, {
-          type: 'info',
-          placement: { from: 'top', align: 'center' },
-          time: 3000
-        });
       }
-      
       function disableStreetView() {
         streetViewMode = false;
-        document.getElementById('streetViewAlert').style.display = 'none';
-        document.getElementById('streetViewBtn').classList.remove('active');
-        document.getElementById('streetViewBtn').style.backgroundColor = '';
+        document.getElementById('streetViewAlert').classList.remove('show');
         imageryMap.getContainer().style.cursor = '';
       }
-      
       function openGoogleStreetView(lat, lng) {
         const url = `https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=${lat},${lng}`;
         window.open(url, '_blank', 'width=1200,height=800');
-        
-        $.notify({
-          icon: 'fas fa-check-circle',
-          message: `Opening Street View at ${lat.toFixed(6)}, ${lng.toFixed(6)}`
-        }, {
-          type: 'success',
-          placement: { from: 'top', align: 'right' },
-          time: 3000
+        notify(`Street View opened at ${lat.toFixed(4)}, ${lng.toFixed(4)}`, 'success');
+      }
+      function openFullStreetView() {
+        if (currentSVCoords) openGoogleStreetView(currentSVCoords.lat, currentSVCoords.lon);
+      }
+
+      // ── Load Street View in compare pane ──
+      function loadStreetViewInPane(lat, lon) {
+        const svPane = document.getElementById('streetViewPane');
+        // Remove old placeholder / iframe
+        const old = svPane.querySelector('iframe, .sv-placeholder');
+        if (old) old.remove();
+
+        // Embed Street View via Google Maps embed (works without API key for basic use)
+        const iframe = document.createElement('iframe');
+        iframe.style.cssText = 'width:100%;height:100%;border:none;display:block;';
+        iframe.loading = 'lazy';
+        iframe.allowFullscreen = true;
+        iframe.src = `https://www.google.com/maps/embed/v1/streetview?key=AIzaSyD-9tSrke72PouQMnMX-a7eZSW0jkFMBWY&location=${lat},${lon}&heading=0&pitch=0&fov=90`;
+        svPane.appendChild(iframe);
+
+        document.getElementById('openSVBtn').style.display = 'inline-flex';
+        currentSVCoords = { lat, lon };
+      }
+
+      // ── Load Photo in compare pane ──
+      function loadPhotoInPane(dataURL) {
+        const photoPane = document.getElementById('photoPane');
+        const placeholder = photoPane.querySelector('.photo-placeholder');
+        if (placeholder) placeholder.remove();
+
+        let img = photoPane.querySelector('img');
+        if (!img) {
+          img = document.createElement('img');
+          img.style.cssText = 'width:100%;height:100%;object-fit:contain;display:block;';
+          photoPane.appendChild(img);
+        }
+        img.src = dataURL;
+      }
+
+      // ── Draggable Divider (desktop) ──
+      function setupDividerDrag() {
+        const divider = document.getElementById('compareDivider');
+        const viewport = document.getElementById('compareViewport');
+        let dragging = false;
+
+        divider.addEventListener('mousedown', (e) => {
+          dragging = true;
+          document.body.style.cursor = 'col-resize';
+          document.body.style.userSelect = 'none';
+        });
+        document.addEventListener('mousemove', (e) => {
+          if (!dragging) return;
+          const rect = viewport.getBoundingClientRect();
+          const x = Math.min(Math.max(e.clientX - rect.left, 80), rect.width - 80);
+          const pct = (x / rect.width) * 100;
+          document.getElementById('photoPane').style.flex = `0 0 ${pct}%`;
+          document.getElementById('streetViewPane').style.flex = `0 0 ${100 - pct}%`;
+        });
+        document.addEventListener('mouseup', () => {
+          dragging = false;
+          document.body.style.cursor = '';
+          document.body.style.userSelect = '';
         });
       }
 
+      // ── Drop Zone ──
       function setupDropZone() {
-        const dropZone = document.getElementById('dropZone');
-
-        dropZone.addEventListener('click', () => {
-          document.getElementById('fileInput').click();
-        });
-
-        dropZone.addEventListener('dragover', (e) => {
-          e.preventDefault();
-          dropZone.classList.add('dragover');
-        });
-
-        dropZone.addEventListener('dragleave', () => {
-          dropZone.classList.remove('dragover');
-        });
-
-        dropZone.addEventListener('drop', (e) => {
-          e.preventDefault();
-          dropZone.classList.remove('dragover');
-          const files = e.dataTransfer.files;
-          handleFiles(files);
+        const dz = document.getElementById('dropZone');
+        dz.addEventListener('click', () => document.getElementById('fileInput').click());
+        dz.addEventListener('dragover', (e) => { e.preventDefault(); dz.classList.add('dragover'); });
+        dz.addEventListener('dragleave', () => dz.classList.remove('dragover'));
+        dz.addEventListener('drop', (e) => {
+          e.preventDefault(); dz.classList.remove('dragover');
+          handleFiles(e.dataTransfer.files);
         });
       }
-
       function setupFileInput() {
-        document.getElementById('fileInput').addEventListener('change', (e) => {
-          handleFiles(e.target.files);
-        });
+        document.getElementById('fileInput').addEventListener('change', (e) => handleFiles(e.target.files));
       }
-
       function handleFiles(files) {
-        Array.from(files).forEach(file => {
-          if (file.type.startsWith('image/')) {
-            processImage(file);
-          }
-        });
+        Array.from(files).forEach(f => { if (f.type.startsWith('image/')) processImage(f); });
       }
 
+      // ── Process Image ──
       function processImage(file) {
         const reader = new FileReader();
-        
-        reader.onload = function(e) {
+        reader.onload = function (e) {
           const img = new Image();
-          img.onload = function() {
-            extractEXIF(img, file, e.target.result);
-          };
+          img.onload = () => extractEXIF(img, file, e.target.result);
           img.src = e.target.result;
         };
-        
         reader.readAsDataURL(file);
       }
 
       async function extractEXIF(img, file, dataURL) {
-        console.log('=== Processing image:', file.name, '===');
-        console.log('File size:', file.size, 'bytes');
-        console.log('File type:', file.type);
-        
         try {
-          // Use full exifr parser with all options enabled
           const exifData = await exifr.parse(file, {
-            tiff: true,
-            xmp: true,
-            icc: true,
-            iptc: true,
-            jfif: true,
-            ihdr: true,
-            gps: true,
-            exif: true,
-            ifd0: true,
-            ifd1: true,
-            interop: true,
-            makerNote: false, // Skip maker notes (can be large)
-            userComment: false,
-            translateKeys: true,
-            translateValues: true,
-            reviveValues: true,
-            sanitize: true,
-            mergeOutput: true
+            tiff: true, xmp: true, gps: true, exif: true, ifd0: true,
+            translateKeys: true, translateValues: true, reviveValues: true,
+            sanitize: true, mergeOutput: true
           });
-          
-          console.log('📋 Full EXIF data:', exifData);
-          
+
           let coordinates = null;
-          
-          // Try multiple ways to get GPS coordinates
           if (exifData) {
-            let latitude = null;
-            let longitude = null;
-            
-            // Log all GPS-related fields found
-            const gpsFields = Object.keys(exifData).filter(key => 
-              key.toLowerCase().includes('gps') || 
-              key.toLowerCase().includes('lat') || 
-              key.toLowerCase().includes('lon')
-            );
-            if (gpsFields.length > 0) {
-              console.log('🗺️ GPS-related fields found:', gpsFields);
-              gpsFields.forEach(field => {
-                console.log(`  - ${field}:`, exifData[field]);
-              });
+            let lat = exifData.latitude  ?? exifData.GPSLatitude  ?? null;
+            let lon = exifData.longitude ?? exifData.GPSLongitude ?? null;
+            if (lat !== null && lon !== null && !isNaN(lat) && !isNaN(lon) &&
+                Math.abs(lat) <= 90 && Math.abs(lon) <= 180) {
+              coordinates = { lat: parseFloat(lat), lon: parseFloat(lon) };
             }
-            
-            // Method 1: Direct latitude/longitude (most modern)
-            if (exifData.latitude !== undefined && exifData.longitude !== undefined) {
-              latitude = exifData.latitude;
-              longitude = exifData.longitude;
-              console.log('✅ Method 1 - Direct lat/lon:', latitude, longitude);
-            }
-            // Method 2: GPS tags
-            else if (exifData.GPSLatitude !== undefined && exifData.GPSLongitude !== undefined) {
-              latitude = exifData.GPSLatitude;
-              longitude = exifData.GPSLongitude;
-              console.log('✅ Method 2 - GPS tags:', latitude, longitude);
-            }
-            
-            // Validate and create coordinates
-            if (latitude !== null && longitude !== null && 
-                !isNaN(latitude) && !isNaN(longitude) &&
-                Math.abs(latitude) <= 90 && Math.abs(longitude) <= 180) {
-              coordinates = { lat: parseFloat(latitude), lon: parseFloat(longitude) };
-              console.log('✅✅✅ VALID GPS COORDINATES:', coordinates);
-            } else if (latitude !== null || longitude !== null) {
-              console.log('❌ Invalid GPS coordinates:', {latitude, longitude});
-            } else {
-              console.log('❌ No GPS data found in EXIF');
-            }
-          } else {
-            console.log('❌ No EXIF data extracted from file');
           }
 
           const imageData = {
             name: file.name,
             size: file.size,
             type: file.type,
-            dataURL: dataURL,
+            dataURL,
             exif: exifData || {},
-            coordinates: coordinates,
+            coordinates,
             timestamp: exifData?.DateTimeOriginal || exifData?.DateTime || exifData?.CreateDate || new Date().toISOString(),
-            camera: exifData?.Make && exifData?.Model 
-              ? `${exifData.Make} ${exifData.Model}`.trim() 
-              : exifData?.Make || exifData?.Model || 'Unknown',
-            dimensions: `${img.width}x${img.height}`
+            camera: [exifData?.Make, exifData?.Model].filter(Boolean).join(' ') || 'Unknown',
+            dimensions: `${img.width}×${img.height}`
           };
-          
-          console.log('📸 Camera detected:', imageData.camera);
-          console.log('📅 Timestamp:', imageData.timestamp);
-          console.log('=== End processing ===\n');
 
           loadedImages.push(imageData);
           addImageToList(imageData, loadedImages.length - 1);
-          
+
           if (coordinates) {
             addImageMarker(coordinates, imageData, loadedImages.length - 1);
-            
-            $.notify({
-              icon: 'fas fa-check-circle',
-              message: `✅ GPS FOUND: ${file.name}<br>📍 ${coordinates.lat.toFixed(6)}, ${coordinates.lon.toFixed(6)}`
-            }, {
-              type: 'success',
-              placement: { from: 'top', align: 'right' },
-              time: 5000
-            });
+            notify(`📍 GPS found: ${file.name}`, 'success');
           } else {
-            console.warn('⚠️ This photo has no GPS data');
-            
-            $.notify({
-              icon: 'fas fa-exclamation-triangle',
-              message: `⚠️ NO GPS: ${file.name}<br>📷 Camera: ${imageData.camera}<br>💡 Press F12 to see console details`
-            }, {
-              type: 'warning',
-              placement: { from: 'top', align: 'right' },
-              time: 5000
-            });
+            notify(`⚠️ No GPS: ${file.name}`, 'warning');
           }
-
           updateStats();
-        } catch (error) {
-          console.error('❌ ERROR extracting EXIF from', file.name, ':', error);
-          console.error('Error details:', error.message);
-          console.error('Stack:', error.stack);
-          
-          // Still add the image even if EXIF extraction fails
+        } catch (err) {
           const imageData = {
-            name: file.name,
-            size: file.size,
-            type: file.type,
-            dataURL: dataURL,
-            exif: {},
-            coordinates: null,
-            timestamp: new Date().toISOString(),
-            camera: 'Unknown',
-            dimensions: `${img.width}x${img.height}`
+            name: file.name, size: file.size, type: file.type,
+            dataURL, exif: {}, coordinates: null,
+            timestamp: new Date().toISOString(), camera: 'Unknown',
+            dimensions: `${img.width}×${img.height}`
           };
-
           loadedImages.push(imageData);
           addImageToList(imageData, loadedImages.length - 1);
           updateStats();
-          
-          $.notify({
-            icon: 'fas fa-exclamation-circle',
-            message: `⚠️ EXIF ERROR: ${file.name}<br>Error: ${error.message}<br>Press F12 for details`
-          }, {
-            type: 'danger',
-            placement: { from: 'top', align: 'right' },
-            time: 5000
-          });
+          notify(`EXIF error: ${file.name}`, 'danger');
         }
       }
 
-      function convertDMSToDD(dms, ref) {
-        // This function is kept for backward compatibility but not used with exifr
-        if (!dms || dms.length < 3) return 0;
-        
-        const degrees = dms[0];
-        const minutes = dms[1];
-        const seconds = dms[2];
-        
-        let dd = degrees + minutes / 60 + seconds / 3600;
-        
-        if (ref === 'S' || ref === 'W') {
-          dd = dd * -1;
-        }
-        
-        return dd;
-      }
-
+      // ── Image List Item ──
       function addImageToList(imageData, index) {
-        const imageList = document.getElementById('imageList');
-        
-        if (imageList.querySelector('p')) {
-          imageList.innerHTML = '';
-        }
+        const list = document.getElementById('imageList');
+        if (list.querySelector('div[style]')) list.innerHTML = '';
 
         const item = document.createElement('div');
         item.className = 'image-item';
-        item.dataset.index = index; // Store index for reference
-        
-        const locationBadge = imageData.coordinates 
-          ? '<span class="location-badge location-found"><i class="fas fa-map-marker-alt"></i> Geotagged</span>'
-          : '<span class="location-badge location-missing"><i class="fas fa-map-marker-alt-slash"></i> No GPS</span>';
-
+        item.dataset.index = index;
         item.innerHTML = `
           <img src="${imageData.dataURL}" class="image-thumb" />
           <div class="image-info">
-            <div class="image-name">${imageData.name}</div>
-            <div class="image-meta">
-              ${imageData.dimensions} • ${(imageData.size / 1024).toFixed(1)} KB
-            </div>
-            ${locationBadge}
+            <div class="image-name" title="${imageData.name}">${imageData.name}</div>
+            <div class="image-meta">${imageData.dimensions} · ${(imageData.size/1024).toFixed(1)} KB</div>
           </div>
+          <div class="gps-dot ${imageData.coordinates ? 'yes' : 'no'}" title="${imageData.coordinates ? 'Geotagged' : 'No GPS'}"></div>
         `;
-
-        // Add event listener AFTER setting innerHTML
-        item.addEventListener('click', function(e) {
-          e.preventDefault();
-          e.stopPropagation();
-          selectImage(index);
-        });
-
-        imageList.appendChild(item);
+        item.addEventListener('click', () => selectImage(index));
+        list.appendChild(item);
       }
 
+      // ── Map Marker ──
       function addImageMarker(coordinates, imageData, index) {
         const marker = L.marker([coordinates.lat, coordinates.lon], {
           icon: L.divIcon({
-            className: 'custom-div-icon',
-            html: '<div style="background-color:#e74c3c; width:14px; height:14px; border-radius:50%; border:2px solid white; box-shadow: 0 2px 4px rgba(0,0,0,0.3);"></div>',
-            iconSize: [18, 18],
-            iconAnchor: [9, 9]
+            className: '',
+            html: `<div style="background:#e74c3c;width:14px;height:14px;border-radius:50%;border:2.5px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.35);"></div>`,
+            iconSize: [18,18], iconAnchor: [9,9]
           })
         }).addTo(imageryMap);
 
-        // Create popup content
-        const popupContent = `
-          <div style="text-align: center;">
-            <img src="${imageData.dataURL}" style="max-width: 150px; max-height: 100px; border-radius: 5px; margin-bottom: 8px;" />
-            <div style="font-weight: bold; margin-bottom: 5px;">${imageData.name}</div>
-            <div style="font-size: 11px; color: #666;">
-              LAT: ${coordinates.lat.toFixed(6)}°<br>
-              LON: ${coordinates.lon.toFixed(6)}°
+        marker.bindPopup(`
+          <div style="text-align:center;width:160px;">
+            <img src="${imageData.dataURL}" style="width:100%;height:90px;object-fit:cover;border-radius:6px;margin-bottom:8px;">
+            <div style="font-weight:700;font-size:12px;margin-bottom:4px;">${imageData.name}</div>
+            <div style="font-size:11px;color:#555;">
+              ${coordinates.lat.toFixed(5)}°, ${coordinates.lon.toFixed(5)}°
             </div>
           </div>
-        `;
-        
-        marker.bindPopup(popupContent);
-
-        // Single click on marker immediately selects the image
-        marker.on('click', function(e) {
-          // Immediately select the image and display details
-          selectImage(index);
-        });
-
+        `);
+        marker.on('click', () => selectImage(index));
         imageMarkers.push(marker);
+        fitAllMarkers();
+      }
 
-        // Fit map to show all markers
+      function fitAllMarkers() {
         if (imageMarkers.length > 0) {
-          const group = L.featureGroup(imageMarkers);
-          imageryMap.fitBounds(group.getBounds().pad(0.1));
+          const grp = L.featureGroup(imageMarkers);
+          imageryMap.fitBounds(grp.getBounds().pad(0.15));
         }
       }
 
+      // ── Select Image ──
       function selectImage(index) {
         selectedImageIndex = index;
-        const imageData = loadedImages[index];
+        const img = loadedImages[index];
 
-        // Update active state in list
-        const imageItems = document.querySelectorAll('.image-item');
-        imageItems.forEach((item, i) => {
-          item.classList.toggle('active', i === index);
+        // Highlight list item
+        document.querySelectorAll('.image-item').forEach((el, i) => {
+          el.classList.toggle('active', i === index);
         });
 
-        // Scroll selected item into view
-        if (imageItems[index]) {
-          imageItems[index].scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-        }
+        // Update compare pane
+        loadPhotoInPane(img.dataURL);
 
-        // Show details panel with smooth transition
-        const detailsPanel = document.getElementById('imageDetails');
-        detailsPanel.style.display = 'block';
-        
-        // Load image immediately
-        const previewImg = document.getElementById('selectedImagePreview');
-        previewImg.src = imageData.dataURL;
-
-        // Display EXIF data
-        const exifPanel = document.getElementById('exifData');
-        exifPanel.innerHTML = '';
-
-        const exifItems = [
-          { label: 'File Name', value: imageData.name },
-          { label: 'Dimensions', value: imageData.dimensions },
-          { label: 'Size', value: `${(imageData.size / 1024).toFixed(2)} KB` },
-          { label: 'Camera', value: imageData.camera },
-          { label: 'Date/Time', value: imageData.timestamp },
-        ];
-
-        if (imageData.coordinates) {
-          exifItems.push(
-            { label: 'Latitude', value: imageData.coordinates.lat.toFixed(6) + '°' },
-            { label: 'Longitude', value: imageData.coordinates.lon.toFixed(6) + '°' }
-          );
+        if (img.coordinates) {
+          loadStreetViewInPane(img.coordinates.lat, img.coordinates.lon);
         } else {
-          exifItems.push({ label: 'GPS', value: 'Not available' });
+          // Reset SV pane
+          const svPane = document.getElementById('streetViewPane');
+          const existing = svPane.querySelector('iframe');
+          if (existing) existing.remove();
+          if (!svPane.querySelector('.sv-placeholder')) {
+            const ph = document.createElement('div');
+            ph.className = 'sv-placeholder';
+            ph.innerHTML = `<i class="fas fa-street-view"></i><p>No GPS coordinates available for Street View</p>`;
+            svPane.appendChild(ph);
+          }
+          document.getElementById('openSVBtn').style.display = 'none';
+          currentSVCoords = null;
         }
 
-        if (imageData.exif.ISO) {
-          exifItems.push({ label: 'ISO', value: imageData.exif.ISO });
-        }
-        if (imageData.exif.FNumber) {
-          exifItems.push({ label: 'Aperture', value: `f/${imageData.exif.FNumber}` });
-        }
-        if (imageData.exif.ExposureTime) {
-          exifItems.push({ label: 'Shutter Speed', value: `1/${Math.round(1/imageData.exif.ExposureTime)}s` });
+        // EXIF strip
+        document.getElementById('ec-camera').textContent = img.camera;
+        document.getElementById('ec-dims').textContent = img.dimensions;
+        document.getElementById('ec-coords').textContent = img.coordinates
+          ? `${img.coordinates.lat.toFixed(5)}°, ${img.coordinates.lon.toFixed(5)}°`
+          : 'No GPS';
+        const ts = img.timestamp instanceof Date
+          ? img.timestamp.toLocaleString()
+          : (typeof img.timestamp === 'string' ? img.timestamp.slice(0,19).replace('T',' ') : '—');
+        document.getElementById('ec-date').textContent = ts;
+
+        document.getElementById('exifStrip').style.display = 'flex';
+        document.getElementById('actionBar').style.display = 'flex';
+
+        // Pan map
+        if (img.coordinates) {
+          imageryMap.setView([img.coordinates.lat, img.coordinates.lon], 15, { animate: true, duration: .5 });
+          setTimeout(() => { if (imageMarkers[index]) imageMarkers[index].openPopup(); }, 350);
         }
 
-        exifItems.forEach(item => {
-          const div = document.createElement('div');
-          div.className = 'exif-item';
-          div.innerHTML = `
-            <span class="exif-label">${item.label}:</span>
-            <span class="exif-value">${item.value}</span>
-          `;
-          exifPanel.appendChild(div);
-        });
-
-        // Pan map to image location smoothly
-        if (imageData.coordinates) {
-          imageryMap.setView([imageData.coordinates.lat, imageData.coordinates.lon], 15, {
-            animate: true,
-            duration: 0.5
-          });
-          
-          // Highlight the marker briefly
-          setTimeout(() => {
-            if (imageMarkers[index]) {
-              imageMarkers[index].openPopup();
-            }
-          }, 300);
+        // On mobile auto-switch to compare tab
+        if (window.innerWidth <= 991) {
+          const compareBtn = document.querySelectorAll('.mobile-tabs .tab-btn')[2];
+          showMobileTab('compare', compareBtn);
         }
 
-        // Show success notification
-        $.notify({
-          icon: 'fas fa-image',
-          message: `Selected: ${imageData.name}`
-        }, {
-          type: 'info',
-          placement: { from: 'bottom', align: 'right' },
-          time: 1500
-        });
+        notify(`Selected: ${img.name}`, 'info');
       }
 
+      // ── Stats ──
       function updateStats() {
         document.getElementById('totalImages').textContent = loadedImages.length;
-        const geotagged = loadedImages.filter(img => img.coordinates).length;
-        document.getElementById('geotaggedImages').textContent = geotagged;
+        document.getElementById('geotaggedImages').textContent = loadedImages.filter(i => i.coordinates).length;
+        refreshMetaTable(); // ← add this (highlights active row)
       }
 
+      // ── Actions ──
       function loadFromURL() {
-        const url = prompt('Enter image URL (supports direct links, or social media image URLs):');
-        if (url) {
-          fetch(url)
-            .then(response => response.blob())
-            .then(blob => {
-              const file = new File([blob], 'image_from_url.jpg', { type: blob.type });
-              processImage(file);
-            })
-            .catch(err => {
-              $.notify({
-                icon: 'fas fa-times',
-                message: 'Failed to load image from URL. Try downloading it first.'
-              }, {
-                type: 'danger',
-                placement: { from: 'top', align: 'right' },
-                time: 3000
-              });
-            });
-        }
+        const url = prompt('Enter image URL:');
+        if (!url) return;
+        fetch(url).then(r => r.blob()).then(blob => {
+          processImage(new File([blob], 'url_image.jpg', { type: blob.type }));
+        }).catch(() => notify('Failed to load image from URL', 'danger'));
       }
 
       function saveToIncident() {
         if (selectedImageIndex === null) return;
-        
-        const imageData = loadedImages[selectedImageIndex];
-        
-        if (!imageData.coordinates) {
-          $.notify({
-            icon: 'fas fa-exclamation-triangle',
-            message: 'This image has no GPS data. Please add location manually on the map.'
-          }, {
-            type: 'warning',
-            placement: { from: 'top', align: 'right' },
-            time: 3000
-          });
-          return;
-        }
-
-        window.location.href = '{% url "dashboard:incident_add" %}?lat=' + imageData.coordinates.lat + '&lon=' + imageData.coordinates.lon;
+        const img = loadedImages[selectedImageIndex];
+        if (!img.coordinates) { notify('No GPS data on this image', 'warning'); return; }
+        window.location.href = '{% url "dashboard:incident_add" %}?lat=' + img.coordinates.lat + '&lon=' + img.coordinates.lon;
       }
 
       function downloadImage() {
         if (selectedImageIndex === null) return;
-        
-        const imageData = loadedImages[selectedImageIndex];
+        const img = loadedImages[selectedImageIndex];
         const a = document.createElement('a');
-        a.href = imageData.dataURL;
-        a.download = imageData.name;
-        a.click();
+        a.href = img.dataURL; a.download = img.name; a.click();
       }
 
       function shareLocation() {
         if (selectedImageIndex === null) return;
-        
-        const imageData = loadedImages[selectedImageIndex];
-        
-        if (!imageData.coordinates) {
-          alert('This image has no GPS coordinates to share.');
-          return;
-        }
-
-        const googleMapsURL = `https://www.google.com/maps?q=${imageData.coordinates.lat},${imageData.coordinates.lon}`;
-        
+        const img = loadedImages[selectedImageIndex];
+        if (!img.coordinates) { alert('No GPS coordinates to share.'); return; }
+        const url = `https://www.google.com/maps?q=${img.coordinates.lat},${img.coordinates.lon}`;
         if (navigator.share) {
-          navigator.share({
-            title: 'Image Location',
-            text: `Location from ${imageData.name}`,
-            url: googleMapsURL
-          });
+          navigator.share({ title: 'Image Location', text: `From: ${img.name}`, url });
         } else {
-          navigator.clipboard.writeText(googleMapsURL);
-          $.notify({
-            icon: 'fas fa-check',
-            message: 'Location link copied to clipboard'
-          }, {
-            type: 'success',
-            placement: { from: 'top', align: 'right' },
-            time: 2000
-          });
+          navigator.clipboard.writeText(url);
+          notify('Location link copied!', 'success');
         }
       }
 
       function removeImage() {
         if (selectedImageIndex === null) return;
-        
-        if (confirm('Remove this image from the list?')) {
-          // Remove marker
-          if (loadedImages[selectedImageIndex].coordinates) {
-            imageryMap.removeLayer(imageMarkers[selectedImageIndex]);
-            imageMarkers.splice(selectedImageIndex, 1);
-          }
-          
-          // Remove from list
-          loadedImages.splice(selectedImageIndex, 1);
-          
-          // Rebuild list
-          const imageList = document.getElementById('imageList');
-          imageList.innerHTML = loadedImages.length === 0 
-            ? '<p class="text-muted text-center">No images loaded yet</p>'
-            : '';
-          
+        if (!confirm('Remove this image?')) return;
+        if (loadedImages[selectedImageIndex].coordinates) {
+          imageryMap.removeLayer(imageMarkers[selectedImageIndex]);
+        }
+        loadedImages.splice(selectedImageIndex, 1);
+        imageMarkers.splice(selectedImageIndex, 1);
+
+        const list = document.getElementById('imageList');
+        list.innerHTML = '';
+        if (loadedImages.length === 0) {
+          list.innerHTML = '<div style="padding:24px;text-align:center;color:var(--text-secondary);font-size:12px;"><i class="fas fa-inbox fa-2x mb-2 d-block" style="opacity:.3;"></i>No images loaded yet</div>';
+        } else {
           imageMarkers = [];
           loadedImages.forEach((img, i) => {
             addImageToList(img, i);
-            if (img.coordinates) {
-              addImageMarker(img.coordinates, img, i);
-            }
+            if (img.coordinates) addImageMarker(img.coordinates, img, i);
           });
-          
-          document.getElementById('imageDetails').style.display = 'none';
-          selectedImageIndex = null;
-          updateStats();
         }
+
+        // Reset compare pane
+        const photoPane = document.getElementById('photoPane');
+        const old = photoPane.querySelector('img');
+        if (old) old.remove();
+        if (!photoPane.querySelector('.photo-placeholder')) {
+          const ph = document.createElement('div');
+          ph.className = 'photo-placeholder';
+          ph.innerHTML = `<i class="fas fa-image"></i><p>Select a geotagged image to compare</p>`;
+          photoPane.appendChild(ph);
+        }
+        const svPane = document.getElementById('streetViewPane');
+        const svIframe = svPane.querySelector('iframe');
+        if (svIframe) svIframe.remove();
+        if (!svPane.querySelector('.sv-placeholder')) {
+          const ph = document.createElement('div');
+          ph.className = 'sv-placeholder';
+          ph.innerHTML = `<i class="fas fa-street-view"></i><p>GPS coordinates needed for Street View</p>`;
+          svPane.appendChild(ph);
+        }
+        document.getElementById('exifStrip').style.display = 'none';
+        document.getElementById('actionBar').style.display = 'none';
+        document.getElementById('openSVBtn').style.display = 'none';
+        selectedImageIndex = null;
+        currentSVCoords = null;
+        updateStats();
+      }
+
+      // ── Notify helper ──
+      function notify(msg, type='info') {
+        const icons = { success:'fas fa-check-circle', warning:'fas fa-exclamation-triangle', danger:'fas fa-times-circle', info:'fas fa-info-circle' };
+        $.notify({ icon: icons[type] || icons.info, message: msg }, {
+          type,
+          placement: { from: 'bottom', align: 'right' },
+          time: 3000
+        });
+      }
+
+      // ── Metadata Table ──
+      function refreshMetaTable() {
+        const tbody   = document.getElementById('metaTbody');
+        const empty   = document.getElementById('metaEmptyState');
+        const wrap    = document.getElementById('metaTableWrap');
+        const footer  = document.getElementById('metaFooter');
+        const badge   = document.getElementById('metaBadge');
+        const csvBtn  = document.getElementById('exportCSVBtn');
+        const jsonBtn = document.getElementById('copyJSONBtn');
+
+        badge.textContent = `${loadedImages.length} record${loadedImages.length !== 1 ? 's' : ''}`;
+
+        if (loadedImages.length === 0) {
+          empty.style.display  = 'block';
+          wrap.style.display   = 'none';
+          footer.style.display = 'none';
+          csvBtn.style.display = jsonBtn.style.display = 'none';
+          return;
+        }
+
+        empty.style.display  = 'none';
+        wrap.style.display   = 'block';
+        footer.style.display = 'flex';
+        csvBtn.style.display = jsonBtn.style.display = 'inline-flex';
+
+        tbody.innerHTML = '';
+        let totalBytes = 0;
+        loadedImages.forEach((img, i) => {
+          totalBytes += img.size;
+          const hasGPS = !!img.coordinates;
+          const lat  = hasGPS ? img.coordinates.lat.toFixed(6) : '—';
+          const lon  = hasGPS ? img.coordinates.lon.toFixed(6) : '—';
+          const ts   = img.timestamp instanceof Date
+            ? img.timestamp.toLocaleString()
+            : (typeof img.timestamp === 'string' ? img.timestamp.slice(0,19).replace('T',' ') : '—');
+          const isActive = i === selectedImageIndex;
+
+          const tr = document.createElement('tr');
+          tr.style.cssText = isActive
+            ? 'background:var(--accent-light);cursor:pointer;'
+            : 'cursor:pointer;';
+          tr.innerHTML = `
+            <td style="padding:8px 14px;color:var(--text-secondary);font-weight:600;">${i + 1}</td>
+            <td style="padding:6px 14px;">
+              <img src="${img.dataURL}" style="width:44px;height:34px;object-fit:cover;border-radius:5px;border:1px solid var(--panel-border);">
+            </td>
+            <td style="padding:8px 14px;font-weight:600;max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="${img.name}">${img.name}</td>
+            <td style="padding:8px 14px;color:var(--text-secondary);">${img.camera}</td>
+            <td style="padding:8px 14px;color:var(--text-secondary);">${img.dimensions}</td>
+            <td style="padding:8px 14px;color:var(--text-secondary);">${(img.size/1024).toFixed(1)} KB</td>
+            <td style="padding:8px 14px;font-family:monospace;font-size:11px;">${lat}</td>
+            <td style="padding:8px 14px;font-family:monospace;font-size:11px;">${lon}</td>
+            <td style="padding:8px 14px;color:var(--text-secondary);">${ts}</td>
+            <td style="padding:8px 14px;text-align:center;">
+              <span style="display:inline-block;width:10px;height:10px;border-radius:50%;background:${hasGPS ? 'var(--success)' : 'var(--danger)'};"
+                    title="${hasGPS ? 'Geotagged' : 'No GPS'}"></span>
+            </td>
+            <td style="padding:8px 14px;text-align:center;">
+              <button class="btn btn-sm" onclick="selectImage(${i})"
+                style="font-size:10px;padding:3px 10px;background:var(--accent-light);color:var(--accent);border:none;border-radius:5px;font-weight:600;">
+                <i class="fas fa-eye"></i> Select
+              </button>
+            </td>
+          `;
+          tr.addEventListener('click', (e) => {
+            if (e.target.tagName === 'BUTTON' || e.target.closest('button')) return;
+            selectImage(i);
+          });
+          tbody.appendChild(tr);
+        });
+
+        // Footer summary
+        const geo = loadedImages.filter(i => i.coordinates).length;
+        document.getElementById('mf-total').textContent  = loadedImages.length;
+        document.getElementById('mf-geo').textContent    = geo;
+        document.getElementById('mf-nogps').textContent  = loadedImages.length - geo;
+        document.getElementById('mf-size').textContent   = totalBytes > 1048576
+          ? (totalBytes/1048576).toFixed(2) + ' MB'
+          : (totalBytes/1024).toFixed(1) + ' KB';
+        document.getElementById('mf-time').textContent   = new Date().toLocaleTimeString();
+      }
+
+      function exportMetaCSV() {
+        const headers = ['#','Filename','Camera','Dimensions','Size (KB)','Latitude','Longitude','DateTime','GPS'];
+        const rows = loadedImages.map((img, i) => [
+          i+1, img.name, img.camera, img.dimensions,
+          (img.size/1024).toFixed(1),
+          img.coordinates ? img.coordinates.lat.toFixed(6) : '',
+          img.coordinates ? img.coordinates.lon.toFixed(6) : '',
+          typeof img.timestamp === 'string' ? img.timestamp.slice(0,19) : '',
+          img.coordinates ? 'Yes' : 'No'
+        ]);
+        const csv = [headers, ...rows].map(r => r.map(v => `"${v}"`).join(',')).join('\n');
+        const a = document.createElement('a');
+        a.href = 'data:text/csv;charset=utf-8,' + encodeURIComponent(csv);
+        a.download = `imagery_metadata_${Date.now()}.csv`;
+        a.click();
+        notify('CSV exported successfully', 'success');
+      }
+
+      function copyMetaJSON() {
+        const data = loadedImages.map(img => ({
+          name: img.name, camera: img.camera, dimensions: img.dimensions,
+          size_kb: +(img.size/1024).toFixed(1),
+          latitude:  img.coordinates?.lat ?? null,
+          longitude: img.coordinates?.lon ?? null,
+          timestamp: img.timestamp, geotagged: !!img.coordinates
+        }));
+        navigator.clipboard.writeText(JSON.stringify(data, null, 2))
+          .then(() => notify('JSON copied to clipboard', 'success'))
+          .catch(() => notify('Copy failed', 'danger'));
       }
     </script>
   </body>

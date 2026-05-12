@@ -1,0 +1,76 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Anomaly Details - KDF GEOINT</title>
+    <link rel="stylesheet" href="{% static 'kaiadmin-lite-1.2.0/assets/css/bootstrap.min.css' %}">
+    <link rel="stylesheet" href="{% static 'kaiadmin-lite-1.2.0/assets/css/kaiadmin.min.css' %}">
+    <link rel="stylesheet" href="{% static 'css/threat_analysis.css' %}">
+</head>
+<body>
+    <div class="wrapper">
+        {% include 'dashboard/includes/sidebar.html' %}
+        
+        <div class="main-panel">
+            {% include 'dashboard/includes/header.html' %}
+            
+            <div class="container-fluid">
+                <div class="page-inner">
+                    <div class="d-flex align-items-left align-items-md-center flex-column flex-md-row pt-2 pb-4">
+                        <div>
+                            <h3 class="fw-bold mb-3">Anomaly Details</h3>
+                            <h6 class="op-7 mb-2">Comprehensive anomaly analysis and historical tracking</h6>
+                        </div>
+                        <div class="ms-md-auto py-2 py-md-0">
+                            <a href="{% url 'threat_analysis:dashboard' %}" class="btn btn-label-info btn-round">
+                                <i class="fa fa-arrow-left"></i> Back to Dashboard
+                            </a>
+                        </div>
+                    </div>
+                    
+                    {% if anomalies %}
+                        <div class="row">
+                            {% for anomaly in anomalies %}
+                                <div class="col-lg-6 mb-4">
+                                    <div class="threat-card threat-level-high">
+                                        <h5 class="mb-3">{{ anomaly.entity_name }}</h5>
+                                        <p>{{ anomaly.description }}</p>
+                                        <div class="threat-item-details mt-3">
+                                            <div class="threat-item-detail">
+                                                <i class="fas fa-calendar"></i>
+                                                <span id="timestamp_{{ forloop.counter }}"></span>
+                                            </div>
+                                            <div class="threat-item-detail">
+                                                <i class="fas fa-chart-bar"></i>
+                                                Confidence: {{ anomaly.confidence|floatformat:1 }}%
+                                            </div>
+                                        </div>
+                                        <div class="mt-3">
+                                            <span class="anomaly-badge">{{ anomaly.severity|upper }}</span>
+                                        </div>
+                                    </div>
+                                </div>
+                            {% endfor %}
+                        </div>
+                    {% else %}
+                        <div class="threat-card">
+                            <div class="empty-state">
+                                <div class="empty-state-icon">
+                                    <i class="fas fa-check-circle" style="color: #00ff9f;"></i>
+                                </div>
+                                <div class="empty-state-text">No anomalies detected</div>
+                                <small class="text-secondary">System operating normally</small>
+                            </div>
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <script src="{% static 'kaiadmin-lite-1.2.0/assets/js/core/jquery-3.7.1.min.js' %}"></script>
+    <script src="{% static 'kaiadmin-lite-1.2.0/assets/js/core/bootstrap.bundle.min.js' %}"></script>
+</body>
+</html>

@@ -23,6 +23,164 @@
     <link rel="stylesheet" href="{% static 'kaiadmin-lite-1.2.0/assets/css/plugins.min.css' %}" />
     <link rel="stylesheet" href="{% static 'kaiadmin-lite-1.2.0/assets/css/kaiadmin.min.css' %}" />
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <!-- Advanced Analytics Theme CSS Variables and Styles -->
+    <style>
+      :root {
+        --bg-deep:    #050a0f;
+        --bg-panel:   #0b1520;
+        --bg-card:    #0f1e2e;
+        --bg-card2:   #112030;
+        --border:     #1a3a52;
+        --border-glow:#1e5f8a;
+        --accent:     #00d4ff;
+        --accent2:    #00ff9f;
+        --accent3:    #ff4d6a;
+        --accent4:    #ffaa00;
+        --text-pri:   #e8f4fd;
+        --text-sec:   #7ba8c4;
+        --text-dim:   #3d6b88;
+        --font-head:  'Rajdhani', sans-serif;
+        --font-mono:  'Share Tech Mono', monospace;
+        --radius:     4px;
+        --radius-lg:  8px;
+        --glow:       0 0 20px rgba(0, 212, 255, 0.15);
+        --glow-strong:0 0 30px rgba(0, 212, 255, 0.3);
+      }
+      body {
+        background: var(--bg-deep);
+        color: var(--text-pri);
+        font-family: var(--font-head);
+      }
+      body::before {
+        content: '';
+        position: fixed;
+        top: 0; left: 0;
+        width: 100%; height: 100%;
+        background: repeating-linear-gradient(
+          0deg,
+          transparent,
+          transparent 2px,
+          rgba(0, 212, 255, 0.015) 2px,
+          rgba(0, 212, 255, 0.015) 4px
+        );
+        pointer-events: none;
+        z-index: 9999;
+      }
+      .main-panel { background: var(--bg-deep); }
+      .container  { max-width: 100% !important; padding: 0 24px; }
+      .page-inner { padding: 20px 0; }
+      .page-header {
+        border-bottom: 1px solid var(--border);
+        padding-bottom: 16px;
+        margin-bottom: 24px;
+      }
+      .page-header h3 {
+        font-family: var(--font-head);
+        font-size: 28px;
+        font-weight: 700;
+        letter-spacing: 3px;
+        text-transform: uppercase;
+        color: var(--accent);
+        text-shadow: 0 0 20px rgba(0,212,255,0.5);
+        margin: 0;
+      }
+      .breadcrumbs .nav-home a,
+      .breadcrumbs .nav-item a { color: var(--text-sec); }
+      .breadcrumbs .separator { color: var(--text-dim); }
+      .page-header .text-muted { color: var(--text-sec) !important; font-family: var(--font-mono); font-size: 12px; }
+      .card, .card-stats, .card-round {
+        background: var(--bg-card);
+        border: 1px solid var(--border);
+        border-radius: var(--radius-lg);
+        box-shadow: none;
+        margin-bottom: 20px;
+      }
+      .card-header {
+        background: var(--bg-card2);
+        border-bottom: 1px solid var(--border);
+        padding: 14px 20px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+      }
+      .card-title {
+        font-family: var(--font-head);
+        font-size: 15px;
+        font-weight: 600;
+        letter-spacing: 1.5px;
+        text-transform: uppercase;
+        color: var(--accent);
+        margin: 0;
+      }
+      .table {
+        color: var(--text-pri);
+        font-family: var(--font-mono);
+        font-size: 13px;
+      }
+      .table thead th {
+        border-bottom: 1px solid var(--border-glow);
+        color: var(--accent);
+      }
+      .table-striped tbody tr:nth-of-type(odd) {
+        background: var(--bg-panel);
+      }
+      .table-hover tbody tr:hover {
+        background: var(--bg-card2);
+      }
+      .modal-content {
+        background: var(--bg-card);
+        color: var(--text-pri);
+        border: 1px solid var(--border-glow);
+        border-radius: var(--radius-lg);
+      }
+      .form-control, .form-select {
+        background: var(--bg-panel);
+        color: var(--text-pri);
+        border: 1px solid var(--border);
+      }
+      .form-control:focus, .form-select:focus {
+        border-color: var(--accent);
+        box-shadow: 0 0 0 2px rgba(0,212,255,0.15);
+      }
+      .btn-primary {
+        background: var(--accent);
+        border-color: var(--accent);
+        color: #0b1520;
+      }
+      .btn-primary:hover, .btn-primary:focus {
+        background: var(--accent2);
+        border-color: var(--accent2);
+        color: #0b1520;
+      }
+      .btn-danger {
+        background: var(--accent3);
+        border-color: var(--accent3);
+        color: #fff;
+      }
+      .btn-danger:hover, .btn-danger:focus {
+        background: #c82333;
+        border-color: #c82333;
+      }
+      .alert-info {
+        background: rgba(0,212,255,0.08);
+        color: var(--accent);
+        border-color: var(--accent);
+      }
+      .alert-danger {
+        background: rgba(255,77,106,0.08);
+        color: var(--accent3);
+        border-color: var(--accent3);
+      }
+      .alert-success {
+        background: rgba(0,255,159,0.08);
+        color: var(--accent2);
+        border-color: var(--accent2);
+      }
+      .alert {
+        border-radius: var(--radius);
+      }
+    </style>
   </head>
   <body>
     <div class="wrapper">
@@ -57,6 +215,27 @@
                         <div class="numbers">
                           <p class="card-category">Total Analysis</p>
                           <h4 class="card-title">245</h4>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+              <!-- ArcGIS AllSource Style Card -->
+              <div class="col-sm-6 col-md-3">
+                <div class="card card-stats card-round" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: #fff;">
+                  <div class="card-body">
+                    <div class="row align-items-center">
+                      <div class="col-icon">
+                        <div class="icon-big text-center icon-dark bubble-shadow-small">
+                          <i class="fas fa-layer-group"></i>
+                        </div>
+                      </div>
+                      <div class="col col-stats ms-3 ms-sm-0">
+                        <div class="numbers">
+                          <p class="card-category" style="color:#fff;">AllSource Analysis</p>
+                          <h4 class="card-title" style="color:#fff;">Intelligence Fusion</h4>
+                          <span style="font-size:13px; color:#e0e0e0;">Multi-source data integration & advanced intelligence analytics</span>
                         </div>
                       </div>
                     </div>

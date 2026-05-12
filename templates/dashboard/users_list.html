@@ -3,370 +3,806 @@
 <html lang="en">
   <head>
     <meta http-equiv="X-UA-Compatible" content="IE=edge" />
-    <title>User Management - KDF GEOINT</title>
+    <title>User Management — KDF GEOINT</title>
     <meta content="width=device-width, initial-scale=1.0, shrink-to-fit=no" name="viewport" />
-    <link rel="icon" href="{% static 'kaiadmin-lite-1.2.0/assets/img/kaiadmin/favicon.ico' %}" type="image/x-icon" />
+    <link rel="icon" href="{% static 'assets/img/logo.png' %}" type="image/png" />
 
-    <!-- Fonts and icons -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@400;500;600;700&family=Inter:wght@300;400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+
     <script src="{% static 'kaiadmin-lite-1.2.0/assets/js/plugin/webfont/webfont.min.js' %}"></script>
     <script>
       WebFont.load({
         google: { families: ["Public Sans:300,400,500,600,700"] },
         custom: {
-          families: [
-            "Font Awesome 5 Solid",
-            "Font Awesome 5 Regular",
-            "Font Awesome 5 Brands",
-            "simple-line-icons",
-          ],
+          families: ["Font Awesome 5 Solid","Font Awesome 5 Regular","Font Awesome 5 Brands","simple-line-icons"],
           urls: ["{% static 'kaiadmin-lite-1.2.0/assets/css/fonts.min.css' %}"],
         },
-        active: function () {
-          sessionStorage.fonts = true;
-        },
+        active: function () { sessionStorage.fonts = true; },
       });
     </script>
 
-    <!-- CSS Files -->
     <link rel="stylesheet" href="{% static 'kaiadmin-lite-1.2.0/assets/css/bootstrap.min.css' %}" />
     <link rel="stylesheet" href="{% static 'kaiadmin-lite-1.2.0/assets/css/plugins.min.css' %}" />
     <link rel="stylesheet" href="{% static 'kaiadmin-lite-1.2.0/assets/css/kaiadmin.min.css' %}" />
+
+    <style>
+      /* ── TOKENS ───────────────────────────────────────────────── */
+      :root {
+        --bg-root:       #060d14;
+        --bg-base:       #08111a;
+        --bg-surface:    #0c1923;
+        --bg-raised:     #0f2030;
+        --bg-hover:      #122535;
+        --border-dim:    rgba(0,180,220,0.10);
+        --border-mid:    rgba(0,180,220,0.22);
+        --border-bright: rgba(0,180,220,0.45);
+        --accent:        #00c8ef;
+        --accent-dim:    rgba(0,200,239,0.10);
+        --success:       #00e5a0;
+        --success-dim:   rgba(0,229,160,0.10);
+        --danger:        #ff4f6e;
+        --danger-dim:    rgba(255,79,110,0.10);
+        --warning:       #f5a623;
+        --warning-dim:   rgba(245,166,35,0.10);
+        --info-dim:      rgba(0,200,239,0.08);
+        --text-primary:  #ddeef8;
+        --text-secondary:#6a97b5;
+        --text-muted:    #2e5570;
+        --font-display:  'Rajdhani', sans-serif;
+        --font-body:     'Inter', sans-serif;
+        --font-mono:     'JetBrains Mono', monospace;
+        --radius:        6px;
+        --radius-lg:     10px;
+        --radius-xl:     14px;
+        --transition:    160ms ease;
+      }
+
+      *, *::before, *::after { box-sizing: border-box; }
+
+      body {
+        background: var(--bg-root);
+        color: var(--text-primary);
+        font-family: var(--font-body);
+        font-size: 14px; line-height: 1.6;
+        -webkit-font-smoothing: antialiased;
+      }
+      body::before {
+        content: ''; position: fixed; inset: 0;
+        background: repeating-linear-gradient(
+          0deg, transparent, transparent 3px,
+          rgba(0,200,239,0.012) 3px, rgba(0,200,239,0.012) 4px
+        );
+        pointer-events: none; z-index: 9998;
+      }
+
+      /* ── LAYOUT ───────────────────────────────────────────────── */
+      .main-panel { background: var(--bg-root); }
+      .container  { max-width: 100% !important; padding: 0 24px; }
+      .page-inner { padding: 24px 0 40px; }
+
+      /* ── PAGE HEADER ──────────────────────────────────────────── */
+      .page-header {
+        display: flex; align-items: flex-end; justify-content: space-between;
+        flex-wrap: wrap; gap: 12px;
+        padding-bottom: 20px; margin-bottom: 28px;
+        border-bottom: 1px solid var(--border-dim);
+        position: relative;
+      }
+      .page-header::after {
+        content: ''; position: absolute; left: 0; bottom: -1px;
+        width: 80px; height: 2px; background: var(--accent); border-radius: 2px;
+      }
+      .page-header-eyebrow {
+        font-family: var(--font-mono); font-size: 10px;
+        letter-spacing: 2.5px; text-transform: uppercase;
+        color: var(--accent); opacity: .7; margin-bottom: 6px;
+      }
+      .page-header h3 {
+        font-family: var(--font-display); font-size: 24px; font-weight: 700;
+        letter-spacing: 2.5px; text-transform: uppercase;
+        color: var(--text-primary); margin: 0; line-height: 1;
+      }
+      .page-header h3 span { color: var(--accent); }
+      .breadcrumbs {
+        display: flex; align-items: center; gap: 6px;
+        list-style: none; padding: 0; margin: 10px 0 0; flex-wrap: wrap;
+      }
+      .breadcrumbs .nav-item a, .breadcrumbs .nav-home a {
+        color: var(--text-secondary); text-decoration: none;
+        font-size: 12px; transition: color var(--transition);
+      }
+      .breadcrumbs .nav-item a:hover,
+      .breadcrumbs .nav-home a:hover { color: var(--accent); }
+      .breadcrumbs .separator { color: var(--text-muted); font-size: 10px; }
+
+      .status-badge {
+        display: inline-flex; align-items: center; gap: 6px;
+        background: var(--accent-dim); border: 1px solid var(--border-mid);
+        border-radius: var(--radius); padding: 5px 12px;
+        font-family: var(--font-mono); font-size: 10px;
+        letter-spacing: 1.5px; text-transform: uppercase; color: var(--accent);
+        white-space: nowrap;
+      }
+      .status-badge::before {
+        content: ''; width: 6px; height: 6px; border-radius: 50%;
+        background: var(--accent); box-shadow: 0 0 6px var(--accent);
+        animation: pulse-dot 2s infinite;
+      }
+      @keyframes pulse-dot { 0%,100%{opacity:1} 50%{opacity:.4} }
+
+      /* ── ALERTS ───────────────────────────────────────────────── */
+      .alert {
+        display: flex; align-items: flex-start; gap: 12px;
+        padding: 13px 16px; border-radius: var(--radius-lg);
+        border: 1px solid; margin-bottom: 20px; font-size: 13px; position: relative;
+      }
+      .alert-success { background: var(--success-dim); border-color: rgba(0,229,160,0.3);  color: var(--success); }
+      .alert-danger,
+      .alert-error   { background: var(--danger-dim);  border-color: rgba(255,79,110,0.3); color: var(--danger); }
+      .alert-info    { background: var(--accent-dim);  border-color: var(--border-mid);    color: var(--accent); }
+      .alert .btn-close {
+        position: absolute; top: 13px; right: 14px;
+        background: none; border: none; cursor: pointer;
+        opacity: .5; color: inherit; font-size: 12px; transition: opacity var(--transition);
+      }
+      .alert .btn-close:hover { opacity: 1; }
+
+      /* ── STAT CARDS ───────────────────────────────────────────── */
+      .stats-grid {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 16px;
+        margin-bottom: 24px;
+      }
+      .stat-card {
+        background: var(--bg-surface);
+        border: 1px solid var(--border-dim);
+        border-radius: var(--radius-xl);
+        padding: 18px 20px;
+        display: flex; align-items: center; gap: 16px;
+        box-shadow: 0 4px 20px rgba(0,0,0,0.25);
+        animation: fadeUp .3s ease both;
+        transition: border-color var(--transition), transform var(--transition);
+        overflow: hidden; position: relative;
+      }
+      .stat-card::before {
+        content: ''; position: absolute; top: 0; left: 0;
+        width: 3px; height: 100%;
+        border-radius: 0 2px 2px 0;
+      }
+      .stat-card:hover { border-color: var(--border-mid); transform: translateY(-2px); }
+      .stat-card:nth-child(1)::before { background: var(--accent); }
+      .stat-card:nth-child(1) { animation-delay: 0ms; }
+      .stat-card:nth-child(2)::before { background: var(--success); }
+      .stat-card:nth-child(2) { animation-delay: 50ms; }
+      .stat-card:nth-child(3)::before { background: var(--accent); }
+      .stat-card:nth-child(3) { animation-delay: 100ms; }
+      .stat-card:nth-child(4)::before { background: var(--warning); }
+      .stat-card:nth-child(4) { animation-delay: 150ms; }
+
+      .stat-icon {
+        width: 44px; height: 44px; flex-shrink: 0;
+        border-radius: var(--radius-lg);
+        display: flex; align-items: center; justify-content: center;
+        font-size: 16px; border: 1px solid;
+      }
+      .stat-icon-blue   { background: var(--accent-dim);  border-color: var(--border-mid);               color: var(--accent);  }
+      .stat-icon-green  { background: var(--success-dim); border-color: rgba(0,229,160,0.25);             color: var(--success); }
+      .stat-icon-cyan   { background: var(--info-dim);    border-color: rgba(0,200,239,0.2);              color: var(--accent);  }
+      .stat-icon-amber  { background: var(--warning-dim); border-color: rgba(245,166,35,0.25);            color: var(--warning); }
+
+      .stat-content {}
+      .stat-label {
+        font-family: var(--font-mono); font-size: 9px;
+        letter-spacing: 2px; text-transform: uppercase;
+        color: var(--text-muted); margin-bottom: 4px;
+      }
+      .stat-value {
+        font-family: var(--font-display); font-size: 28px; font-weight: 700;
+        color: var(--text-primary); line-height: 1;
+      }
+
+      @keyframes fadeUp { from{opacity:0;transform:translateY(10px)} to{opacity:1;transform:translateY(0)} }
+
+      /* ── FILTER CARD ──────────────────────────────────────────── */
+      .filter-card {
+        background: var(--bg-surface);
+        border: 1px solid var(--border-dim);
+        border-radius: var(--radius-xl);
+        overflow: hidden;
+        margin-bottom: 20px;
+        animation: fadeUp .3s ease .2s both;
+      }
+      .filter-card-header {
+        background: var(--bg-raised);
+        border-bottom: 1px solid var(--border-dim);
+        padding: 13px 20px;
+        display: flex; align-items: center; gap: 10px;
+      }
+      .filter-card-header-icon {
+        width: 26px; height: 26px; border-radius: var(--radius);
+        background: var(--accent-dim); border: 1px solid var(--border-mid);
+        display: flex; align-items: center; justify-content: center;
+        color: var(--accent); font-size: 11px;
+      }
+      .filter-card-title {
+        font-family: var(--font-display); font-size: 12px; font-weight: 600;
+        letter-spacing: 2px; text-transform: uppercase; color: var(--text-secondary);
+      }
+      .filter-card-body { padding: 16px 20px; }
+      .filter-row {
+        display: grid;
+        grid-template-columns: 1fr 1fr 1fr auto;
+        gap: 10px; align-items: end;
+      }
+
+      /* ── FORM CONTROLS ────────────────────────────────────────── */
+      .field-label {
+        font-family: var(--font-body); font-size: 10px; font-weight: 600;
+        letter-spacing: 0.8px; text-transform: uppercase;
+        color: var(--text-secondary); display: block; margin-bottom: 6px;
+      }
+      .form-control, .form-select {
+        width: 100%;
+        background: var(--bg-raised);
+        color: var(--text-primary);
+        border: 1px solid var(--border-mid);
+        border-radius: var(--radius);
+        padding: 9px 14px;
+        font-family: var(--font-body); font-size: 13px;
+        outline: none; transition: border-color var(--transition), box-shadow var(--transition);
+      }
+      .form-select {
+        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%236a97b5' stroke-width='1.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");
+        background-repeat: no-repeat; background-position: right 12px center;
+        padding-right: 34px; cursor: pointer; appearance: none;
+      }
+      .form-control:focus, .form-select:focus {
+        border-color: var(--accent);
+        box-shadow: 0 0 0 3px rgba(0,200,239,0.12);
+        background-color: var(--bg-hover);
+      }
+      .form-control::placeholder { color: var(--text-muted); }
+      .form-select option, select option {
+        background: #0f2030; color: #ddeef8;
+      }
+      .search-input-wrap { position: relative; }
+      .search-input-wrap i {
+        position: absolute; top: 50%; left: 12px;
+        transform: translateY(-50%);
+        color: var(--text-muted); font-size: 11px; pointer-events: none;
+      }
+      .search-input-wrap .form-control { padding-left: 34px; }
+
+      /* ── MAIN CARD ────────────────────────────────────────────── */
+      .main-card {
+        background: var(--bg-surface);
+        border: 1px solid var(--border-dim);
+        border-radius: var(--radius-xl);
+        box-shadow: 0 4px 24px rgba(0,0,0,0.3);
+        overflow: hidden;
+        animation: fadeUp .3s ease .3s both;
+      }
+      .main-card-header {
+        background: var(--bg-raised);
+        border-bottom: 1px solid var(--border-dim);
+        padding: 15px 20px;
+        display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px;
+      }
+      .main-card-header-left { display: flex; align-items: center; gap: 12px; }
+      .main-card-icon {
+        width: 32px; height: 32px; border-radius: var(--radius);
+        background: var(--accent-dim); border: 1px solid var(--border-mid);
+        display: flex; align-items: center; justify-content: center;
+        color: var(--accent); font-size: 13px;
+      }
+      .main-card-title {
+        font-family: var(--font-display); font-size: 13px; font-weight: 600;
+        letter-spacing: 2px; text-transform: uppercase; color: var(--text-primary); margin: 0;
+      }
+      .main-card-subtitle {
+        font-family: var(--font-mono); font-size: 10px;
+        color: var(--text-secondary); letter-spacing: 1px; margin-top: 1px;
+      }
+
+      /* ── ADD BUTTON ───────────────────────────────────────────── */
+      .btn-add {
+        display: inline-flex; align-items: center; gap: 7px;
+        padding: 9px 18px;
+        background: var(--accent); border: 1px solid var(--accent);
+        border-radius: var(--radius);
+        font-family: var(--font-display); font-size: 11px; font-weight: 600;
+        letter-spacing: 1.5px; text-transform: uppercase;
+        color: #060d14; text-decoration: none; cursor: pointer;
+        box-shadow: 0 2px 12px rgba(0,200,239,0.25);
+        transition: all var(--transition); white-space: nowrap;
+      }
+      .btn-add:hover {
+        background: #22d9ff; border-color: #22d9ff; color: #060d14;
+        box-shadow: 0 4px 18px rgba(0,200,239,0.4); transform: translateY(-1px);
+      }
+      .btn-add i { font-size: 10px; }
+      .btn-search {
+        display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+        padding: 9px 20px;
+        background: var(--accent); border: 1px solid var(--accent);
+        border-radius: var(--radius);
+        font-family: var(--font-display); font-size: 11px; font-weight: 600;
+        letter-spacing: 1.5px; text-transform: uppercase;
+        color: #060d14; cursor: pointer;
+        box-shadow: 0 2px 10px rgba(0,200,239,0.2);
+        transition: all var(--transition); white-space: nowrap;
+      }
+      .btn-search:hover {
+        background: #22d9ff; border-color: #22d9ff;
+        box-shadow: 0 4px 14px rgba(0,200,239,0.35);
+      }
+      .btn-search i { font-size: 11px; }
+
+      /* ── TABLE ────────────────────────────────────────────────── */
+      .table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+
+      table.users-table {
+        width: 100%; border-collapse: separate; border-spacing: 0;
+        color: var(--text-primary); font-family: var(--font-body); font-size: 13px;
+      }
+      table.users-table thead tr { background: var(--bg-raised); }
+      table.users-table thead th {
+        font-family: var(--font-mono); font-size: 10px; font-weight: 500;
+        letter-spacing: 2px; text-transform: uppercase; color: var(--accent);
+        border-top: none; border-bottom: 1px solid var(--border-mid);
+        padding: 13px 16px; white-space: nowrap;
+      }
+      table.users-table thead th:first-child { padding-left: 20px; }
+      table.users-table thead th:last-child  { padding-right: 20px; text-align: center; }
+
+      table.users-table tbody tr {
+        border-bottom: 1px solid var(--border-dim);
+        transition: background var(--transition);
+      }
+      table.users-table tbody tr:last-child { border-bottom: none; }
+      table.users-table tbody tr:nth-child(odd)       { background: var(--bg-raised); }
+      table.users-table tbody tr:hover                { background: var(--bg-hover) !important; }
+
+      table.users-table tbody td {
+        padding: 13px 16px; vertical-align: middle; border-top: none;
+      }
+      table.users-table tbody td:first-child { padding-left: 20px; }
+      table.users-table tbody td:last-child  { padding-right: 20px; text-align: center; }
+
+      /* Row counter */
+      .td-counter {
+        font-family: var(--font-mono); font-size: 11px; color: var(--text-muted);
+      }
+      /* Avatar */
+      .user-avatar-wrap { display: flex; align-items: center; }
+      .user-avatar-img {
+        width: 32px; height: 32px; border-radius: 50%;
+        border: 1px solid var(--border-mid); object-fit: cover;
+      }
+      .user-avatar-fallback {
+        width: 32px; height: 32px; border-radius: 50%;
+        background: var(--accent-dim); border: 1px solid var(--border-mid);
+        display: flex; align-items: center; justify-content: center;
+        font-family: var(--font-display); font-size: 13px; font-weight: 700;
+        color: var(--accent); text-transform: uppercase; flex-shrink: 0;
+      }
+      /* Username */
+      .td-username { font-weight: 500; color: var(--text-primary); }
+      /* Full name */
+      .td-fullname { color: var(--text-secondary); font-size: 12px; }
+      /* Email */
+      .td-email {
+        font-family: var(--font-mono); font-size: 11px;
+        color: var(--text-secondary); letter-spacing: 0.3px;
+      }
+      /* Date */
+      .td-date {
+        font-family: var(--font-mono); font-size: 11px; color: var(--text-secondary);
+      }
+      /* Empty */
+      .td-empty {
+        text-align: center; color: var(--text-muted);
+        font-family: var(--font-mono); font-size: 12px; letter-spacing: 1px;
+        padding: 40px !important;
+      }
+
+      /* ── BADGES ───────────────────────────────────────────────── */
+      .badge-pill {
+        display: inline-flex; align-items: center; gap: 5px;
+        padding: 3px 10px; border-radius: 20px;
+        font-family: var(--font-mono); font-size: 10px;
+        font-weight: 500; letter-spacing: 1px; text-transform: uppercase;
+        border: 1px solid; white-space: nowrap;
+      }
+      .badge-pill::before {
+        content: ''; width: 5px; height: 5px; border-radius: 50%; flex-shrink: 0;
+      }
+      .bp-admin    { background:var(--danger-dim);  border-color:rgba(255,79,110,0.3);  color:var(--danger);  }
+      .bp-admin::before    { background:var(--danger); }
+      .bp-analyst  { background:var(--accent-dim);  border-color:var(--border-mid);     color:var(--accent);  }
+      .bp-analyst::before  { background:var(--accent); }
+      .bp-operator { background:var(--warning-dim); border-color:rgba(245,166,35,0.3); color:var(--warning); }
+      .bp-operator::before { background:var(--warning); }
+      .bp-viewer   { background:rgba(106,151,181,0.1); border-color:rgba(106,151,181,0.25); color:var(--text-secondary); }
+      .bp-viewer::before   { background:var(--text-secondary); }
+      .bp-active   { background:var(--success-dim); border-color:rgba(0,229,160,0.3);   color:var(--success); }
+      .bp-active::before   { background:var(--success); box-shadow:0 0 5px var(--success); animation:pulse-dot 2s infinite; }
+      .bp-inactive { background:rgba(46,85,112,0.15); border-color:rgba(46,85,112,0.3); color:var(--text-muted); }
+      .bp-inactive::before { background:var(--text-muted); }
+
+      /* ── ACTION BUTTONS ───────────────────────────────────────── */
+      .action-group { display: inline-flex; align-items: center; gap: 6px; }
+      .btn-action {
+        display: inline-flex; align-items: center; justify-content: center;
+        width: 30px; height: 30px; border: 1px solid; border-radius: var(--radius);
+        background: transparent; cursor: pointer; font-size: 11px;
+        text-decoration: none; transition: all var(--transition);
+      }
+      .btn-action-edit   { border-color: var(--border-mid); color: var(--accent); }
+      .btn-action-edit:hover   { background: var(--accent-dim); border-color: var(--border-bright); color: var(--accent); }
+      .btn-action-delete { border-color: rgba(255,79,110,0.2); color: var(--danger); }
+      .btn-action-delete:hover { background: var(--danger-dim); border-color: rgba(255,79,110,0.5); color: var(--danger); }
+
+      /* ── FOOTER ───────────────────────────────────────────────── */
+      .footer {
+        background: var(--bg-base);
+        border-top: 1px solid var(--border-dim);
+        padding: 14px 28px;
+        font-family: var(--font-mono); font-size: 10px;
+        letter-spacing: 1.5px; text-transform: uppercase; color: var(--text-muted);
+      }
+
+      /* ══════════════════════════════════════════════════════════
+         RESPONSIVE BREAKPOINTS
+      ══════════════════════════════════════════════════════════ */
+
+      /* ── Tablet landscape (992px–1199px) ────────────────────── */
+      @media (max-width: 1199px) and (min-width: 992px) {
+        .container { padding: 0 18px; }
+        .stats-grid { grid-template-columns: repeat(4, 1fr); gap: 12px; }
+        .stat-value { font-size: 24px; }
+        .filter-row { grid-template-columns: 1fr 1fr 1fr auto; gap: 8px; }
+      }
+
+      /* ── Tablet portrait (768px–991px) ─────────────────────── */
+      @media (max-width: 991px) {
+        .container { padding: 0 16px; }
+        .page-inner { padding: 20px 0 36px; }
+        .page-header { flex-wrap: wrap; gap: 10px; }
+        .page-header h3 { font-size: 20px; }
+
+        /* Stats: 2×2 grid */
+        .stats-grid { grid-template-columns: repeat(2, 1fr); gap: 12px; }
+        .stat-card { padding: 16px; gap: 12px; }
+        .stat-icon { width: 38px; height: 38px; font-size: 14px; }
+        .stat-value { font-size: 24px; }
+
+        /* Filter: 2 cols + full-width button */
+        .filter-row {
+          grid-template-columns: 1fr 1fr;
+          grid-template-rows: auto auto;
+        }
+        .filter-row > *:last-child {
+          grid-column: 1 / -1;
+        }
+        .btn-search { width: 100%; }
+
+        /* Hide less important columns */
+        .col-hide-md { display: none; }
+
+        .main-card-header { flex-wrap: wrap; }
+        .btn-add { width: 100%; justify-content: center; }
+      }
+
+      /* ── Mobile large (576px–767px) ─────────────────────────── */
+      @media (max-width: 767px) {
+        .container { padding: 0 12px; }
+        .page-inner { padding: 16px 0 28px; }
+
+        .page-header { flex-direction: column; align-items: flex-start; gap: 8px; }
+        .page-header h3 { font-size: 18px; letter-spacing: 2px; }
+        .status-badge { align-self: flex-start; }
+        .breadcrumbs { flex-wrap: wrap; }
+
+        /* Stats: 2×2 stays */
+        .stats-grid { grid-template-columns: repeat(2, 1fr); gap: 10px; margin-bottom: 16px; }
+        .stat-card { padding: 14px 12px; gap: 10px; }
+        .stat-icon { width: 34px; height: 34px; font-size: 13px; border-radius: var(--radius); }
+        .stat-value { font-size: 22px; }
+        .stat-label { font-size: 8px; letter-spacing: 1.5px; }
+
+        /* Filter: all stacked */
+        .filter-row { grid-template-columns: 1fr; gap: 10px; }
+        .filter-row > *:last-child { grid-column: unset; }
+
+        /* Mobile card table */
+        table.users-table thead { display: none; }
+        table.users-table,
+        table.users-table tbody,
+        table.users-table tr,
+        table.users-table td { display: block; width: 100%; }
+        table.users-table tbody tr {
+          background: var(--bg-raised) !important;
+          border: 1px solid var(--border-dim);
+          border-radius: var(--radius-lg);
+          margin-bottom: 10px; padding: 14px 14px 10px;
+        }
+        table.users-table tbody tr:hover { background: var(--bg-hover) !important; }
+        table.users-table tbody td {
+          padding: 5px 0 !important;
+          border: none; display: flex; align-items: center; gap: 10px;
+        }
+        table.users-table tbody td:first-child { padding-left: 0 !important; }
+        table.users-table tbody td:last-child  {
+          padding-right: 0 !important;
+          justify-content: flex-start; margin-top: 8px;
+          border-top: 1px solid var(--border-dim); padding-top: 10px !important;
+          text-align: left;
+        }
+        table.users-table tbody td[data-label]::before {
+          content: attr(data-label);
+          font-family: var(--font-mono); font-size: 9px;
+          letter-spacing: 1.5px; text-transform: uppercase;
+          color: var(--text-muted); min-width: 72px; flex-shrink: 0;
+        }
+        table.users-table tbody td[data-label=""]::before { display: none; }
+        table.users-table tbody td[data-label="Operator"]::before { display: none; }
+
+        /* Hide counter column entirely on mobile */
+        table.users-table tbody td[data-label="#"] { display: none; }
+
+        .footer { padding: 12px 12px; }
+        .footer .d-flex { flex-direction: column; gap: 4px; align-items: center !important; text-align: center; }
+      }
+
+      /* ── Mobile small (up to 575px) ─────────────────────────── */
+      @media (max-width: 575px) {
+        .container { padding: 0 10px; }
+        .page-inner { padding: 14px 0 22px; }
+        .page-header h3 { font-size: 16px; letter-spacing: 1.5px; }
+        .page-header-eyebrow { font-size: 9px; }
+
+        /* Stats: stay 2-col but even smaller */
+        .stats-grid { grid-template-columns: repeat(2, 1fr); gap: 8px; }
+        .stat-card { padding: 12px 10px; gap: 8px; }
+        .stat-icon { width: 30px; height: 30px; font-size: 12px; }
+        .stat-value { font-size: 20px; }
+
+        .filter-card-body { padding: 14px; }
+        .filter-card-header { padding: 11px 14px; }
+        .form-control, .form-select { font-size: 12px; padding: 8px 10px; }
+        .search-input-wrap .form-control { padding-left: 30px; }
+
+        .main-card-header { padding: 12px 14px; }
+        .main-card-icon { width: 28px; height: 28px; font-size: 11px; }
+        .main-card-title { font-size: 12px; letter-spacing: 1.5px; }
+
+        .badge-pill { font-size: 9px; padding: 2px 8px; }
+        .btn-add { font-size: 10px; padding: 8px 14px; }
+        .btn-search { font-size: 10px; padding: 8px 14px; }
+        .btn-action { width: 28px; height: 28px; font-size: 10px; }
+      }
+
+      /* ── Extra small — narrow phones (up to 380px) ──────────── */
+      @media (max-width: 380px) {
+        .container { padding: 0 8px; }
+        .stats-grid { grid-template-columns: repeat(2, 1fr); gap: 6px; }
+        .stat-card { padding: 10px 8px; gap: 7px; }
+        .stat-icon { width: 28px; height: 28px; font-size: 11px; }
+        .stat-value { font-size: 18px; }
+        .stat-label { font-size: 8px; }
+        .page-header h3 { font-size: 15px; }
+        .status-badge { font-size: 9px; padding: 3px 8px; }
+        .badge-pill { font-size: 8px; padding: 2px 7px; }
+        .btn-add, .btn-search { font-size: 10px; padding: 7px 10px; }
+      }
+    </style>
   </head>
   <body>
     <div class="wrapper">
-      <!-- Sidebar -->
       {% include 'dashboard/includes/sidebar.html' %}
-      <!-- End Sidebar -->
 
       <div class="main-panel">
-        <div class="main-header">
-          <div class="main-header-logo">
-            <div class="logo-header" data-background-color="dark">
-              <a href="{% url 'dashboard:dashboard' %}" class="logo">
-                <img src="{% static 'kaiadmin-lite-1.2.0/assets/img/kaiadmin/logo_light.svg' %}" alt="navbar brand" class="navbar-brand" height="20" />
-              </a>
-              <div class="nav-toggle">
-                <button class="btn btn-toggle toggle-sidebar">
-                  <i class="gg-menu-right"></i>
-                </button>
-                <button class="btn btn-toggle sidenav-toggler">
-                  <i class="gg-menu-left"></i>
-                </button>
-              </div>
-              <button class="topbar-toggler more">
-                <i class="gg-more-vertical-alt"></i>
-              </button>
-            </div>
-          </div>
-
-          <!-- Navbar Header -->
-          <nav class="navbar navbar-header navbar-header-transparent navbar-expand-lg border-bottom">
-            <div class="container-fluid">
-              <nav class="navbar navbar-header-left navbar-expand-lg navbar-form nav-search p-0 d-none d-lg-flex">
-                <div class="input-group">
-                  <div class="input-group-prepend">
-                    <button type="submit" class="btn btn-search pe-1">
-                      <i class="fa fa-search search-icon"></i>
-                    </button>
-                  </div>
-                  <input type="text" placeholder="Search ..." class="form-control" />
-                </div>
-              </nav>
-
-              <ul class="navbar-nav topbar-nav ms-md-auto align-items-center">
-                <li class="nav-item topbar-icon dropdown hidden-caret">
-                  <a class="nav-link dropdown-toggle" href="#" id="notifDropdown" role="button" data-bs-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
-                    <i class="fa fa-bell"></i>
-                    <span class="notification">0</span>
-                  </a>
-                  <ul class="dropdown-menu notif-box animated fadeIn" aria-labelledby="notifDropdown">
-                    <li>
-                      <div class="dropdown-title">
-                        You have 0 new notifications
-                      </div>
-                    </li>
-                  </ul>
-                </li>
-                <li class="nav-item topbar-icon dropdown hidden-caret">
-                  <a class="nav-link" data-bs-toggle="dropdown" href="#" aria-expanded="false">
-                    <i class="fas fa-layer-group"></i>
-                  </a>
-                  <div class="dropdown-menu quick-actions animated fadeIn">
-                    <div class="quick-actions-header">
-                      <span class="title mb-1">Quick Actions</span>
-                      <span class="subtitle op-7">Shortcuts</span>
-                    </div>
-                  </div>
-                </li>
-                <li class="nav-item topbar-user dropdown hidden-caret">
-                  <a class="dropdown-toggle profile-pic" data-bs-toggle="dropdown" href="#" aria-expanded="false">
-                    <div class="avatar-sm">
-                      <img src="{{ user.get_profile_picture_url }}" alt="..." class="avatar-img rounded-circle" />
-                    </div>
-                    <span class="profile-username">
-                      <span class="op-7">Hi,</span>
-                      <span class="fw-bold">{{ user.get_full_name|default:user.username|default:"User" }}</span>
-                    </span>
-                  </a>
-                  <ul class="dropdown-menu dropdown-user animated fadeIn">
-                    <div class="dropdown-user-scroll scrollbar-outer">
-                      <li>
-                        <div class="user-box">
-                          <div class="avatar-lg">
-                            <img src="{{ user.get_profile_picture_url }}" alt="image profile" class="avatar-img rounded" />
-                          </div>
-                          <div class="u-text">
-                            <h4>{{ user.get_full_name|default:user.username }}</h4>
-                            <p class="text-muted">{{ user.email }}</p>
-                            <a href="{% url 'account:profile_settings' %}" class="btn btn-xs btn-secondary btn-sm">View Profile</a>
-                          </div>
-                        </div>
-                      </li>
-                      <li>
-                        <div class="dropdown-divider"></div>
-                        <a class="dropdown-item" href="{% url 'account:profile_settings' %}">My Profile</a>
-                        <a class="dropdown-item" href="{% url 'account:profile_settings' %}">Account Setting</a>
-                        <div class="dropdown-divider"></div>
-                        <a class="dropdown-item" href="{% url 'account:logout' %}">Logout</a>
-                      </li>
-                    </div>
-                  </ul>
-                </li>
-              </ul>
-            </div>
-          </nav>
-          <!-- End Navbar -->
-        </div>
+        {% include 'dashboard/includes/header.html' %}
 
         <div class="container">
           <div class="page-inner">
+
             <!-- Page Header -->
             <div class="page-header">
-              <h3 class="fw-bold mb-3">
-                <i class="fas fa-users me-2"></i>User Management
-              </h3>
-              <ul class="breadcrumbs mb-3">
-                <li class="nav-home">
-                  <a href="{% url 'dashboard:dashboard' %}">
-                    <i class="icon-home"></i>
-                  </a>
-                </li>
-                <li class="separator">
-                  <i class="icon-arrow-right"></i>
-                </li>
-                <li class="nav-item">
-                  <a href="#">Users</a>
-                </li>
-              </ul>
+              <div>
+                <div class="page-header-eyebrow">KDF GEOINT / Admin</div>
+                <h3>User <span>Management</span></h3>
+                <ul class="breadcrumbs">
+                  <li class="nav-home"><a href="{% url 'dashboard:dashboard' %}"><i class="icon-home"></i></a></li>
+                  <li class="separator"><i class="icon-arrow-right"></i></li>
+                  <li class="nav-item"><a href="#">Users</a></li>
+                </ul>
+              </div>
+              <span class="status-badge">Admin Console</span>
             </div>
 
-            <!-- Messages -->
+            <!-- Alerts -->
             {% if messages %}
               {% for message in messages %}
                 <div class="alert alert-{{ message.tags }} alert-dismissible fade show" role="alert">
                   {{ message }}
-                  <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                  <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close">
+                    <i class="fa fa-times"></i>
+                  </button>
                 </div>
               {% endfor %}
             {% endif %}
 
-            <!-- Statistics Cards -->
-            <div class="row mb-4">
-              <div class="col-md-3">
-                <div class="card card-stats card-round">
-                  <div class="card-body">
-                    <div class="row align-items-center">
-                      <div class="col-icon">
-                        <div class="icon-big text-center icon-primary bubble-shadow-small">
-                          <i class="fas fa-users"></i>
-                        </div>
-                      </div>
-                      <div class="col col-stats ms-3 ms-sm-0">
-                        <div class="numbers">
-                          <p class="card-category">Total Users</p>
-                          <h4 class="card-title">{{ total_users }}</h4>
-                        </div>
-                      </div>
-                    </div>
-                  </div>
+            <!-- ── STAT CARDS ────────────────────────────────── -->
+            <div class="stats-grid">
+              <div class="stat-card">
+                <div class="stat-icon stat-icon-blue"><i class="fas fa-users"></i></div>
+                <div class="stat-content">
+                  <div class="stat-label">Total Users</div>
+                  <div class="stat-value">{{ total_users }}</div>
                 </div>
               </div>
-              <div class="col-md-3">
-                <div class="card card-stats card-round">
-                  <div class="card-body">
-                    <div class="row align-items-center">
-                      <div class="col-icon">
-                        <div class="icon-big text-center icon-success bubble-shadow-small">
-                          <i class="fas fa-user-check"></i>
-                        </div>
-                      </div>
-                      <div class="col col-stats ms-3 ms-sm-0">
-                        <div class="numbers">
-                          <p class="card-category">Active Users</p>
-                          <h4 class="card-title">{{ active_users }}</h4>
-                        </div>
-                      </div>
-                    </div>
-                  </div>
+              <div class="stat-card">
+                <div class="stat-icon stat-icon-green"><i class="fas fa-user-check"></i></div>
+                <div class="stat-content">
+                  <div class="stat-label">Active</div>
+                  <div class="stat-value">{{ active_users }}</div>
                 </div>
               </div>
-              <div class="col-md-3">
-                <div class="card card-stats card-round">
-                  <div class="card-body">
-                    <div class="row align-items-center">
-                      <div class="col-icon">
-                        <div class="icon-big text-center icon-info bubble-shadow-small">
-                          <i class="fas fa-user-shield"></i>
-                        </div>
-                      </div>
-                      <div class="col col-stats ms-3 ms-sm-0">
-                        <div class="numbers">
-                          <p class="card-category">Staff</p>
-                          <h4 class="card-title">{{ staff_users }}</h4>
-                        </div>
-                      </div>
-                    </div>
-                  </div>
+              <div class="stat-card">
+                <div class="stat-icon stat-icon-cyan"><i class="fas fa-user-shield"></i></div>
+                <div class="stat-content">
+                  <div class="stat-label">Staff</div>
+                  <div class="stat-value">{{ staff_users }}</div>
                 </div>
               </div>
-              <div class="col-md-3">
-                <div class="card card-stats card-round">
-                  <div class="card-body">
-                    <div class="row align-items-center">
-                      <div class="col-icon">
-                        <div class="icon-big text-center icon-warning bubble-shadow-small">
-                          <i class="fas fa-user-cog"></i>
-                        </div>
-                      </div>
-                      <div class="col col-stats ms-3 ms-sm-0">
-                        <div class="numbers">
-                          <p class="card-category">Administrators</p>
-                          <h4 class="card-title">{{ admin_users }}</h4>
-                        </div>
-                      </div>
-                    </div>
-                  </div>
+              <div class="stat-card">
+                <div class="stat-icon stat-icon-amber"><i class="fas fa-user-cog"></i></div>
+                <div class="stat-content">
+                  <div class="stat-label">Admins</div>
+                  <div class="stat-value">{{ admin_users }}</div>
                 </div>
               </div>
             </div>
 
-            <!-- Search and Filter -->
-            <div class="row mb-4">
-              <div class="col-md-12">
-                <div class="card">
-                  <div class="card-body">
-                    <form method="get" class="row g-3">
-                      <div class="col-md-4">
-                        <input type="text" name="q" class="form-control" placeholder="Search users..." value="{{ query }}">
+            <!-- ── FILTER ─────────────────────────────────────── -->
+            <div class="filter-card">
+              <div class="filter-card-header">
+                <div class="filter-card-header-icon"><i class="fa fa-filter"></i></div>
+                <span class="filter-card-title">Filter &amp; Search</span>
+              </div>
+              <div class="filter-card-body">
+                <form method="get">
+                  <div class="filter-row">
+                    <div>
+                      <label class="field-label">Search</label>
+                      <div class="search-input-wrap">
+                        <i class="fa fa-search"></i>
+                        <input type="text" name="q" class="form-control"
+                               placeholder="Name or email…" value="{{ query }}" />
                       </div>
-                      <div class="col-md-3">
-                        <select name="role" class="form-select">
-                          <option value="">All Roles</option>
-                          <option value="admin" {% if role_filter == 'admin' %}selected{% endif %}>Admin</option>
-                          <option value="analyst" {% if role_filter == 'analyst' %}selected{% endif %}>Analyst</option>
-                          <option value="operator" {% if role_filter == 'operator' %}selected{% endif %}>Operator</option>
-                          <option value="viewer" {% if role_filter == 'viewer' %}selected{% endif %}>Viewer</option>
-                        </select>
-                      </div>
-                      <div class="col-md-3">
-                        <select name="status" class="form-select">
-                          <option value="">All Status</option>
-                          <option value="active" {% if status_filter == 'active' %}selected{% endif %}>Active</option>
-                          <option value="inactive" {% if status_filter == 'inactive' %}selected{% endif %}>Inactive</option>
-                        </select>
-                      </div>
-                      <div class="col-md-2">
-                        <button type="submit" class="btn btn-primary w-100">
-                          <i class="fas fa-search me-1"></i>Search
-                        </button>
-                      </div>
-                    </form>
+                    </div>
+                    <div>
+                      <label class="field-label">Role</label>
+                      <select name="role" class="form-select">
+                        <option value="">All Roles</option>
+                        <option value="admin"    {% if role_filter == 'admin'    %}selected{% endif %}>Admin</option>
+                        <!-- <option value="analyst"  {% if role_filter == 'analyst'  %}selected{% endif %}>Analyst</option> -->
+                        <option value="editor" {% if role_filter == 'editor' %}selected{% endif %}>Editor | FIT</option>
+                        <option value="viewer"   {% if role_filter == 'viewer'   %}selected{% endif %}>Viewer</option>
+                      </select>
+                    </div>
+                    <div>
+                      <label class="field-label">Status</label>
+                      <select name="status" class="form-select">
+                        <option value="">All Status</option>
+                        <option value="active"   {% if status_filter == 'active'   %}selected{% endif %}>Active</option>
+                        <option value="inactive" {% if status_filter == 'inactive' %}selected{% endif %}>Inactive</option>
+                      </select>
+                    </div>
+                    <div>
+                      <label class="field-label" style="visibility:hidden;">Go</label>
+                      <button type="submit" class="btn-search">
+                        <i class="fa fa-search"></i> Search
+                      </button>
+                    </div>
                   </div>
-                </div>
+                </form>
               </div>
             </div>
 
-            <!-- Users Table -->
-            <div class="row">
-              <div class="col-md-12">
-                <div class="card">
-                  <div class="card-header">
-                    <div class="d-flex align-items-center">
-                      <h4 class="card-title">Users</h4>
-                      <a href="{% url 'dashboard:user_add' %}" class="btn btn-primary btn-round ms-auto">
-                        <i class="fa fa-plus"></i>
-                        Add User
-                      </a>
-                    </div>
-                  </div>
-                  <div class="card-body">
-                    <div class="table-responsive">
-                      <table class="table table-hover">
-                        <thead>
-                          <tr>
-                            <th>#</th>
-                            <th>Avatar</th>
-                            <th>Username</th>
-                            <th>Full Name</th>
-                            <th>Email</th>
-                            <th>Role</th>
-                            <th>Status</th>
-                            <th>Joined</th>
-                            <th>Actions</th>
-                          </tr>
-                        </thead>
-                        <tbody>
-                          {% for user_obj in users %}
-                            <tr>
-                              <td>{{ forloop.counter }}</td>
-                              <td>
-                                <div class="avatar avatar-sm">
-                                  <img src="{{ user_obj.get_profile_picture_url }}" alt="{{ user_obj.username }}" class="avatar-img rounded-circle">
-                                </div>
-                              </td>
-                              <td>{{ user_obj.username }}</td>
-                              <td>{{ user_obj.get_full_name|default:"-" }}</td>
-                              <td>{{ user_obj.email }}</td>
-                              <td>
-                                <span class="badge 
-                                  {% if user_obj.role == 'admin' %}badge-danger
-                                  {% elif user_obj.role == 'analyst' %}badge-info
-                                  {% elif user_obj.role == 'operator' %}badge-warning
-                                  {% else %}badge-secondary{% endif %}">
-                                  {{ user_obj.get_role_display|default:user_obj.role }}
-                                </span>
-                              </td>
-                              <td>
-                                {% if user_obj.is_active %}
-                                  <span class="badge badge-success">Active</span>
-                                {% else %}
-                                  <span class="badge badge-danger">Inactive</span>
-                                {% endif %}
-                              </td>
-                              <td>{{ user_obj.date_joined|date:"M d, Y" }}</td>
-                              <td>
-                                <div class="btn-group" role="group">
-                                  <a href="{% url 'dashboard:user_edit' user_obj.id %}" class="btn btn-sm btn-warning" title="Edit">
-                                    <i class="fas fa-edit"></i>
-                                  </a>
-                                  {% if user_obj.id != request.user.id %}
-                                    <a href="{% url 'dashboard:user_delete' user_obj.id %}" class="btn btn-sm btn-danger" title="Delete">
-                                      <i class="fas fa-trash"></i>
-                                    </a>
-                                  {% endif %}
-                                </div>
-                              </td>
-                            </tr>
-                          {% empty %}
-                            <tr>
-                              <td colspan="9" class="text-center">No users found</td>
-                            </tr>
-                          {% endfor %}
-                        </tbody>
-                      </table>
-                    </div>
+            <!-- ── USERS TABLE ────────────────────────────────── -->
+            <div class="main-card">
+              <div class="main-card-header">
+                <div class="main-card-header-left">
+                  <div class="main-card-icon"><i class="fa fa-users"></i></div>
+                  <div>
+                    <div class="main-card-title">Operator Roster</div>
+                    <div class="main-card-subtitle">All registered accounts</div>
                   </div>
                 </div>
+                <a href="{% url 'dashboard:user_add' %}" class="btn-add">
+                  <i class="fa fa-plus"></i> Add User
+                </a>
+              </div>
+
+              <div class="table-wrap">
+                <table class="users-table">
+                  <thead>
+                    <tr>
+                      <th>#</th>
+                      <th>Operator</th>
+                      <th>Full Name</th>
+                      <th class="col-hide-md">Email</th>
+                      <th>Role</th>
+                      <th>Status</th>
+                      <th class="col-hide-md">Joined</th>
+                      <th>Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {% for user_obj in users %}
+                    <tr>
+                      <td data-label="#"><span class="td-counter">{{ forloop.counter }}</span></td>
+                      <td data-label="Operator">
+                        <div class="user-avatar-wrap" style="gap:10px; display:flex; align-items:center;">
+                          <div class="user-avatar-fallback">{{ user_obj.username|first }}</div>
+                          <span class="td-username">{{ user_obj.username }}</span>
+                        </div>
+                      </td>
+                      <td data-label="Full Name">
+                        <span class="td-fullname">{{ user_obj.get_full_name|default:"—" }}</span>
+                      </td>
+                      <td data-label="Email" class="col-hide-md">
+                        <span class="td-email">{{ user_obj.email }}</span>
+                      </td>
+                      <td data-label="Role">
+                        {% if user_obj.role == 'admin' %}
+                          <span class="badge-pill bp-admin">Admin</span>
+                        {% elif user_obj.role == 'analyst' %}
+                          <span class="badge-pill bp-analyst">Analyst</span>
+                        {% elif user_obj.role == 'operator' %}
+                          <span class="badge-pill bp-operator">Operator</span>
+                        {% else %}
+                          <span class="badge-pill bp-viewer">{{ user_obj.get_role_display|default:"Viewer" }}</span>
+                        {% endif %}
+                      </td>
+                      <td data-label="Status">
+                        {% if user_obj.is_active %}
+                          <span class="badge-pill bp-active">Active</span>
+                        {% else %}
+                          <span class="badge-pill bp-inactive">Inactive</span>
+                        {% endif %}
+                      </td>
+                      <td data-label="Joined" class="col-hide-md">
+                        <span class="td-date">{{ user_obj.date_joined|date:"Y-m-d" }}</span>
+                      </td>
+                      <td data-label="Actions">
+                        <div class="action-group">
+                          <a href="{% url 'dashboard:user_edit' user_obj.id %}"
+                             class="btn-action btn-action-edit" title="Edit">
+                            <i class="fa fa-edit"></i>
+                          </a>
+                          {% if user_obj.id != request.user.id %}
+                            <a href="{% url 'dashboard:user_delete' user_obj.id %}"
+                               class="btn-action btn-action-delete" title="Delete">
+                              <i class="fa fa-trash"></i>
+                            </a>
+                          {% endif %}
+                        </div>
+                      </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                      <td colspan="8" class="td-empty">— No operators found —</td>
+                    </tr>
+                    {% endfor %}
+                  </tbody>
+                </table>
               </div>
             </div>
 
@@ -374,24 +810,18 @@
         </div>
 
         <footer class="footer">
-          <div class="container-fluid d-flex justify-content-between">
-            <div class="copyright">
-              2025, made with <i class="fa fa-heart heart text-danger"></i> by KDF GEOINT
-            </div>
+          <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
+            <span>© 2026 KDF GEOINT Operations Center</span>
+            <span>Restricted — Authorised Personnel Only</span>
           </div>
         </footer>
       </div>
     </div>
 
-    <!-- Core JS Files -->
     <script src="{% static 'kaiadmin-lite-1.2.0/assets/js/core/jquery-3.7.1.min.js' %}"></script>
     <script src="{% static 'kaiadmin-lite-1.2.0/assets/js/core/popper.min.js' %}"></script>
     <script src="{% static 'kaiadmin-lite-1.2.0/assets/js/core/bootstrap.min.js' %}"></script>
-
-    <!-- jQuery Scrollbar -->
     <script src="{% static 'kaiadmin-lite-1.2.0/assets/js/plugin/jquery-scrollbar/jquery.scrollbar.min.js' %}"></script>
-
-    <!-- Kaiadmin JS -->
     <script src="{% static 'kaiadmin-lite-1.2.0/assets/js/kaiadmin.min.js' %}"></script>
   </body>
 </html>

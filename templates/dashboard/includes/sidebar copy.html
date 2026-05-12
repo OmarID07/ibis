@@ -1,0 +1,77 @@
+      <!-- ...existing code... -->
+{% load static %}
+<!-- Sidebar -->
+<div class="sidebar" data-background-color="dark">
+  <div class="sidebar-logo">
+    <div class="logo-header" data-background-color="dark">
+      <a href="{% url 'dashboard:dashboard' %}" class="logo">
+        <img src="{% static 'assets/img/logo.png' %}" alt="KDF GEOINT" class="navbar-brand" height="44" />
+      </a>
+      <div class="nav-toggle">
+        <button class="btn btn-toggle toggle-sidebar"><i class="gg-menu-right"></i></button>
+        <button class="btn btn-toggle sidenav-toggler"><i class="gg-menu-left"></i></button>
+      </div>
+      <button class="topbar-toggler more"><i class="gg-more-vertical-alt"></i></button>
+    </div>
+  </div>
+  <div class="sidebar-wrapper scrollbar scrollbar-inner">
+    <div class="sidebar-content">
+      <ul class="nav nav-secondary">
+        <li class="nav-item"><a href="{% url 'dashboard:dashboard' %}"><i class="fas fa-home"></i><p>Dashboard</p></a></li>
+        <li class="nav-section"><span class="sidebar-mini-icon"><i class="fa fa-ellipsis-h"></i></span><h4 class="text-section">GEOINT Operations</h4></li>
+        <li class="nav-item">
+          <a data-bs-toggle="collapse" href="#incidents"><i class="fas fa-exclamation-triangle"></i><p>Incidents</p><span class="caret"></span></a>
+          <div class="collapse" id="incidents">
+            <ul class="nav nav-collapse">
+              <li><a href="{% url 'dashboard:incidents_list' %}"><span class="sub-item">All Incidents</span></a></li>
+              <li><a href="{% url 'dashboard:incident_add' %}"><span class="sub-item">Add New</span></a></li>
+            </ul>
+          </div>
+        </li>
+        <li class="nav-item">
+          <a data-bs-toggle="collapse" href="#locations"><i class="fas fa-map-marker-alt"></i><p>Locations</p><span class="caret"></span></a>
+          <div class="collapse" id="locations">
+            <ul class="nav nav-collapse">
+              <li><a href="{% url 'dashboard:locations_list' %}"><span class="sub-item">All Locations</span></a></li>
+              <li><a href="{% url 'dashboard:locations_list' %}"><span class="sub-item">Add New</span></a></li>
+            </ul>
+          </div>
+        </li>
+        <li class="nav-item">
+          <a data-bs-toggle="collapse" href="#eventtypes"><i class="fas fa-list"></i><p>Event Types</p><span class="caret"></span></a>
+          <div class="collapse" id="eventtypes">
+            <ul class="nav nav-collapse">
+              <li><a href="{% url 'dashboard:event_types_list' %}"><span class="sub-item">All Event Types</span></a></li>
+              <li><a href="{% url 'dashboard:event_types_list' %}"><span class="sub-item">Add New</span></a></li>
+            </ul>
+          </div>
+        </li>
+        <li class="nav-item"><a href="{% url 'dashboard:fits_list' %}"><i class="fas fa-users"></i><p>FITs</p></a></li>
+        <li class="nav-item"><a href="{% url 'dashboard:countries_list' %}"><i class="fas fa-flag"></i><p>Countries</p></a></li>
+        <li class="nav-section"><span class="sidebar-mini-icon"><i class="fa fa-ellipsis-h"></i></span><h4 class="text-section">Intelligence Tools</h4></li>
+        <li class="nav-item"><a href="{% url 'osint:dashboard' %}"><i class="fas fa-user-secret"></i><p>OSINT</p></a></li>
+        {# Reverse Image Search link removed #}
+        <li class="nav-item"><a href="{% url 'audio_recognition_home' %}"><i class="fas fa-music"></i><p>Audio Recognition</p></a></li>
+        <li class="nav-item"><a href="{% url 'dashboard:photo_finder' %}"><i class="fas fa-camera-retro"></i><p>Photo Finder</p></a></li>
+        <li class="nav-item"><a href="{% url 'dashboard:fmv' %}"><i class="fas fa-video"></i><p>FMV Analysis</p></a></li>
+        <li class="nav-item"><a href="{% url 'dashboard:oriented_imagery' %}"><i class="fas fa-camera"></i><p>Oriented Imagery</p></a></li>
+        <li class="nav-item"><a href="{% url 'dashboard:phone_tracker' %}"><i class="fas fa-mobile-alt"></i><p>Phone Tracker</p></a></li>
+        <li class="nav-item"><a href="{% url 'green_garden:home' %}"><i class="fas fa-broadcast-tower"></i><p>Green Garden TV & Radio</p></a></li>
+        <li class="nav-item"><a href="{% url 'dashboard:map_3d' %}"><i class="fas fa-cube"></i><p>3D Map Viewer</p></a></li>
+        <li class="nav-section"><span class="sidebar-mini-icon"><i class="fa fa-ellipsis-h"></i></span><h4 class="text-section">Reports & Analysis</h4></li>
+        <li class="nav-item"><a href="{% url 'dashboard:analytics' %}"><i class="fas fa-chart-bar"></i><p>Analytics</p></a></li>
+        <li class="nav-item"><a href="{% url 'dashboard:export_data' %}"><i class="fas fa-file-export"></i><p>Export Data</p></a></li>
+        <li class="nav-section"><span class="sidebar-mini-icon"><i class="fa fa-ellipsis-h"></i></span><h4 class="text-section">System</h4></li>
+        <li class="nav-item"><a href="{% url 'account:profile_settings' %}"><i class="fas fa-cog"></i><p>Settings</p></a></li>
+        <li class="nav-item"><a href="{% url 'dashboard:users_list' %}"><i class="fas fa-user-shield"></i><p>User Management</p></a></li>
+        <li class="nav-section"><span class="sidebar-mini-icon"><i class="fa fa-ellipsis-h"></i></span><h4 class="text-section">Satelite imagery</h4></li>
+<li class="nav-item">
+    <a class="nav-item" href="{% url 'geoint_map:map' %}">
+        <i class="fas fa-satellite"></i>
+        <span class="ms-2">Satellite Map</span>
+    </a>
+</li>
+      </ul>
+    </div>
+  </div>
+</div>

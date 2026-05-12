@@ -1,0 +1,696 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta http-equiv="X-UA-Compatible" content="IE=edge" />
+    <title>Account Settings — KDF GEOINT</title>
+    <meta content="width=device-width, initial-scale=1.0, shrink-to-fit=no" name="viewport" />
+    <link rel="icon" href="{% static 'assets/img/logo.png' %}" type="image/png" />
+
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@400;500;600;700&family=Inter:wght@300;400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+
+    <script src="{% static 'kaiadmin-lite-1.2.0/assets/js/plugin/webfont/webfont.min.js' %}"></script>
+    <script>
+      WebFont.load({
+        google: { families: ["Public Sans:300,400,500,600,700"] },
+        custom: {
+          families: ["Font Awesome 5 Solid","Font Awesome 5 Regular","Font Awesome 5 Brands","simple-line-icons"],
+          urls: ["{% static 'kaiadmin-lite-1.2.0/assets/css/fonts.min.css' %}"],
+        },
+        active: function () { sessionStorage.fonts = true; },
+      });
+    </script>
+
+    <link rel="stylesheet" href="{% static 'kaiadmin-lite-1.2.0/assets/css/bootstrap.min.css' %}" />
+    <link rel="stylesheet" href="{% static 'kaiadmin-lite-1.2.0/assets/css/plugins.min.css' %}" />
+    <link rel="stylesheet" href="{% static 'kaiadmin-lite-1.2.0/assets/css/kaiadmin.min.css' %}" />
+
+    <style>
+      /* ── TOKENS ───────────────────────────────────────────────── */
+      :root {
+        --bg-root:       #060d14;
+        --bg-base:       #08111a;
+        --bg-surface:    #0c1923;
+        --bg-raised:     #0f2030;
+        --bg-hover:      #122535;
+        --border-dim:    rgba(0,180,220,0.10);
+        --border-mid:    rgba(0,180,220,0.22);
+        --border-bright: rgba(0,180,220,0.45);
+        --accent:        #00c8ef;
+        --accent-dim:    rgba(0,200,239,0.10);
+        --success:       #00e5a0;
+        --success-dim:   rgba(0,229,160,0.10);
+        --danger:        #ff4f6e;
+        --danger-dim:    rgba(255,79,110,0.10);
+        --warning:       #f5a623;
+        --warning-dim:   rgba(245,166,35,0.10);
+        --text-primary:  #ddeef8;
+        --text-secondary:#6a97b5;
+        --text-muted:    #2e5570;
+        --font-display:  'Rajdhani', sans-serif;
+        --font-body:     'Inter', sans-serif;
+        --font-mono:     'JetBrains Mono', monospace;
+        --radius:        6px;
+        --radius-lg:     10px;
+        --radius-xl:     14px;
+        --transition:    160ms ease;
+      }
+
+      *, *::before, *::after { box-sizing: border-box; }
+
+      body {
+        background: var(--bg-root);
+        color: var(--text-primary);
+        font-family: var(--font-body);
+        font-size: 14px; line-height: 1.6;
+        -webkit-font-smoothing: antialiased;
+      }
+      body::before {
+        content: ''; position: fixed; inset: 0;
+        background: repeating-linear-gradient(
+          0deg, transparent, transparent 3px,
+          rgba(0,200,239,0.012) 3px, rgba(0,200,239,0.012) 4px
+        );
+        pointer-events: none; z-index: 9998;
+      }
+
+      /* ── LAYOUT ───────────────────────────────────────────────── */
+      .main-panel { background: var(--bg-root); }
+      .container  { max-width: 100% !important; padding: 0 28px; }
+      .page-inner { padding: 28px 0 40px; }
+
+      /* ── PAGE HEADER ──────────────────────────────────────────── */
+      .page-header {
+        display: flex; align-items: flex-end; justify-content: space-between;
+        padding-bottom: 20px; margin-bottom: 28px;
+        border-bottom: 1px solid var(--border-dim);
+        position: relative;
+      }
+      .page-header::after {
+        content: ''; position: absolute; left: 0; bottom: -1px;
+        width: 80px; height: 2px;
+        background: var(--accent); border-radius: 2px;
+      }
+      .page-header-eyebrow {
+        font-family: var(--font-mono); font-size: 10px;
+        letter-spacing: 2.5px; text-transform: uppercase;
+        color: var(--accent); opacity: .7; margin-bottom: 6px;
+      }
+      .page-header h3 {
+        font-family: var(--font-display); font-size: 26px; font-weight: 700;
+        letter-spacing: 2.5px; text-transform: uppercase;
+        color: var(--text-primary); margin: 0; line-height: 1;
+      }
+      .page-header h3 span { color: var(--accent); }
+      .breadcrumbs {
+        display: flex; align-items: center; gap: 6px;
+        list-style: none; padding: 0; margin: 10px 0 0;
+      }
+      .breadcrumbs .nav-item a,
+      .breadcrumbs .nav-home a {
+        color: var(--text-secondary); text-decoration: none;
+        font-size: 12px; transition: color var(--transition);
+      }
+      .breadcrumbs .nav-item a:hover,
+      .breadcrumbs .nav-home a:hover { color: var(--accent); }
+      .breadcrumbs .separator { color: var(--text-muted); font-size: 10px; }
+
+      .status-badge {
+        display: inline-flex; align-items: center; gap: 6px;
+        background: var(--accent-dim); border: 1px solid var(--border-mid);
+        border-radius: var(--radius); padding: 5px 12px;
+        font-family: var(--font-mono); font-size: 10px;
+        letter-spacing: 1.5px; text-transform: uppercase; color: var(--accent);
+      }
+      .status-badge::before {
+        content: ''; width: 6px; height: 6px; border-radius: 50%;
+        background: var(--accent); box-shadow: 0 0 6px var(--accent);
+        animation: pulse-dot 2s infinite;
+      }
+      @keyframes pulse-dot { 0%,100%{opacity:1} 50%{opacity:.4} }
+
+      /* ── ALERTS ───────────────────────────────────────────────── */
+      .alert {
+        display: flex; align-items: flex-start; gap: 12px;
+        padding: 14px 16px; border-radius: var(--radius-lg);
+        border: 1px solid; margin-bottom: 20px;
+        font-size: 13px; position: relative;
+      }
+      .alert-success { background: var(--success-dim); border-color: rgba(0,229,160,0.3);  color: var(--success); }
+      .alert-danger,
+      .alert-error   { background: var(--danger-dim);  border-color: rgba(255,79,110,0.3); color: var(--danger); }
+      .alert-info    { background: var(--accent-dim);  border-color: var(--border-mid);    color: var(--accent); }
+      .alert .btn-close {
+        position: absolute; top: 14px; right: 14px;
+        background: none; border: none; cursor: pointer;
+        opacity: .5; color: inherit; font-size: 12px;
+        transition: opacity var(--transition);
+      }
+      .alert .btn-close:hover { opacity: 1; }
+
+      /* ── SETTINGS LAYOUT ──────────────────────────────────────── */
+      .settings-layout {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 20px;
+        align-items: start;
+      }
+      .settings-col { display: flex; flex-direction: column; gap: 20px; }
+
+      /* ── CARD ─────────────────────────────────────────────────── */
+      .card {
+        background: var(--bg-surface);
+        border: 1px solid var(--border-dim);
+        border-radius: var(--radius-xl);
+        box-shadow: 0 4px 24px rgba(0,0,0,0.3),
+                    inset 0 1px 0 rgba(255,255,255,0.03);
+        overflow: hidden;
+        animation: fadeUp .3s ease both;
+      }
+      .card:nth-child(2) { animation-delay: 60ms; }
+      .card:nth-child(3) { animation-delay: 120ms; }
+      @keyframes fadeUp { from{opacity:0;transform:translateY(10px)} to{opacity:1;transform:translateY(0)} }
+
+      .card-header {
+        background: var(--bg-raised);
+        border-bottom: 1px solid var(--border-dim);
+        padding: 15px 22px;
+        display: flex; align-items: center; gap: 12px;
+      }
+      .card-header-icon {
+        width: 32px; height: 32px; border-radius: var(--radius);
+        display: flex; align-items: center; justify-content: center;
+        font-size: 13px; flex-shrink: 0;
+        border: 1px solid;
+      }
+      .icon-key     { background: var(--warning-dim); border-color: rgba(245,166,35,0.3); color: var(--warning); }
+      .icon-email   { background: var(--accent-dim);  border-color: var(--border-mid);    color: var(--accent);  }
+      .icon-info    { background: var(--success-dim); border-color: rgba(0,229,160,0.25); color: var(--success); }
+
+      .card-title {
+        font-family: var(--font-display); font-size: 13px; font-weight: 600;
+        letter-spacing: 2px; text-transform: uppercase;
+        color: var(--text-primary); margin: 0;
+      }
+      .card-subtitle {
+        font-family: var(--font-mono); font-size: 10px;
+        color: var(--text-secondary); letter-spacing: 1px; margin-top: 1px;
+      }
+      .card-body { padding: 22px; }
+
+      /* ── FORM ELEMENTS ────────────────────────────────────────── */
+      .form-group { margin-bottom: 18px; }
+      .form-group:last-of-type { margin-bottom: 0; }
+
+      label {
+        display: block;
+        font-family: var(--font-body); font-size: 11px; font-weight: 600;
+        letter-spacing: 0.8px; text-transform: uppercase;
+        color: var(--text-secondary); margin-bottom: 7px;
+      }
+      label .text-danger { color: var(--danger); margin-left: 2px; }
+
+      .form-control {
+        width: 100%;
+        background: var(--bg-raised);
+        color: var(--text-primary);
+        border: 1px solid var(--border-mid);
+        border-radius: var(--radius);
+        padding: 10px 14px;
+        font-family: var(--font-body); font-size: 13px; line-height: 1.5;
+        transition: border-color var(--transition), box-shadow var(--transition);
+        outline: none;
+      }
+      .form-control:focus {
+        border-color: var(--accent);
+        box-shadow: 0 0 0 3px rgba(0,200,239,0.12);
+        background: var(--bg-hover);
+      }
+      .form-control::placeholder { color: var(--text-muted); }
+      .form-control:disabled {
+        opacity: .45; cursor: not-allowed;
+        background: rgba(0,0,0,0.2); border-color: var(--border-dim);
+      }
+
+      /* Password strength meter */
+      .strength-wrap { margin-top: 8px; }
+      .strength-bar {
+        height: 3px;
+        border-radius: 2px;
+        background: var(--border-dim);
+        overflow: hidden;
+        margin-bottom: 5px;
+      }
+      .strength-fill {
+        height: 100%; width: 0%;
+        border-radius: 2px;
+        transition: width .3s ease, background .3s ease;
+      }
+      .strength-text {
+        font-family: var(--font-mono); font-size: 10px;
+        letter-spacing: 1px; text-transform: uppercase;
+        color: var(--text-muted);
+      }
+
+      .form-hint {
+        font-size: 11px; color: var(--text-muted);
+        margin-top: 5px; display: flex; align-items: center; gap: 5px;
+      }
+      .form-hint i { font-size: 10px; }
+
+      /* Password toggle */
+      .input-wrap { position: relative; }
+      .input-wrap .form-control { padding-right: 40px; }
+      .input-eye {
+        position: absolute; top: 50%; right: 13px;
+        transform: translateY(-50%);
+        background: none; border: none; cursor: pointer;
+        color: var(--text-muted); font-size: 12px;
+        transition: color var(--transition);
+        padding: 0;
+      }
+      .input-eye:hover { color: var(--accent); }
+
+      /* ── DIVIDER ──────────────────────────────────────────────── */
+      .form-divider {
+        border: none; border-top: 1px solid var(--border-dim);
+        margin: 20px 0;
+      }
+
+      /* ── FORM ACTIONS ─────────────────────────────────────────── */
+      .form-actions {
+        display: flex; align-items: center; gap: 10px;
+        padding-top: 20px;
+        border-top: 1px solid var(--border-dim);
+        margin-top: 20px;
+      }
+      .btn {
+        display: inline-flex; align-items: center; gap: 7px;
+        padding: 10px 22px;
+        border: 1px solid transparent; border-radius: var(--radius);
+        font-family: var(--font-display); font-size: 12px; font-weight: 600;
+        letter-spacing: 1.5px; text-transform: uppercase;
+        cursor: pointer; text-decoration: none;
+        transition: all var(--transition); white-space: nowrap; outline: none;
+      }
+      .btn i { font-size: 11px; }
+      .btn-primary {
+        background: var(--accent); border-color: var(--accent); color: #060d14;
+        box-shadow: 0 2px 12px rgba(0,200,239,0.25);
+      }
+      .btn-primary:hover {
+        background: #22d9ff; border-color: #22d9ff; color: #060d14;
+        box-shadow: 0 4px 18px rgba(0,200,239,0.4);
+        transform: translateY(-1px);
+      }
+      .btn-warning-outline {
+        background: transparent; border-color: rgba(245,166,35,0.4); color: var(--warning);
+      }
+      .btn-warning-outline:hover {
+        background: var(--warning-dim); border-color: var(--warning); color: var(--warning);
+      }
+
+      /* ── ACCOUNT INFO TABLE ───────────────────────────────────── */
+      .info-grid {
+        display: flex; flex-direction: column; gap: 1px;
+        background: var(--border-dim);
+        border: 1px solid var(--border-dim);
+        border-radius: var(--radius-lg);
+        overflow: hidden;
+      }
+      .info-row {
+        display: flex; align-items: center;
+        background: var(--bg-surface);
+        padding: 13px 16px;
+        gap: 16px;
+        transition: background var(--transition);
+      }
+      .info-row:hover { background: var(--bg-hover); }
+      .info-row-icon {
+        width: 28px; height: 28px; flex-shrink: 0;
+        border-radius: var(--radius);
+        background: var(--accent-dim); border: 1px solid var(--border-dim);
+        display: flex; align-items: center; justify-content: center;
+        color: var(--text-muted); font-size: 11px;
+      }
+      .info-row-label {
+        font-family: var(--font-mono); font-size: 10px;
+        letter-spacing: 1.5px; text-transform: uppercase;
+        color: var(--text-muted); min-width: 100px; flex-shrink: 0;
+      }
+      .info-row-value {
+        font-family: var(--font-body); font-size: 13px;
+        color: var(--text-primary); flex: 1;
+      }
+      .info-row-value.mono {
+        font-family: var(--font-mono); font-size: 12px; letter-spacing: 0.5px;
+      }
+
+      /* ── BADGES ───────────────────────────────────────────────── */
+      .badge-pill {
+        display: inline-flex; align-items: center; gap: 5px;
+        padding: 3px 10px; border-radius: 20px;
+        font-family: var(--font-mono); font-size: 10px;
+        font-weight: 500; letter-spacing: 1px; text-transform: uppercase;
+        border: 1px solid; white-space: nowrap;
+      }
+      .badge-pill::before {
+        content: ''; width: 5px; height: 5px;
+        border-radius: 50%; flex-shrink: 0;
+      }
+      .badge-admin   { background:var(--danger-dim);  border-color:rgba(255,79,110,0.3);  color:var(--danger);  }
+      .badge-admin::before   { background:var(--danger); }
+      .badge-editor  { background:var(--warning-dim); border-color:rgba(245,166,35,0.3); color:var(--warning); }
+      .badge-editor::before  { background:var(--warning); }
+      .badge-viewer  { background:var(--accent-dim);  border-color:var(--border-mid);     color:var(--accent);  }
+      .badge-viewer::before  { background:var(--accent); }
+      .badge-active  { background:var(--success-dim); border-color:rgba(0,229,160,0.3);   color:var(--success); }
+      .badge-active::before  { background:var(--success); box-shadow:0 0 5px var(--success); animation:pulse-dot 2s infinite; }
+      .badge-inactive{ background:rgba(46,85,112,0.15); border-color:rgba(46,85,112,0.3); color:var(--text-muted); }
+      .badge-inactive::before{ background:var(--text-muted); }
+
+      /* ── SECURITY NOTE ────────────────────────────────────────── */
+      .security-note {
+        display: flex; align-items: flex-start; gap: 12px;
+        background: rgba(245,166,35,0.06);
+        border: 1px solid rgba(245,166,35,0.2);
+        border-radius: var(--radius-lg);
+        padding: 12px 14px;
+        font-size: 12px; color: var(--text-secondary); line-height: 1.5;
+        margin-bottom: 20px;
+      }
+      .security-note i { color: var(--warning); font-size: 13px; flex-shrink: 0; margin-top: 1px; }
+
+      /* ── FOOTER ───────────────────────────────────────────────── */
+      .footer {
+        background: var(--bg-base);
+        border-top: 1px solid var(--border-dim);
+        padding: 14px 28px;
+        font-family: var(--font-mono); font-size: 10px;
+        letter-spacing: 1.5px; text-transform: uppercase;
+        color: var(--text-muted);
+      }
+    </style>
+  </head>
+  <body>
+    <div class="wrapper">
+      {% include 'dashboard/includes/sidebar.html' %}
+
+      <div class="main-panel">
+        {% include 'dashboard/includes/header.html' %}
+
+        <div class="container">
+          <div class="page-inner">
+
+            <!-- Page Header -->
+            <div class="page-header">
+              <div>
+                <div class="page-header-eyebrow">KDF GEOINT / Account</div>
+                <h3>Account <span>Settings</span></h3>
+                <ul class="breadcrumbs">
+                  <li class="nav-home"><a href="{% url 'dashboard:dashboard' %}"><i class="icon-home"></i></a></li>
+                  <li class="separator"><i class="icon-arrow-right"></i></li>
+                  <li class="nav-item"><a href="{% url 'account:profile_view' %}">Profile</a></li>
+                  <li class="separator"><i class="icon-arrow-right"></i></li>
+                  <li class="nav-item"><a href="#">Settings</a></li>
+                </ul>
+              </div>
+              <span class="status-badge">Secure Session</span>
+            </div>
+
+            <!-- Alerts -->
+            {% if messages %}
+              {% for message in messages %}
+                <div class="alert alert-{{ message.tags }} alert-dismissible fade show" role="alert">
+                  {{ message }}
+                  <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close">
+                    <i class="fa fa-times"></i>
+                  </button>
+                </div>
+              {% endfor %}
+            {% endif %}
+
+            <div class="settings-layout">
+
+              <!-- ── LEFT COLUMN ─────────────────────────────── -->
+              <div class="settings-col">
+
+                <!-- Change Password -->
+                <div class="card">
+                  <div class="card-header">
+                    <div class="card-header-icon icon-key"><i class="fa fa-key"></i></div>
+                    <div>
+                      <div class="card-title">Change Password</div>
+                      <div class="card-subtitle">Update authentication credentials</div>
+                    </div>
+                  </div>
+                  <div class="card-body">
+                    <div class="security-note">
+                      <i class="fa fa-shield-alt"></i>
+                      Choose a strong password with a mix of letters, numbers, and symbols. Minimum 8 characters.
+                    </div>
+
+                    <form method="post" id="passwordForm">
+                      {% csrf_token %}
+                      <input type="hidden" name="action" value="change_password" />
+
+                      <div class="form-group">
+                        <label for="current_password">Current Password <span class="text-danger">*</span></label>
+                        <div class="input-wrap">
+                          <input type="password" class="form-control" id="current_password"
+                                 name="current_password" placeholder="Enter current password" required />
+                          <button type="button" class="input-eye" onclick="togglePassword('current_password', this)">
+                            <i class="fa fa-eye"></i>
+                          </button>
+                        </div>
+                      </div>
+
+                      <hr class="form-divider" />
+
+                      <div class="form-group">
+                        <label for="new_password">New Password <span class="text-danger">*</span></label>
+                        <div class="input-wrap">
+                          <input type="password" class="form-control" id="new_password"
+                                 name="new_password" placeholder="Enter new password"
+                                 oninput="checkStrength(this.value)" required />
+                          <button type="button" class="input-eye" onclick="togglePassword('new_password', this)">
+                            <i class="fa fa-eye"></i>
+                          </button>
+                        </div>
+                        <!-- Strength meter -->
+                        <div class="strength-wrap">
+                          <div class="strength-bar">
+                            <div class="strength-fill" id="strengthFill"></div>
+                          </div>
+                          <span class="strength-text" id="strengthText">— Enter a password</span>
+                        </div>
+                      </div>
+
+                      <div class="form-group">
+                        <label for="confirm_password">Confirm New Password <span class="text-danger">*</span></label>
+                        <div class="input-wrap">
+                          <input type="password" class="form-control" id="confirm_password"
+                                 name="confirm_password" placeholder="Re-enter new password"
+                                 oninput="checkMatch()" required />
+                          <button type="button" class="input-eye" onclick="togglePassword('confirm_password', this)">
+                            <i class="fa fa-eye"></i>
+                          </button>
+                        </div>
+                        <div class="form-hint" id="matchHint" style="display:none;">
+                          <i class="fa fa-times-circle" style="color:var(--danger);"></i>
+                          <span style="color:var(--danger);">Passwords do not match</span>
+                        </div>
+                        <div class="form-hint" id="matchOk" style="display:none;">
+                          <i class="fa fa-check-circle" style="color:var(--success);"></i>
+                          <span style="color:var(--success);">Passwords match</span>
+                        </div>
+                      </div>
+
+                      <div class="form-actions">
+                        <button type="submit" class="btn btn-primary">
+                          <i class="fa fa-key"></i> Update Password
+                        </button>
+                      </div>
+                    </form>
+                  </div>
+                </div>
+
+              </div>
+
+              <!-- ── RIGHT COLUMN ────────────────────────────── -->
+              <div class="settings-col">
+
+                <!-- Update Email -->
+                <div class="card">
+                  <div class="card-header">
+                    <div class="card-header-icon icon-email"><i class="fa fa-envelope"></i></div>
+                    <div>
+                      <div class="card-title">Update Email</div>
+                      <div class="card-subtitle">Change registered email address</div>
+                    </div>
+                  </div>
+                  <div class="card-body">
+                    <form method="post">
+                      {% csrf_token %}
+                      <input type="hidden" name="action" value="update_email" />
+
+                      <div class="form-group">
+                        <label for="current_email">Current Email</label>
+                        <div class="input-wrap">
+                          <input type="email" class="form-control text-info" id="current_email"
+                                 value="{{ user.email }}" disabled />
+                        </div>
+                        <div class="form-hint">
+                          <i class="fa fa-lock"></i> Currently registered address
+                        </div>
+                      </div>
+
+                      <div class="form-group">
+                        <label for="new_email">New Email Address <span class="text-danger">*</span></label>
+                        <input type="email" class="form-control" id="new_email"
+                               name="new_email" placeholder="operator@mod.go.ke" required />
+                      </div>
+
+                      <div class="form-actions">
+                        <button type="submit" class="btn btn-primary">
+                          <i class="fa fa-envelope"></i> Update Email
+                        </button>
+                      </div>
+                    </form>
+                  </div>
+                </div>
+
+                <!-- Account Information -->
+                <div class="card">
+                  <div class="card-header">
+                    <div class="card-header-icon icon-info"><i class="fa fa-id-card"></i></div>
+                    <div>
+                      <div class="card-title">Account Information</div>
+                      <div class="card-subtitle">Read-only system record</div>
+                    </div>
+                  </div>
+                  <div class="card-body" style="padding: 0;">
+                    <div class="info-grid">
+
+                      <div class="info-row">
+                        <div class="info-row-icon"><i class="fa fa-user"></i></div>
+                        <span class="info-row-label">Username</span>
+                        <span class="info-row-value mono">{{ user.username }}</span>
+                      </div>
+
+                      <div class="info-row">
+                        <div class="info-row-icon"><i class="fa fa-shield-alt"></i></div>
+                        <span class="info-row-label">Role</span>
+                        <span class="info-row-value">
+                          {% if user.role == 'admin' %}
+                            <span class="badge-pill badge-admin">{{ user.get_role_display }}</span>
+                          {% elif user.role == 'editor' %}
+                            <span class="badge-pill badge-editor">{{ user.get_role_display }}</span>
+                          {% else %}
+                            <span class="badge-pill badge-viewer">{{ user.get_role_display }}</span>
+                          {% endif %}
+                        </span>
+                      </div>
+
+                      <div class="info-row">
+                        <div class="info-row-icon"><i class="fa fa-circle"></i></div>
+                        <span class="info-row-label">Status</span>
+                        <span class="info-row-value">
+                          {% if user.is_active %}
+                            <span class="badge-pill badge-active">Active</span>
+                          {% else %}
+                            <span class="badge-pill badge-inactive">Inactive</span>
+                          {% endif %}
+                        </span>
+                      </div>
+
+                      <div class="info-row">
+                        <div class="info-row-icon"><i class="fa fa-calendar-alt"></i></div>
+                        <span class="info-row-label">Member Since</span>
+                        <span class="info-row-value mono">{{ user.date_joined|date:"Y-m-d" }}</span>
+                      </div>
+
+                    </div>
+                  </div>
+                </div>
+
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <footer class="footer">
+          <div class="d-flex justify-content-between align-items-center">
+            <span>© 2026 KDF GEOINT Operations Center</span>
+            <span>Restricted — Authorised Personnel Only</span>
+          </div>
+        </footer>
+      </div>
+    </div>
+
+    <script src="{% static 'kaiadmin-lite-1.2.0/assets/js/core/jquery-3.7.1.min.js' %}"></script>
+    <script src="{% static 'kaiadmin-lite-1.2.0/assets/js/core/popper.min.js' %}"></script>
+    <script src="{% static 'kaiadmin-lite-1.2.0/assets/js/core/bootstrap.min.js' %}"></script>
+    <script src="{% static 'kaiadmin-lite-1.2.0/assets/js/plugin/jquery-scrollbar/jquery.scrollbar.min.js' %}"></script>
+    <script src="{% static 'kaiadmin-lite-1.2.0/assets/js/kaiadmin.min.js' %}"></script>
+
+    <script>
+      /* ── Password visibility toggle ──────────────────────────── */
+      function togglePassword(fieldId, btn) {
+        var field = document.getElementById(fieldId);
+        var icon  = btn.querySelector('i');
+        if (field.type === 'password') {
+          field.type = 'text';
+          icon.classList.replace('fa-eye', 'fa-eye-slash');
+        } else {
+          field.type = 'password';
+          icon.classList.replace('fa-eye-slash', 'fa-eye');
+        }
+      }
+
+      /* ── Password strength meter ─────────────────────────────── */
+      function checkStrength(val) {
+        var fill = document.getElementById('strengthFill');
+        var text = document.getElementById('strengthText');
+        if (!val) {
+          fill.style.width = '0%';
+          text.textContent = '— Enter a password';
+          text.style.color = 'var(--text-muted)';
+          return;
+        }
+        var score = 0;
+        if (val.length >= 8)  score++;
+        if (val.length >= 12) score++;
+        if (/[A-Z]/.test(val) && /[a-z]/.test(val)) score++;
+        if (/[0-9]/.test(val)) score++;
+        if (/[^A-Za-z0-9]/.test(val)) score++;
+
+        var levels = [
+          { w:'20%', c:'var(--danger)',  t:'Weak' },
+          { w:'40%', c:'var(--danger)',  t:'Poor' },
+          { w:'60%', c:'var(--warning)', t:'Fair' },
+          { w:'80%', c:'var(--accent)',  t:'Good' },
+          { w:'100%',c:'var(--success)', t:'Strong' },
+        ];
+        var lvl = levels[Math.min(score - 1, 4)] || levels[0];
+        fill.style.width      = lvl.w;
+        fill.style.background = lvl.c;
+        text.textContent      = lvl.t;
+        text.style.color      = lvl.c;
+      }
+
+      /* ── Password match check ─────────────────────────────────── */
+      function checkMatch() {
+        var np  = document.getElementById('new_password').value;
+        var cp  = document.getElementById('confirm_password').value;
+        var bad = document.getElementById('matchHint');
+        var ok  = document.getElementById('matchOk');
+        if (!cp) { bad.style.display = 'none'; ok.style.display = 'none'; return; }
+        if (np === cp) { bad.style.display = 'none'; ok.style.display  = 'flex'; }
+        else           { ok.style.display  = 'none'; bad.style.display = 'flex'; }
+      }
+    </script>
+  </body>
+</html>

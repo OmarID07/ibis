@@ -1,0 +1,1795 @@
+<!DOCTYPE html>
+<!-- saved from url=(0030)http://10.100.100.41:8000/map/ -->
+<html lang="en"><head><meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
+  <meta http-equiv="X-UA-Compatible" content="IE=edge">
+  <title>GEOINT Satellite Map — KDF</title>
+  <meta content="width=device-width, initial-scale=1.0, shrink-to-fit=no" name="viewport">
+  <link rel="icon" href="./GEOINT Satellite Map — KDF_files/logo.png" type="image/png">
+
+  <!-- Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com/">
+  <link rel="preconnect" href="https://fonts.gstatic.com/" crossorigin="">
+  <link href="./GEOINT Satellite Map — KDF_files/css2" rel="stylesheet">
+
+  <!-- KaiAdmin CSS (base) -->
+  <link rel="stylesheet" href="./GEOINT Satellite Map — KDF_files/bootstrap.min.css">
+  <link rel="stylesheet" href="./GEOINT Satellite Map — KDF_files/plugins.min.css">
+  <link rel="stylesheet" href="./GEOINT Satellite Map — KDF_files/kaiadmin.min.css">
+  <link rel="stylesheet" href="./GEOINT Satellite Map — KDF_files/demo.css">
+
+  <!-- Leaflet + Draw + Font Awesome -->
+  <link rel="stylesheet" href="./GEOINT Satellite Map — KDF_files/leaflet.css">
+  <link rel="stylesheet" href="./GEOINT Satellite Map — KDF_files/leaflet.draw.css">
+  <link rel="stylesheet" href="./GEOINT Satellite Map — KDF_files/all.min.css">
+
+  <style>
+    /* ── GLOBAL DESIGN TOKENS (same as incident list) ────────────── */
+    :root {
+      --bg-root:       #060d14;
+      --bg-base:       #08111a;
+      --bg-surface:    #0c1923;
+      --bg-raised:     #0f2030;
+      --bg-hover:      #122535;
+      --border-dim:    rgba(0,180,220,0.10);
+      --border-mid:    rgba(0,180,220,0.22);
+      --border-bright: rgba(0,180,220,0.45);
+      --accent:        #00c8ef;
+      --accent-dim:    rgba(0,200,239,0.12);
+      --success:       #00e5a0;
+      --success-dim:   rgba(0,229,160,0.10);
+      --danger:        #ff4f6e;
+      --danger-dim:    rgba(255,79,110,0.10);
+      --warning:       #f5a623;
+      --warning-dim:   rgba(245,166,35,0.10);
+      --info-dim:      rgba(0,200,239,0.10);
+      --text-primary:  #ddeef8;
+      --text-secondary:#6a97b5;
+      --text-muted:    #2e5570;
+      --font-display:  'Rajdhani', sans-serif;
+      --font-body:     'Inter', sans-serif;
+      --font-mono:     'JetBrains Mono', monospace;
+      --radius-sm:     3px;
+      --radius:        6px;
+      --radius-lg:     10px;
+      --radius-xl:     14px;
+      --transition:    160ms ease;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+
+    body {
+      background: var(--bg-root);
+      color: var(--text-primary);
+      font-family: var(--font-body);
+      font-size: 14px;
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+    }
+    body::before {
+      content: '';
+      position: fixed; inset: 0;
+      background: repeating-linear-gradient(
+        0deg, transparent, transparent 3px,
+        rgba(0,200,239,0.012) 3px, rgba(0,200,239,0.012) 4px
+      );
+      pointer-events: none;
+      z-index: 9998;
+    }
+
+    /* ── LAYOUT (sidebar + main panel) ───────────────────────────── */
+    .main-panel { background: var(--bg-root); }
+    .container  { max-width: 100% !important; padding: 0 28px; }
+    .page-inner { padding: 28px 0 40px; }
+
+    /* ── PAGE HEADER (consistent with incident list) ──────────────── */
+    .page-header {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      padding-bottom: 20px;
+      margin-bottom: 28px;
+      border-bottom: 1px solid var(--border-dim);
+      position: relative;
+    }
+    .page-header::after {
+      content: '';
+      position: absolute;
+      left: 0; bottom: -1px;
+      width: 80px; height: 2px;
+      background: var(--accent);
+      border-radius: 2px;
+    }
+    .page-header-eyebrow {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      letter-spacing: 2.5px;
+      text-transform: uppercase;
+      color: var(--accent);
+      opacity: 0.7;
+      margin-bottom: 6px;
+    }
+    .page-header h3 {
+      font-family: var(--font-display);
+      font-size: 26px;
+      font-weight: 700;
+      letter-spacing: 2.5px;
+      text-transform: uppercase;
+      color: var(--text-primary);
+      margin: 0;
+      line-height: 1;
+    }
+    .page-header h3 span { color: var(--accent); }
+    .breadcrumbs {
+      display: flex; align-items: center;
+      gap: 6px; list-style: none;
+      padding: 0; margin: 10px 0 0;
+    }
+    .breadcrumbs .nav-item a,
+    .breadcrumbs .nav-home a {
+      color: var(--text-secondary); text-decoration: none;
+      font-size: 12px; transition: color var(--transition);
+    }
+    .breadcrumbs .nav-item a:hover,
+    .breadcrumbs .nav-home a:hover { color: var(--accent); }
+    .breadcrumbs .separator { color: var(--text-muted); font-size: 10px; }
+
+    .status-badge {
+      display: inline-flex; align-items: center; gap: 6px;
+      background: var(--accent-dim);
+      border: 1px solid var(--border-mid);
+      border-radius: var(--radius);
+      padding: 5px 12px;
+      font-family: var(--font-mono);
+      font-size: 10px; letter-spacing: 1.5px; text-transform: uppercase;
+      color: var(--accent);
+    }
+    .status-badge::before {
+      content: ''; width: 6px; height: 6px;
+      border-radius: 50%; background: var(--accent);
+      box-shadow: 0 0 6px var(--accent);
+      animation: pulse-dot 2s infinite;
+    }
+    @keyframes pulse-dot { 0%,100%{opacity:1}50%{opacity:.4} }
+
+    /* ── CARD (map container) ─────────────────────────────────────── */
+    .card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-dim);
+      border-radius: var(--radius-xl);
+      box-shadow: 0 4px 24px rgba(0,0,0,0.3),
+                  inset 0 1px 0 rgba(255,255,255,0.03);
+      margin-bottom: 24px;
+      overflow: hidden;
+      animation: fadeUp .3s ease both;
+    }
+    @keyframes fadeUp { from{opacity:0;transform:translateY(10px)} to{opacity:1;transform:translateY(0)} }
+    .card-header {
+      background: var(--bg-raised);
+      border-bottom: 1px solid var(--border-dim);
+      padding: 16px 24px;
+      display: flex; align-items: center; justify-content: space-between;
+    }
+    .card-header-left { display: flex; align-items: center; gap: 12px; }
+    .card-header-icon {
+      width: 32px; height: 32px;
+      border-radius: var(--radius);
+      background: var(--accent-dim);
+      border: 1px solid var(--border-mid);
+      display: flex; align-items: center; justify-content: center;
+      color: var(--accent); font-size: 13px;
+    }
+    .card-title {
+      font-family: var(--font-display);
+      font-size: 13px; font-weight: 600;
+      letter-spacing: 2px; text-transform: uppercase;
+      color: var(--text-primary); margin: 0;
+    }
+    .card-subtitle {
+      font-family: var(--font-mono);
+      font-size: 10px; color: var(--text-secondary);
+      letter-spacing: 1px; margin-top: 1px;
+    }
+    .card-body { padding: 0; }
+
+    /* ── MAP CONTAINER ────────────────────────────────────────────── */
+    #map {
+      width: 100%;
+      height: calc(100vh - 280px); /* adjusts to leave room for header/footer */
+      min-height: 500px;
+      background: #0a121c;
+      border-radius: 0 0 var(--radius-xl) var(--radius-xl);
+    }
+
+    /* Map controls restyling to match theme */
+    .leaflet-control-zoom {
+      border: 1px solid var(--border-mid) !important;
+      border-radius: var(--radius) !important;
+      overflow: hidden;
+    }
+    .leaflet-control-zoom a {
+      background: var(--bg-raised) !important;
+      color: var(--text-primary) !important;
+      border-color: var(--border-dim) !important;
+    }
+    .leaflet-control-zoom a:hover {
+      background: var(--accent-dim) !important;
+      color: var(--accent) !important;
+    }
+    .leaflet-control-scale-line {
+      background: var(--bg-raised) !important;
+      border-color: var(--border-mid) !important;
+      color: var(--text-secondary) !important;
+      font-family: var(--font-mono) !important;
+      font-size: 10px !important;
+    }
+    .leaflet-popup-content-wrapper {
+      background: var(--bg-surface) !important;
+      border: 1px solid var(--border-mid) !important;
+      border-radius: var(--radius) !important;
+      color: var(--text-primary) !important;
+    }
+    .leaflet-popup-tip { background: var(--bg-surface) !important; }
+
+    /* ── MAP TOOLBAR (placed inside card header) ──────────────────── */
+    .map-toolbar {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .map-toolbar .tb-btn {
+      background: transparent;
+      border: 1px solid var(--border-mid);
+      border-radius: var(--radius);
+      color: var(--text-secondary);
+      padding: 6px 12px;
+      font-size: 11px;
+      font-family: var(--font-mono);
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: all var(--transition);
+      text-decoration: none;
+    }
+    .map-toolbar .tb-btn i { font-size: 11px; }
+    .map-toolbar .tb-btn:hover {
+      background: var(--accent-dim);
+      border-color: var(--border-bright);
+      color: var(--accent);
+    }
+    .map-toolbar .tb-btn.active {
+      background: var(--accent-dim);
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    /* Coordinates & clock display */
+    .map-status {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-left: auto;
+    }
+    .coord-badge, .clock-badge {
+      background: var(--bg-raised);
+      border: 1px solid var(--border-dim);
+      border-radius: var(--radius);
+      padding: 4px 10px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--accent);
+      letter-spacing: 0.5px;
+    }
+    .clock-badge { color: var(--warning); }
+
+    /* ── SIDE PANEL (embedded as a card column) ───────────────────── */
+    .map-side-panel {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-dim);
+      border-radius: var(--radius-xl);
+      padding: 16px;
+      height: 100%;
+      max-height: calc(100vh - 280px);
+      overflow-y: auto;
+    }
+    .map-side-panel .sp-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid var(--border-dim);
+      padding-bottom: 12px;
+      margin-bottom: 16px;
+    }
+    .map-side-panel .sp-header h6 {
+      font-family: var(--font-display);
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      color: var(--text-primary);
+      margin: 0;
+    }
+    .sp-tabs { display: flex; gap: 4px; }
+    .sp-tab {
+      padding: 4px 10px;
+      border-radius: var(--radius);
+      font-size: 11px;
+      font-weight: 500;
+      cursor: pointer;
+      border: 1px solid transparent;
+      color: var(--text-secondary);
+      transition: var(--transition);
+    }
+    .sp-tab.active {
+      background: var(--accent-dim);
+      border-color: var(--border-mid);
+      color: var(--accent);
+    }
+    .sp-tab:hover:not(.active) {
+      background: var(--bg-hover);
+      color: var(--text-primary);
+    }
+
+    /* Layer cards (same as before but adapted) */
+    .layer-card {
+      border: 1px solid var(--border-dim);
+      border-radius: var(--radius);
+      overflow: hidden;
+      margin-bottom: 10px;
+      cursor: pointer;
+      transition: var(--transition);
+    }
+    .layer-card:hover { border-color: var(--border-mid); background: var(--bg-hover); }
+    .layer-card.active { border-color: var(--accent); background: var(--accent-dim); }
+    .layer-card .lc-thumb {
+      height: 50px;
+      background-size: cover;
+      background-position: center;
+      position: relative;
+    }
+    .layer-card .lc-badge {
+      position: absolute;
+      top: 4px; right: 4px;
+      background: rgba(0,0,0,0.6);
+      border-radius: 3px;
+      padding: 2px 6px;
+      font-size: 9px;
+      font-family: var(--font-mono);
+      color: #fff;
+    }
+    .layer-card .lc-info { padding: 8px 10px; }
+    .layer-card .lc-name { font-size: 12px; font-weight: 600; color: var(--text-primary); }
+    .layer-card .lc-desc { font-size: 10px; color: var(--text-secondary); }
+
+    /* List items for markers/bookmarks */
+    .list-item {
+      border: 1px solid var(--border-dim);
+      border-radius: var(--radius);
+      padding: 10px;
+      margin-bottom: 8px;
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      transition: var(--transition);
+    }
+    .list-item:hover { background: var(--bg-hover); border-color: var(--border-mid); }
+    .list-item .li-icon {
+      width: 30px; height: 30px;
+      border-radius: var(--radius);
+      background: var(--bg-raised);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 12px;
+      flex-shrink: 0;
+    }
+    .list-item .li-body { flex: 1; min-width: 0; }
+    .list-item .li-title {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-primary);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .list-item .li-sub {
+      font-size: 10px;
+      color: var(--text-secondary);
+      font-family: var(--font-mono);
+    }
+    .li-actions { display: flex; gap: 4px; }
+    .li-act-btn {
+      width: 26px; height: 26px;
+      border-radius: var(--radius);
+      border: 1px solid var(--border-dim);
+      background: transparent;
+      color: var(--text-secondary);
+      font-size: 11px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: var(--transition);
+    }
+    .li-act-btn:hover {
+      background: var(--accent-dim);
+      border-color: var(--border-mid);
+      color: var(--accent);
+    }
+    .li-act-btn.del:hover {
+      background: var(--danger-dim);
+      border-color: var(--danger);
+      color: var(--danger);
+    }
+
+    /* Severity styles */
+    .sev-dot { width: 6px; height: 6px; border-radius: 50%; display: inline-block; margin-right: 4px; }
+    .sev-critical .sev-dot { background: var(--danger); box-shadow: 0 0 5px var(--danger); }
+    .sev-high     .sev-dot { background: var(--warning); }
+    .sev-medium   .sev-dot { background: var(--accent); }
+    .sev-low      .sev-dot { background: var(--success); }
+    .sev-label {
+      font-size: 9px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+    .sev-critical .sev-label { color: var(--danger); }
+    .sev-high     .sev-label { color: var(--warning); }
+    .sev-medium   .sev-label { color: var(--accent); }
+    .sev-low      .sev-label { color: var(--success); }
+
+    /* ── FOOTER ───────────────────────────────────────────────────── */
+    .footer {
+      background: var(--bg-base);
+      border-top: 1px solid var(--border-dim);
+      padding: 14px 28px;
+      font-family: var(--font-mono);
+      font-size: 10px;
+      letter-spacing: 1.5px;
+      text-transform: uppercase;
+      color: var(--text-muted);
+    }
+
+    /* ── MODALS & TOAST (keep styling consistent) ────────────────── */
+    .geo-modal-overlay {
+      position: fixed; inset: 0; z-index: 2000;
+      background: rgba(0,0,0,0.7); backdrop-filter: blur(4px);
+      display: none; align-items: center; justify-content: center;
+    }
+    .geo-modal-overlay.open { display: flex; }
+    .geo-modal {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-mid);
+      border-radius: var(--radius-xl);
+      width: 420px; max-width: 95vw;
+      box-shadow: 0 20px 40px rgba(0,0,0,0.5);
+      overflow: hidden;
+    }
+    .geo-modal-header {
+      background: var(--bg-raised);
+      padding: 16px 20px;
+      display: flex; align-items: center; gap: 10px;
+      border-bottom: 1px solid var(--border-dim);
+    }
+    .geo-modal-header .mh-icon {
+      width: 34px; height: 34px;
+      border-radius: var(--radius);
+      background: var(--accent-dim);
+      border: 1px solid var(--border-mid);
+      display: flex; align-items: center; justify-content: center;
+      color: var(--accent);
+    }
+    .geo-modal-header h5 {
+      font-family: var(--font-display);
+      font-size: 14px; font-weight: 600;
+      letter-spacing: 1px; text-transform: uppercase;
+      color: var(--text-primary); margin: 0;
+    }
+    .geo-modal-header button {
+      margin-left: auto; background: none; border: none;
+      color: var(--text-muted); font-size: 16px; cursor: pointer;
+    }
+    .geo-modal-header button:hover { color: var(--danger); }
+    .geo-modal-body { padding: 20px; }
+    .geo-field { margin-bottom: 16px; }
+    .geo-field label {
+      display: block; font-family: var(--font-mono);
+      font-size: 10px; letter-spacing: 1.5px; text-transform: uppercase;
+      color: var(--text-secondary); margin-bottom: 6px;
+    }
+    .geo-field input, .geo-field textarea, .geo-field select {
+      width: 100%; background: var(--bg-raised);
+      border: 1px solid var(--border-mid); border-radius: var(--radius);
+      color: var(--text-primary); padding: 8px 12px;
+      font-size: 13px; font-family: var(--font-body);
+      transition: var(--transition);
+    }
+    .geo-field input:focus, .geo-field textarea:focus, .geo-field select:focus {
+      outline: none; border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(0,200,239,0.1);
+    }
+    .geo-modal-footer {
+      padding: 14px 20px; border-top: 1px solid var(--border-dim);
+      display: flex; gap: 8px; justify-content: flex-end;
+    }
+    .btn-geo {
+      padding: 8px 18px; border-radius: var(--radius);
+      font-family: var(--font-display); font-size: 11px; font-weight: 600;
+      letter-spacing: 1px; text-transform: uppercase;
+      border: 1px solid transparent; cursor: pointer;
+      display: inline-flex; align-items: center; gap: 6px;
+      transition: var(--transition);
+    }
+    .btn-geo-primary {
+      background: var(--accent); border-color: var(--accent);
+      color: #060d14; box-shadow: 0 2px 12px rgba(0,200,239,0.25);
+    }
+    .btn-geo-primary:hover { background: #22d9ff; }
+    .btn-geo-secondary {
+      background: transparent; border-color: var(--border-mid);
+      color: var(--text-secondary);
+    }
+    .btn-geo-secondary:hover { background: var(--bg-hover); color: var(--text-primary); }
+
+    /* Toast */
+    #toast-container {
+      position: fixed; bottom: 30px; left: 30px; z-index: 3000;
+      display: flex; flex-direction: column; gap: 8px;
+    }
+    .toast-msg {
+      background: var(--bg-surface); border: 1px solid var(--border-mid);
+      border-radius: var(--radius); padding: 10px 16px;
+      font-size: 12px; display: flex; align-items: center; gap: 8px;
+      box-shadow: 0 8px 20px rgba(0,0,0,0.4);
+      animation: slideUp .25s ease;
+      max-width: 300px;
+    }
+    .toast-msg.success { border-left: 3px solid var(--success); }
+    .toast-msg.error   { border-left: 3px solid var(--danger); }
+    .toast-msg i { font-size: 14px; }
+    .toast-msg.success i { color: var(--success); }
+    .toast-msg.error   i { color: var(--danger); }
+    @keyframes slideUp { from { transform: translateY(14px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+
+    /* HUD bar (bottom of map card) */
+    .map-hud {
+      display: flex; align-items: center; gap: 16px;
+      padding: 8px 20px; background: var(--bg-raised);
+      border-top: 1px solid var(--border-dim);
+      font-family: var(--font-mono); font-size: 11px;
+      color: var(--text-secondary);
+    }
+    .map-hud span { color: var(--accent); margin-left: 4px; }
+    .hud-sep { width: 1px; height: 14px; background: var(--border-dim); }
+  </style>
+</head>
+<body class="">
+  <div class="wrapper">
+    
+<!-- Sidebar - KDF GEOINT | Ultra Dark + Vivid Glow + Entrance Animation -->
+<div class="sidebar" data-background-color="dark" id="mainSidebar">
+
+  <!-- Logo Header -->
+  <div class="sidebar-logo">
+    <div class="logo-header" data-background-color="dark">
+      <a href="http://10.100.100.41:8000/dashboard/" class="logo">
+        <img src="./GEOINT Satellite Map — KDF_files/logo.png" alt="KDF GEOINT" class="navbar-brand" height="36">
+      </a>
+      <!-- Role Badge - Professional & Compact -->
+      <div class="role-badge-wrapper">
+        
+          <span class="role-badge role-admin"><i class="fas fa-shield-alt"></i> Admin</span>
+        
+      </div>
+      <div class="nav-toggle">
+        <button class="btn btn-toggle toggle-sidebar"><i class="gg-menu-right"></i></button>
+        <button class="btn btn-toggle sidenav-toggler"><i class="gg-menu-left"></i></button>
+      </div>
+      <button class="topbar-toggler more"><i class="gg-more-vertical-alt"></i></button>
+    </div>
+  </div>
+
+  <div class="sidebar-wrapper scrollbar scrollbar-inner">
+    <div class="sidebar-content">
+      <ul class="nav nav-secondary">
+
+        <!-- Dashboard -->
+        <li class="nav-item" data-tooltip="Dashboard">
+          <a href="http://10.100.100.41:8000/dashboard/">
+            <i class="fas fa-home"></i><p>Dashboard</p>
+          </a>
+        </li>
+
+        <!-- ── GEOINT Operations ─────────────────────────── -->
+        <li class="nav-section">
+          <span class="sidebar-mini-icon"><i class="fa fa-ellipsis-h"></i></span>
+          <h4 class="text-section">GEOINT Operations</h4>
+        </li>
+
+        <li class="nav-item" data-tooltip="Incident Management">
+          <a data-bs-toggle="collapse" href="http://10.100.100.41:8000/map/#incidents">
+            <i class="fas fa-exclamation-triangle"></i><p>Incidents</p><span class="caret"></span>
+          </a>
+          <div class="collapse" id="incidents">
+            <ul class="nav nav-collapse">
+              <li><a href="http://10.100.100.41:8000/dashboard/incidents/"><span class="sub-item">All Incidents</span></a></li>
+              <li><a href="http://10.100.100.41:8000/dashboard/incidents/add/"><span class="sub-item">Add New</span></a></li>
+            </ul>
+          </div>
+        </li>
+
+        <li class="nav-item" data-tooltip="Location Tracking">
+          <a data-bs-toggle="collapse" href="http://10.100.100.41:8000/map/#locations">
+            <i class="fas fa-map-marker-alt"></i><p>Locations</p><span class="caret"></span>
+          </a>
+          <div class="collapse" id="locations">
+            <ul class="nav nav-collapse">
+              <li><a href="http://10.100.100.41:8000/dashboard/locations/"><span class="sub-item">All Locations</span></a></li>
+              <li><a href="http://10.100.100.41:8000/dashboard/locations/"><span class="sub-item">Add New</span></a></li>
+            </ul>
+          </div>
+        </li>
+
+        <li class="nav-item" data-tooltip="Event Classification">
+          <a data-bs-toggle="collapse" href="http://10.100.100.41:8000/map/#eventtypes">
+            <i class="fas fa-list"></i><p>Event Types</p><span class="caret"></span>
+          </a>
+          <div class="collapse" id="eventtypes">
+            <ul class="nav nav-collapse">
+              <li><a href="http://10.100.100.41:8000/dashboard/event-types/"><span class="sub-item">All Event Types</span></a></li>
+              <li><a href="http://10.100.100.41:8000/dashboard/event-types/"><span class="sub-item">Add New</span></a></li>
+            </ul>
+          </div>
+        </li>
+
+        <li class="nav-item" data-tooltip="Field Intelligence Teams">
+          <a href="http://10.100.100.41:8000/dashboard/fits/">
+            <i class="fas fa-users"></i><p>FITs</p>
+          </a>
+        </li>
+
+        <li class="nav-item" data-tooltip="Country Database">
+          <a href="http://10.100.100.41:8000/dashboard/countries/">
+            <i class="fas fa-flag"></i><p>Countries</p>
+          </a>
+        </li>
+
+        <!-- ── Intelligence Tools ───────────────────────── -->
+        <li class="nav-section">
+          <span class="sidebar-mini-icon"><i class="fa fa-ellipsis-h"></i></span>
+          <h4 class="text-section">Intelligence Tools</h4>
+        </li>
+
+        <li class="nav-item" data-tooltip="Open Source Intelligence">
+          <a href="http://10.100.100.41:8000/osint/">
+            <i class="fas fa-user-secret"></i><p>OSINT</p>
+          </a>
+        </li>
+        <li class="nav-item" data-tooltip="Audio Recognition System">
+          <a href="http://10.100.100.41:8000/audio/">
+            <i class="fas fa-music"></i><p>Audio Recognition</p>
+          </a>
+        </li>
+
+        <li class="nav-item" data-tooltip="Photo Intelligence Finder">
+          <a href="http://10.100.100.41:8000/dashboard/photo-finder/">
+            <i class="fas fa-camera-retro"></i><p>Photo Finder</p>
+          </a>
+        </li>
+
+        <li class="nav-item" data-tooltip="Full Motion Video Analysis">
+          <a href="http://10.100.100.41:8000/dashboard/fmv/">
+            <i class="fas fa-video"></i><p>FMV Analysis</p>
+          </a>
+        </li>
+
+        <li class="nav-item" data-tooltip="Oriented Imagery Viewer">
+          <a href="http://10.100.100.41:8000/dashboard/oriented-imagery/">
+            <i class="fas fa-camera"></i><p>Oriented Imagery</p>
+          </a>
+        </li>
+
+        <li class="nav-item" data-tooltip="Mobile Device Tracker">
+          <a href="http://10.100.100.41:8000/dashboard/phone-tracker/">
+            <i class="fas fa-mobile-alt"></i><p>Phone Tracker</p>
+          </a>
+        </li>
+
+        <li class="nav-item" data-tooltip="Green Garden Broadcast Monitoring">
+          <a href="http://10.100.100.41:8000/green-garden/">
+            <i class="fas fa-broadcast-tower"></i><p>Green Garden TV &amp; Radio</p>
+          </a>
+        </li>
+
+        <li class="nav-item" data-tooltip="3D Terrain Visualization">
+          <a href="http://10.100.100.41:8000/dashboard/map-3d/">
+            <i class="fas fa-cube"></i><p>3D Map Viewer</p>
+          </a>
+        </li>
+
+        <!-- ── Reports & Analysis ───────────────────────── -->
+        <li class="nav-section">
+          <span class="sidebar-mini-icon"><i class="fa fa-ellipsis-h"></i></span>
+          <h4 class="text-section">Reports &amp; Analysis</h4>
+        </li>
+
+        <li class="nav-item" data-tooltip="Analytics Dashboard">
+          <a href="http://10.100.100.41:8000/dashboard/analytics/">
+            <i class="fas fa-chart-bar"></i><p>Analytics</p>
+          </a>
+        </li>
+
+        <li class="nav-item" data-tooltip="Export Intelligence Data">
+          <a href="http://10.100.100.41:8000/dashboard/export/">
+            <i class="fas fa-file-export"></i><p>Export Data</p>
+          </a>
+        </li>
+
+        <!-- ── System ──────────────────────────────────── -->
+        <li class="nav-section">
+          <span class="sidebar-mini-icon"><i class="fa fa-ellipsis-h"></i></span>
+          <h4 class="text-section">System</h4>
+        </li>
+
+        <li class="nav-item" data-tooltip="System Settings">
+          <a href="http://10.100.100.41:8000/profile/settings/">
+            <i class="fas fa-cog"></i><p>Settings</p>
+          </a>
+        </li>
+
+        <li class="nav-item" data-tooltip="User Access Control">
+          <a href="http://10.100.100.41:8000/dashboard/users/">
+            <i class="fas fa-user-shield"></i><p>User Management</p>
+          </a>
+        </li>
+        
+        <!-- Satellite imagery Section -->
+        <li class="nav-section">
+          <span class="sidebar-mini-icon"><i class="fa fa-ellipsis-h"></i></span>
+          <h4 class="text-section">Satellite Imagery</h4>
+        </li>
+        <li class="nav-item" data-tooltip="High-Resolution Satellite Map">
+          <a href="http://10.100.100.41:8000/map/">
+            <i class="fas fa-satellite"></i><p>Satellite Map</p>
+          </a>
+        </li>
+      </ul>
+    </div>
+  </div>
+</div>
+<!-- End Sidebar -->
+
+<style>
+/* ══════════════════════════════════════════════════════════
+   KDF GEOINT — ULTRA DARK SIDEBAR | VIVID CYAN GLOW | SAFE SLIDE-IN
+   Preserves all original toggle/minimize functionality
+══════════════════════════════════════════════════════════ */
+
+/* ── TOKENS (Darker, More Intense) ───────────────────── */
+:root {
+  --sb-bg:           #01060c;
+  --sb-bg-hover:     #07121f;
+  --sb-bg-active:    #0a1828;
+  --sb-border:       rgba(0, 230, 255, 0.18);
+  --sb-accent:       #00f0ff;
+  --sb-accent-dim:   rgba(0, 240, 255, 0.2);
+  --sb-accent-glow:  0 0 18px rgba(0, 240, 255, 0.7);
+  --sb-accent-glow-strong: 0 0 32px rgba(0, 240, 255, 0.95);
+  --sb-text:         #8aaec0;
+  --sb-text-hover:   #f0fcff;
+  --sb-text-section: #1e6a85;
+  --sb-icon:         #3c7f9c;
+  --sb-icon-hover:   #00f0ff;
+  --sb-icon-glow:    0 0 18px rgba(0, 240, 255, 0.8);
+  --sb-font-body:    'Inter', 'Public Sans', sans-serif;
+  --sb-font-mono:    'JetBrains Mono', monospace;
+  --sb-transition:   0.25s cubic-bezier(0.2, 0.9, 0.4, 1.1);
+  --sb-width:        260px;
+}
+
+/* ── SIDEBAR SHELL (Always visible, no hidden transform) ─ */
+.sidebar {
+  background: var(--sb-bg) !important;
+  border-right: 1px solid var(--sb-border);
+  width: var(--sb-width) !important;
+  box-shadow: 6px 0 35px rgba(0, 0, 0, 0.8), inset -1px 0 0 rgba(0, 240, 255, 0.08);
+  font-family: var(--sb-font-body);
+  backdrop-filter: blur(2px);
+  /* Slide-in animation only on page load (no initial hidden state) */
+  animation: sidebarSlideIn 0.55s cubic-bezier(0.2, 0.9, 0.3, 1.1);
+}
+
+@keyframes sidebarSlideIn {
+  0% {
+    transform: translateX(-100%);
+    opacity: 0;
+  }
+  100% {
+    transform: translateX(0);
+    opacity: 1;
+  }
+}
+
+/* Scanline texture overlay */
+.sidebar::before {
+  content: '';
+  position: fixed;
+  top: 0; left: 0;
+  width: var(--sb-width);
+  height: 100%;
+  background: repeating-linear-gradient(
+    0deg, transparent, transparent 3px,
+    rgba(0, 240, 255, 0.03) 3px, rgba(0, 240, 255, 0.03) 4px
+  );
+  pointer-events: none;
+  z-index: 0;
+  animation: scanMove 18s linear infinite;
+}
+
+@keyframes scanMove {
+  0% { background-position: 0 0; }
+  100% { background-position: 0 20px; }
+}
+
+/* ── TOOLTIP (Vivid Glow) ────────────────────────────── */
+.nav-item {
+  position: relative;
+}
+
+.nav-item[data-tooltip]::before {
+  content: attr(data-tooltip);
+  position: absolute;
+  left: 100%;
+  top: 50%;
+  transform: translateY(-50%);
+  background: linear-gradient(135deg, #071221, #01060c);
+  color: var(--sb-accent);
+  padding: 6px 14px;
+  border-radius: 8px;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+  z-index: 1000;
+  opacity: 0;
+  visibility: hidden;
+  transition: all 0.3s ease;
+  margin-left: 12px;
+  border: 1px solid rgba(0, 240, 255, 0.5);
+  box-shadow: 0 0 18px rgba(0, 240, 255, 0.4);
+  letter-spacing: 0.5px;
+  backdrop-filter: blur(12px);
+  font-family: var(--sb-font-mono);
+  pointer-events: none;
+  text-shadow: 0 0 5px rgba(0, 240, 255, 0.6);
+}
+
+.nav-item[data-tooltip]::after {
+  content: '';
+  position: absolute;
+  left: 100%;
+  top: 50%;
+  transform: translateY(-50%);
+  border: 6px solid transparent;
+  border-right-color: rgba(0, 240, 255, 0.8);
+  opacity: 0;
+  visibility: hidden;
+  transition: all 0.3s ease;
+  margin-left: 0px;
+  pointer-events: none;
+  filter: drop-shadow(0 0 4px cyan);
+}
+
+.nav-item[data-tooltip]:hover::before,
+.nav-item[data-tooltip]:hover::after {
+  opacity: 1;
+  visibility: visible;
+  transform: translateY(-50%) translateX(6px);
+}
+
+/* ── LOGO HEADER (Darker) ────────────────────────────── */
+.sidebar .logo-header,
+.sidebar .sidebar-logo .logo-header {
+  background: #01050a !important;
+  border-bottom: 1px solid var(--sb-border);
+  padding: 0 18px;
+  height: 64px;
+  display: flex; 
+  align-items: center; 
+  justify-content: space-between;
+  position: relative;
+  overflow: hidden;
+}
+
+.sidebar .logo-header::after {
+  content: '';
+  position: absolute; 
+  left: 0; 
+  bottom: 0;
+  width: 100%;
+  height: 2px;
+  background: linear-gradient(90deg, var(--sb-accent), rgba(0, 240, 255, 0.5), transparent);
+  transform: translateX(-100%);
+  animation: slideIn 1.4s ease-out forwards;
+}
+
+@keyframes slideIn {
+  0% { transform: translateX(-100%); }
+  100% { transform: translateX(0); }
+}
+
+.sidebar .logo-header::before {
+  content: '';
+  position: absolute;
+  right: 20px;
+  top: 50%;
+  width: 7px;
+  height: 7px;
+  background: var(--sb-accent);
+  border-radius: 50%;
+  transform: translateY(-50%);
+  animation: pulseVivid 1.8s infinite;
+  box-shadow: 0 0 12px var(--sb-accent);
+}
+
+@keyframes pulseVivid {
+  0%, 100% { opacity: 1; transform: translateY(-50%) scale(1); box-shadow: 0 0 8px var(--sb-accent); }
+  50% { opacity: 0.5; transform: translateY(-50%) scale(0.85); box-shadow: 0 0 24px var(--sb-accent); }
+}
+
+/* Role badge styling */
+.role-badge-wrapper {
+  margin-left: auto;
+  margin-right: 12px;
+}
+.role-badge {
+  font-size: 23px;
+  font-weight: 600;
+  padding: 4px 56px;
+  border-radius: 40px;
+  letter-spacing: 0.3px;
+  /* background: rgba(0, 20, 30, 0.8); */
+  backdrop-filter: blur(4px);
+  /* border: 1px solid rgba(0, 240, 255, 0.3); */
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  transition: all 0.2s;
+}
+.role-admin { color: #00f0ff; text-shadow: 0 0 6px cyan; border-color: #00f0ff; }
+.role-editor { color: #5bc0ff; border-color: #5bc0ff; }
+.role-viewer { color: #88c0ff; border-color: #88c0ff; }
+.role-badge i { font-size: 10px; }
+
+/* ── NAVIGATION SECTIONS & ITEMS (Vivid Glow) ────────── */
+.sidebar .nav-section {
+  padding: 22px 20px 8px;
+  display: flex; 
+  align-items: center; 
+  gap: 8px;
+  margin-top: 4px;
+  position: relative;
+}
+
+.sidebar .nav-section .text-section {
+  font-family: var(--sb-font-mono);
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 3px;
+  text-transform: uppercase;
+  color: var(--sb-text-section);
+  margin: 0;
+  white-space: nowrap;
+  text-shadow: 0 0 4px rgba(0, 240, 255, 0.3);
+}
+
+.sidebar .nav-section::before {
+  content: '';
+  display: block;
+  position: absolute;
+  left: 16px; 
+  right: 16px;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--sb-border), var(--sb-accent-dim), var(--sb-border), transparent);
+  margin-top: -12px;
+}
+
+.sidebar .nav.nav-secondary {
+  padding: 0 10px;
+  position: relative;
+}
+
+.sidebar .nav.nav-secondary > .nav-item > a {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding: 9px 12px;
+  border-radius: 8px;
+  color: var(--sb-text) !important;
+  font-size: 13px;
+  font-weight: 500;
+  text-decoration: none;
+  transition: all var(--sb-transition);
+  position: relative;
+  margin-bottom: 3px;
+  border: 1px solid transparent;
+  overflow: hidden;
+}
+
+/* Shine sweep */
+.sidebar .nav.nav-secondary > .nav-item > a::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: -100%;
+  width: 100%;
+  height: 100%;
+  background: linear-gradient(90deg, transparent, rgba(0, 240, 255, 0.2), transparent);
+  transition: left 0.55s ease;
+  z-index: -1;
+}
+
+.sidebar .nav.nav-secondary > .nav-item > a:hover::before {
+  left: 100%;
+}
+
+.sidebar .nav.nav-secondary > .nav-item > a:hover {
+  background: var(--sb-bg-hover) !important;
+  color: var(--sb-text-hover) !important;
+  border-color: var(--sb-border);
+  transform: translateX(5px);
+  box-shadow: 0 0 12px rgba(0, 240, 255, 0.3);
+}
+
+/* Active state - Super glow */
+.sidebar .nav.nav-secondary > .nav-item > a.active,
+.sidebar .nav.nav-secondary > .nav-item.active > a {
+  background: linear-gradient(135deg, #0a1828, #0d1f33) !important;
+  color: var(--sb-accent) !important;
+  border-color: rgba(0, 240, 255, 0.7);
+  box-shadow: inset 4px 0 0 var(--sb-accent), var(--sb-accent-glow-strong);
+  animation: activePulse 1.8s infinite;
+}
+
+@keyframes activePulse {
+  0%, 100% { box-shadow: inset 4px 0 0 var(--sb-accent), 0 0 18px rgba(0, 240, 255, 0.7); }
+  50% { box-shadow: inset 4px 0 0 var(--sb-accent), 0 0 38px rgba(0, 240, 255, 1); }
+}
+
+/* Icons */
+.sidebar .nav.nav-secondary > .nav-item > a i {
+  font-size: 15px;
+  width: 20px;
+  text-align: center;
+  color: var(--sb-icon);
+  flex-shrink: 0;
+  transition: all 0.25s ease;
+}
+
+.sidebar .nav.nav-secondary > .nav-item > a:hover i {
+  color: var(--sb-icon-hover);
+  text-shadow: var(--sb-icon-glow);
+  transform: scale(1.25);
+}
+
+.sidebar .nav.nav-secondary > .nav-item.active > a i {
+  color: var(--sb-accent) !important;
+  text-shadow: 0 0 20px cyan;
+  animation: iconGlowPulse 1.4s infinite;
+}
+
+@keyframes iconGlowPulse {
+  0%, 100% { text-shadow: 0 0 8px rgba(0, 240, 255, 0.7); }
+  50% { text-shadow: 0 0 26px rgba(0, 240, 255, 1); }
+}
+
+/* Sub-menu */
+.sidebar .nav.nav-collapse {
+  padding: 6px 0 6px 14px;
+  margin-left: 30px;
+  border-left: 1px solid rgba(0, 240, 255, 0.25);
+  list-style: none;
+  position: relative;
+}
+
+.sidebar .nav.nav-collapse li a {
+  display: flex; 
+  align-items: center;
+  padding: 7px 10px;
+  border-radius: 8px;
+  text-decoration: none;
+  transition: all var(--sb-transition);
+  color: var(--sb-text) !important;
+  margin-bottom: 2px;
+  position: relative;
+}
+
+.sidebar .nav.nav-collapse li a:hover {
+  background: var(--sb-bg-hover);
+  color: var(--sb-text-hover) !important;
+  transform: translateX(5px);
+}
+
+.sidebar .nav.nav-collapse li a.active,
+.sidebar .nav.nav-collapse li.active a {
+  color: var(--sb-accent) !important;
+  background: var(--sb-bg-active);
+  text-shadow: 0 0 8px cyan;
+  box-shadow: inset 2px 0 0 var(--sb-accent);
+}
+
+.sidebar .nav.nav-collapse .sub-item::before {
+  content: '';
+  position: absolute;
+  left: 2px; 
+  top: 50%;
+  transform: translateY(-50%);
+  width: 5px; 
+  height: 5px;
+  border-radius: 50%;
+  background: var(--sb-text-section);
+  transition: all 0.2s;
+}
+.sidebar .nav.nav-collapse li a:hover .sub-item::before,
+.sidebar .nav.nav-collapse li.active .sub-item::before {
+  background: var(--sb-accent);
+  box-shadow: 0 0 12px var(--sb-accent);
+  transform: translateY(-50%) scale(1.6);
+}
+
+/* Scrollbar */
+.sidebar .sidebar-wrapper::-webkit-scrollbar {
+  width: 4px;
+}
+.sidebar .sidebar-wrapper::-webkit-scrollbar-thumb {
+  background: rgba(0, 240, 255, 0.4);
+  border-radius: 4px;
+}
+.sidebar .sidebar-wrapper::-webkit-scrollbar-thumb:hover {
+  background: rgba(0, 240, 255, 0.9);
+  box-shadow: 0 0 12px cyan;
+}
+
+/* Mini sidebar (collapsed) – keeps toggle functionality */
+.sidebar_minimize .sidebar {
+  width: 75px !important;
+}
+.sidebar_minimize .sidebar .nav-section .text-section,
+.sidebar_minimize .sidebar .nav.nav-secondary > .nav-item > a p,
+.sidebar_minimize .sidebar .nav.nav-secondary > .nav-item > a .caret {
+  display: none;
+}
+.sidebar_minimize .sidebar .nav.nav-secondary > .nav-item > a {
+  justify-content: center;
+  padding: 12px;
+}
+.sidebar_minimize .sidebar .nav.nav-secondary > .nav-item > a i {
+  font-size: 20px;
+}
+.sidebar_minimize .sidebar .nav.nav-collapse {
+  display: none !important;
+}
+
+/* Mobile */
+@media (max-width: 991px) {
+  .sidebar {
+    position: fixed !important;
+    z-index: 1050;
+    transform: translateX(-100%);
+    transition: transform 0.35s cubic-bezier(0.2, 0.9, 0.4, 1.1);
+    animation: none; /* no slide-in on mobile */
+  }
+  .sidebar.sidebar-open,
+  .nav_open .sidebar {
+    transform: translateX(0);
+  }
+}
+</style>
+
+    <div class="main-panel">
+      
+<!-- Main Header -->
+<div class="main-header">
+  <div class="main-header-logo">
+    <div class="logo-header" data-background-color="dark">
+      <a href="http://10.100.100.41:8000/dashboard/" class="logo">
+        <img src="./GEOINT Satellite Map — KDF_files/logo.png" alt="navbar brand" class="navbar-brand" height="44">
+      </a>
+      <div class="nav-toggle">
+        <button class="btn btn-toggle toggle-sidebar"><i class="gg-menu-right"></i></button>
+        <button class="btn btn-toggle sidenav-toggler"><i class="gg-menu-left"></i></button>
+      </div>
+      <button class="topbar-toggler more"><i class="gg-more-vertical-alt"></i></button>
+    </div>
+  </div>
+  <nav class="navbar navbar-header navbar-header-transparent navbar-expand-lg border-bottom">
+    <div class="container-fluid">
+      <nav class="navbar navbar-header-left navbar-expand-lg navbar-form nav-search p-0 d-none d-lg-flex">
+        <div class="input-group">
+          <div class="input-group-prepend">
+            <button type="submit" class="btn btn-search pe-1"><i class="fa fa-search search-icon"></i></button>
+          </div>
+          <input type="text" placeholder="Search..." class="form-control" id="globalSearch">
+        </div>
+      </nav>
+      <ul class="navbar-nav topbar-nav ms-md-auto align-items-center">
+        <li class="nav-item topbar-icon dropdown hidden-caret">
+          <a class="nav-link dropdown-toggle" href="http://10.100.100.41:8000/map/#" id="notifDropdown" role="button" data-bs-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
+            <i class="fa fa-bell"></i>
+            <span class="notification" id="notificationCount">0</span>
+          </a>
+          <ul class="dropdown-menu notif-box animated fadeIn" aria-labelledby="notifDropdown">
+            <li>
+              <div class="dropdown-title">
+                You have <span id="notifCountText">0</span> new notifications
+              </div>
+            </li>
+            <li>
+              <div class="notif-scroll scrollbar-outer">
+                <div class="notif-center" id="notificationList">
+                  <a href="http://10.100.100.41:8000/map/#">
+                    <div class="notif-icon notif-primary">
+                      <i class="fa fa-info"></i>
+                    </div>
+                    <div class="notif-content">
+                      <span class="block"> No new notifications </span>
+                      <span class="time">Now</span>
+                    </div>
+                  </a>
+                </div>
+              </div>
+            </li>
+          </ul>
+        </li>
+        <li class="nav-item topbar-icon dropdown hidden-caret">
+          <a class="nav-link" data-bs-toggle="dropdown" href="http://10.100.100.41:8000/map/#" aria-expanded="false">
+            <i class="fas fa-layer-group"></i>
+          </a>
+          <div class="dropdown-menu quick-actions animated fadeIn">
+            <div class="quick-actions-header">
+              <span class="title mb-1">Quick Actions</span>
+              <span class="subtitle op-7">Shortcuts</span>
+            </div>
+            <div class="quick-actions-scroll scrollbar-outer">
+              <div class="quick-actions-items">
+                <div class="row m-0">
+                  <a class="col-6 col-md-4 p-0" href="http://10.100.100.41:8000/dashboard/incidents/add/">
+                    <div class="quick-actions-item">
+                      <div class="avatar-item bg-danger rounded-circle">
+                        <i class="fas fa-plus"></i>
+                      </div>
+                      <span class="text">New Incident</span>
+                    </div>
+                  </a>
+                  <a class="col-6 col-md-4 p-0" href="http://10.100.100.41:8000/dashboard/">
+                    <div class="quick-actions-item">
+                      <div class="avatar-item bg-warning rounded-circle">
+                        <i class="fas fa-map"></i>
+                      </div>
+                      <span class="text">View Map</span>
+                    </div>
+                  </a>
+                  <a class="col-6 col-md-4 p-0" href="http://10.100.100.41:8000/dashboard/export/">
+                    <div class="quick-actions-item">
+                      <div class="avatar-item bg-info rounded-circle">
+                        <i class="fas fa-file-export"></i>
+                      </div>
+                      <span class="text">Export</span>
+                    </div>
+                  </a>
+                  <a class="col-6 col-md-4 p-0" href="http://10.100.100.41:8000/dashboard/locations/">
+                    <div class="quick-actions-item">
+                      <div class="avatar-item bg-success rounded-circle">
+                        <i class="fas fa-map-marker-alt"></i>
+                      </div>
+                      <span class="text">Add Location</span>
+                    </div>
+                  </a>
+                  <a class="col-6 col-md-4 p-0" href="http://10.100.100.41:8000/dashboard/analytics/">
+                    <div class="quick-actions-item">
+                      <div class="avatar-item bg-primary rounded-circle">
+                        <i class="fas fa-chart-line"></i>
+                      </div>
+                      <span class="text">Analytics</span>
+                    </div>
+                  </a>
+                  <a class="col-6 col-md-4 p-0" href="http://10.100.100.41:8000/profile/settings/">
+                    <div class="quick-actions-item">
+                      <div class="avatar-item bg-secondary rounded-circle">
+                        <i class="fas fa-cog"></i>
+                      </div>
+                      <span class="text">Settings</span>
+                    </div>
+                  </a>
+                </div>
+              </div>
+            </div>
+          </div>
+        </li>
+
+        <li class="nav-item topbar-user dropdown hidden-caret">
+          <a class="dropdown-toggle profile-pic" data-bs-toggle="dropdown" href="http://10.100.100.41:8000/map/#" aria-expanded="false">
+            <div class="avatar-sm">
+              <img src="./GEOINT Satellite Map — KDF_files/profile.jpg" alt="..." class="avatar-img rounded-circle">
+            </div>
+            <span class="profile-username">
+              <span class="op-7">Hi,</span>
+              <span class="fw-bold">omar iddi</span>
+            </span>
+          </a>
+          <ul class="dropdown-menu dropdown-user animated fadeIn">
+            <div class="dropdown-user-scroll scrollbar-outer">
+              <li>
+                <div class="user-box">
+                  <div class="avatar-lg">
+                    <img src="./GEOINT Satellite Map — KDF_files/profile.jpg" alt="image profile" class="avatar-img rounded">
+                  </div>
+                  <div class="u-text">
+                    <h4>omar iddi</h4>
+                    <p class="text-muted">ommkid7@gmail.com</p>
+                    <a href="http://10.100.100.41:8000/profile/" class="btn btn-xs btn-secondary btn-sm">View Profile</a>
+                  </div>
+                </div>
+              </li>
+              <li>
+                <div class="dropdown-divider"></div>
+                <a class="dropdown-item" href="http://10.100.100.41:8000/profile/"><i class="fas fa-user"></i> My Profile</a>
+                <a class="dropdown-item" href="http://10.100.100.41:8000/profile/edit/"><i class="fas fa-edit"></i> Edit Profile</a>
+                <a class="dropdown-item" href="http://10.100.100.41:8000/profile/settings/"><i class="fas fa-cog"></i> Account Settings</a>
+                <div class="dropdown-divider"></div>
+                <a class="dropdown-item" href="http://10.100.100.41:8000/logout/"><i class="fas fa-sign-out-alt"></i> Logout</a>
+              </li>
+            </div>
+          </ul>
+        </li>
+      </ul>
+    </div>
+  </nav>
+</div>
+
+
+      <div class="container">
+        <div class="page-inner">
+
+          <!-- Page Header -->
+          <div class="page-header">
+            <div>
+              <div class="page-header-eyebrow">KDF GEOINT / Satellite Operations</div>
+              <h3>Satellite <span>Map</span></h3>
+              <ul class="breadcrumbs">
+                <li class="nav-home"><a href="http://10.100.100.41:8000/dashboard/"><i class="icon-home"></i></a></li>
+                <li class="separator"><i class="icon-arrow-right"></i></li>
+                <li class="nav-item"><a href="http://10.100.100.41:8000/map/#">GEOINT</a></li>
+                <li class="separator"><i class="icon-arrow-right"></i></li>
+                <li class="nav-item"><a href="http://10.100.100.41:8000/map/#">Satellite Map</a></li>
+              </ul>
+            </div>
+            <span class="status-badge">Live Feed</span>
+          </div>
+
+          <!-- Map & Side Panel Row -->
+          <div class="row">
+            <div class="col-md-9">
+              <div class="card">
+                <div class="card-header">
+                  <div class="card-header-left">
+                    <div class="card-header-icon">
+                      <i class="fas fa-satellite"></i>
+                    </div>
+                    <div>
+                      <div class="card-title">Operational Map</div>
+                      <div class="card-subtitle">Real‑time satellite &amp; intelligence layers</div>
+                    </div>
+                  </div>
+                  <!-- Map toolbar integrated into card header -->
+                  <div class="map-toolbar">
+                    <button class="tb-btn" id="btn-locate"><i class="fas fa-crosshairs"></i> Locate</button>
+                    <button class="tb-btn" id="btn-add-marker"><i class="fas fa-map-pin"></i> Marker</button>
+                    <button class="tb-btn" id="btn-save-bookmark"><i class="fas fa-bookmark"></i> Bookmark</button>
+                    <button class="tb-btn" id="btn-measure"><i class="fas fa-ruler"></i> Measure</button>
+                    <button class="tb-btn" id="btn-fullscreen"><i class="fas fa-expand"></i></button>
+                    <div class="map-status">
+                      <div class="coord-badge" id="coords-display">-0.48392, 36.95767</div>
+                      <div class="clock-badge" id="utc-clock">12:54 UTC</div>
+                    </div>
+                  </div>
+                </div>
+                <div class="card-body">
+                  <div id="map" class="leaflet-container leaflet-touch leaflet-fade-anim leaflet-grab leaflet-touch-drag leaflet-touch-zoom" style="position: relative; outline-style: none;" tabindex="0"><div class="leaflet-pane leaflet-map-pane" style="transform: translate3d(-11432.8px, -880px, 0px);"><div class="leaflet-pane leaflet-tile-pane"><div class="leaflet-layer " style="z-index: 1; opacity: 1;"><div class="leaflet-tile-container leaflet-zoom-animated" style="z-index: 18; transform: translate3d(-12641px, -2254px, 0px) scale(2);"></div><div class="leaflet-tile-container leaflet-zoom-animated" style="z-index: 19; transform: translate3d(-11447px, -904px, 0px) scale(1);"><img alt="" src="./GEOINT Satellite Map — KDF_files/315965" class="leaflet-tile leaflet-tile-loaded" style="width: 256px; height: 256px; transform: translate3d(22998px, 1614px, 0px); opacity: 1;"><img alt="" src="./GEOINT Satellite Map — KDF_files/315966" class="leaflet-tile leaflet-tile-loaded" style="width: 256px; height: 256px; transform: translate3d(23254px, 1614px, 0px); opacity: 1;"><img alt="" src="./GEOINT Satellite Map — KDF_files/315965(1)" class="leaflet-tile leaflet-tile-loaded" style="width: 256px; height: 256px; transform: translate3d(22998px, 1870px, 0px); opacity: 1;"><img alt="" src="./GEOINT Satellite Map — KDF_files/315966(1)" class="leaflet-tile leaflet-tile-loaded" style="width: 256px; height: 256px; transform: translate3d(23254px, 1870px, 0px); opacity: 1;"><img alt="" src="./GEOINT Satellite Map — KDF_files/315965(2)" class="leaflet-tile leaflet-tile-loaded" style="width: 256px; height: 256px; transform: translate3d(22998px, 1358px, 0px); opacity: 1;"><img alt="" src="./GEOINT Satellite Map — KDF_files/315966(2)" class="leaflet-tile leaflet-tile-loaded" style="width: 256px; height: 256px; transform: translate3d(23254px, 1358px, 0px); opacity: 1;"><img alt="" src="./GEOINT Satellite Map — KDF_files/315964" class="leaflet-tile leaflet-tile-loaded" style="width: 256px; height: 256px; transform: translate3d(22742px, 1614px, 0px); opacity: 1;"><img alt="" src="./GEOINT Satellite Map — KDF_files/315967" class="leaflet-tile leaflet-tile-loaded" style="width: 256px; height: 256px; transform: translate3d(23510px, 1614px, 0px); opacity: 1;"><img alt="" src="./GEOINT Satellite Map — KDF_files/315964(1)" class="leaflet-tile leaflet-tile-loaded" style="width: 256px; height: 256px; transform: translate3d(22742px, 1870px, 0px); opacity: 1;"><img alt="" src="./GEOINT Satellite Map — KDF_files/315967(1)" class="leaflet-tile leaflet-tile-loaded" style="width: 256px; height: 256px; transform: translate3d(23510px, 1870px, 0px); opacity: 1;"><img alt="" src="./GEOINT Satellite Map — KDF_files/315965(3)" class="leaflet-tile leaflet-tile-loaded" style="width: 256px; height: 256px; transform: translate3d(22998px, 2126px, 0px); opacity: 1;"><img alt="" src="./GEOINT Satellite Map — KDF_files/315966(3)" class="leaflet-tile leaflet-tile-loaded" style="width: 256px; height: 256px; transform: translate3d(23254px, 2126px, 0px); opacity: 1;"><img alt="" src="./GEOINT Satellite Map — KDF_files/315964(2)" class="leaflet-tile leaflet-tile-loaded" style="width: 256px; height: 256px; transform: translate3d(22742px, 1358px, 0px); opacity: 1;"><img alt="" src="./GEOINT Satellite Map — KDF_files/315967(2)" class="leaflet-tile leaflet-tile-loaded" style="width: 256px; height: 256px; transform: translate3d(23510px, 1358px, 0px); opacity: 1;"><img alt="" src="./GEOINT Satellite Map — KDF_files/315964(3)" class="leaflet-tile leaflet-tile-loaded" style="width: 256px; height: 256px; transform: translate3d(22742px, 2126px, 0px); opacity: 1;"><img alt="" src="./GEOINT Satellite Map — KDF_files/315967(3)" class="leaflet-tile leaflet-tile-loaded" style="width: 256px; height: 256px; transform: translate3d(23510px, 2126px, 0px); opacity: 1;"><img alt="" src="./GEOINT Satellite Map — KDF_files/315963" class="leaflet-tile leaflet-tile-loaded" style="width: 256px; height: 256px; transform: translate3d(22486px, 1614px, 0px); opacity: 1;"><img alt="" src="./GEOINT Satellite Map — KDF_files/315968" class="leaflet-tile leaflet-tile-loaded" style="width: 256px; height: 256px; transform: translate3d(23766px, 1614px, 0px); opacity: 1;"><img alt="" src="./GEOINT Satellite Map — KDF_files/315963(1)" class="leaflet-tile leaflet-tile-loaded" style="width: 256px; height: 256px; transform: translate3d(22486px, 1870px, 0px); opacity: 1;"><img alt="" src="./GEOINT Satellite Map — KDF_files/315968(1)" class="leaflet-tile leaflet-tile-loaded" style="width: 256px; height: 256px; transform: translate3d(23766px, 1870px, 0px); opacity: 1;"><img alt="" src="./GEOINT Satellite Map — KDF_files/315963(2)" class="leaflet-tile leaflet-tile-loaded" style="width: 256px; height: 256px; transform: translate3d(22486px, 1358px, 0px); opacity: 1;"><img alt="" src="./GEOINT Satellite Map — KDF_files/315968(2)" class="leaflet-tile leaflet-tile-loaded" style="width: 256px; height: 256px; transform: translate3d(23766px, 1358px, 0px); opacity: 1;"><img alt="" src="./GEOINT Satellite Map — KDF_files/315963(3)" class="leaflet-tile leaflet-tile-loaded" style="width: 256px; height: 256px; transform: translate3d(22486px, 2126px, 0px); opacity: 1;"><img alt="" src="./GEOINT Satellite Map — KDF_files/315968(3)" class="leaflet-tile leaflet-tile-loaded" style="width: 256px; height: 256px; transform: translate3d(23766px, 2126px, 0px); opacity: 1;"><img alt="" src="./GEOINT Satellite Map — KDF_files/315966(4)" class="leaflet-tile leaflet-tile-loaded" style="width: 256px; height: 256px; transform: translate3d(23254px, 2382px, 0px); opacity: 1;"><img alt="" src="./GEOINT Satellite Map — KDF_files/315965(4)" class="leaflet-tile leaflet-tile-loaded" style="width: 256px; height: 256px; transform: translate3d(22998px, 2382px, 0px); opacity: 1;"><img alt="" src="./GEOINT Satellite Map — KDF_files/315967(4)" class="leaflet-tile leaflet-tile-loaded" style="width: 256px; height: 256px; transform: translate3d(23510px, 2382px, 0px); opacity: 1;"><img alt="" src="./GEOINT Satellite Map — KDF_files/315964(4)" class="leaflet-tile leaflet-tile-loaded" style="width: 256px; height: 256px; transform: translate3d(22742px, 2382px, 0px); opacity: 1;"><img alt="" src="./GEOINT Satellite Map — KDF_files/315968(4)" class="leaflet-tile leaflet-tile-loaded" style="width: 256px; height: 256px; transform: translate3d(23766px, 2382px, 0px); opacity: 1;"><img alt="" src="./GEOINT Satellite Map — KDF_files/315969" class="leaflet-tile leaflet-tile-loaded" style="width: 256px; height: 256px; transform: translate3d(24022px, 2126px, 0px); opacity: 1;"><img alt="" src="./GEOINT Satellite Map — KDF_files/315969(1)" class="leaflet-tile leaflet-tile-loaded" style="width: 256px; height: 256px; transform: translate3d(24022px, 1870px, 0px); opacity: 1;"><img alt="" src="./GEOINT Satellite Map — KDF_files/315969(2)" class="leaflet-tile leaflet-tile-loaded" style="width: 256px; height: 256px; transform: translate3d(24022px, 2382px, 0px); opacity: 1;"><img alt="" src="./GEOINT Satellite Map — KDF_files/315969(3)" class="leaflet-tile leaflet-tile-loaded" style="width: 256px; height: 256px; transform: translate3d(24022px, 1614px, 0px); opacity: 1;"></div></div></div><div class="leaflet-pane leaflet-overlay-pane"><div class="leaflet-layer " style="z-index: 1; opacity: 1;"><div class="leaflet-tile-container leaflet-zoom-animated" style="z-index: 17; transform: translate3d(-12525px, -2230px, 0px) scale(4);"></div><div class="leaflet-tile-container leaflet-zoom-animated" style="z-index: 18; transform: translate3d(-12641px, -2254px, 0px) scale(2);"></div></div><div class="leaflet-draw-guides"></div><svg pointer-events="none" class="leaflet-zoom-animated" width="1423" height="822" viewBox="11314 812 1423 822" style="transform: translate3d(11314px, 812px, 0px);"><g><path class="leaflet-interactive" stroke="#ef4444" stroke-opacity="0.5" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" fill="#ef4444" fill-opacity="0.2" fill-rule="evenodd" d="M12018 913L12347 899L12342 1524L11878 1547z"></path></g></svg></div><div class="leaflet-pane leaflet-shadow-pane"></div><div class="leaflet-pane leaflet-marker-pane"></div><div class="leaflet-pane leaflet-tooltip-pane"></div><div class="leaflet-pane leaflet-popup-pane"></div><div class="leaflet-proxy leaflet-zoom-animated" style="transform: translate3d(8.08875e+07px, 6.72896e+07px, 0px) scale(262144);"></div></div><div class="leaflet-control-container"><div class="leaflet-top leaflet-left"><div class="leaflet-draw leaflet-control"><div class="leaflet-draw-section"><div class="leaflet-draw-toolbar leaflet-bar leaflet-draw-toolbar-top"><a class="leaflet-draw-draw-polyline" href="http://10.100.100.41:8000/map/#" title="Draw a polyline"><span class="sr-only">Draw a polyline</span></a><a class="leaflet-draw-draw-polygon" href="http://10.100.100.41:8000/map/#" title="Draw a polygon"><span class="sr-only">Draw a polygon</span></a><a class="leaflet-draw-draw-rectangle" href="http://10.100.100.41:8000/map/#" title="Draw a rectangle"><span class="sr-only">Draw a rectangle</span></a></div><ul class="leaflet-draw-actions" style="top: 31px; display: none;"><li class=""><a class="" href="http://10.100.100.41:8000/map/#" title="Finish drawing">Finish</a></li><li class=""><a class="" href="http://10.100.100.41:8000/map/#" title="Delete last point drawn">Delete last point</a></li><li class=""><a class="" href="http://10.100.100.41:8000/map/#" title="Cancel drawing">Cancel</a></li></ul></div><div class="leaflet-draw-section"><div class="leaflet-draw-toolbar leaflet-bar"><a class="leaflet-draw-edit-edit" href="http://10.100.100.41:8000/map/#" title="Edit layers"><span class="sr-only">Edit layers</span></a><a class="leaflet-draw-edit-remove" href="http://10.100.100.41:8000/map/#" title="Delete layers"><span class="sr-only">Delete layers</span></a></div><ul class="leaflet-draw-actions"></ul></div></div></div><div class="leaflet-top leaflet-right"></div><div class="leaflet-bottom leaflet-left"><div class="leaflet-control-scale leaflet-control"><div class="leaflet-control-scale-line" style="width: 67px;">20 m</div></div><div class="leaflet-control-zoom leaflet-bar leaflet-control"><a class="leaflet-control-zoom-in leaflet-disabled" href="http://10.100.100.41:8000/map/#" title="Zoom in" role="button" aria-label="Zoom in" aria-disabled="true"><span aria-hidden="true">+</span></a><a class="leaflet-control-zoom-out" href="http://10.100.100.41:8000/map/#" title="Zoom out" role="button" aria-label="Zoom out" aria-disabled="false"><span aria-hidden="true">−</span></a></div></div><div class="leaflet-bottom leaflet-right"><div class="leaflet-control-attribution leaflet-control"><a href="https://leafletjs.com/" title="A JavaScript library for interactive maps"><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="12" height="8" viewBox="0 0 12 8" class="leaflet-attribution-flag"><path fill="#4C7BE1" d="M0 0h12v4H0z"></path><path fill="#FFD500" d="M0 4h12v3H0z"></path><path fill="#E0BC00" d="M0 7h12v1H0z"></path></svg> Leaflet</a> <span aria-hidden="true">|</span> Esri, Maxar, CartoDB</div></div></div></div>
+                  <!-- HUD bar inside map card -->
+                  <div class="map-hud">
+                    <div><i class="fas fa-layer-group"></i> Layer: <span id="hud-layer">ESRI World Imagery</span></div>
+                    <div class="hud-sep"></div>
+                    <div><i class="fas fa-map-pin"></i> Markers: <span id="hud-markers">0</span></div>
+                    <div class="hud-sep"></div>
+                    <div><i class="fas fa-bookmark"></i> Bookmarks: <span id="hud-bookmarks">0</span></div>
+                    <div class="hud-sep"></div>
+                    <div id="hud-measure-result" style="display:none;"><i class="fas fa-ruler"></i> Distance: <span id="measure-dist">—</span></div>
+                    <div style="margin-left:auto;"><i class="fas fa-circle" style="color:var(--success);font-size:8px;animation:pulse 2s infinite;"></i> LIVE</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Side Panel (layers, markers, bookmarks) -->
+            <div class="col-md-3">
+              <div class="map-side-panel">
+                <div class="sp-header">
+                  <h6><i class="fas fa-database me-1"></i> Intelligence</h6>
+                  <div class="sp-tabs">
+                    <div class="sp-tab active" data-tab="layers"><i class="fas fa-layer-group"></i></div>
+                    <div class="sp-tab" data-tab="markers"><i class="fas fa-map-pin"></i></div>
+                    <div class="sp-tab" data-tab="bookmarks"><i class="fas fa-bookmark"></i></div>
+                  </div>
+                </div>
+                <div id="tab-layers">
+                  <div style="font-size:10px; color:var(--text-muted); text-transform:uppercase; letter-spacing:1px; margin-bottom:12px;">Satellite Layers</div>
+                  <div class="layer-card active" data-layer="esri_satellite" onclick="switchLayer(&#39;esri_satellite&#39;, this)">
+                    <div class="lc-thumb" style="background: linear-gradient(135deg,#1a3a2a,#0a2010);"><span class="lc-badge">ESRI</span></div>
+                    <div class="lc-info"><div class="lc-name">ESRI World Imagery</div><div class="lc-desc">High-res satellite</div></div>
+                  </div>
+                  <div class="layer-card" data-layer="nasa_modis" onclick="switchLayer(&#39;nasa_modis&#39;, this)">
+                    <div class="lc-thumb" style="background: linear-gradient(135deg,#001a3a,#003060);"><span class="lc-badge">NASA</span></div>
+                    <div class="lc-info"><div class="lc-name">NASA MODIS Terra</div><div class="lc-desc">Daily true-color</div></div>
+                  </div>
+                  <div class="layer-card" data-layer="nasa_viirs" onclick="switchLayer(&#39;nasa_viirs&#39;, this)">
+                    <div class="lc-thumb" style="background: linear-gradient(135deg,#1a0a2e,#2d1b50);"><span class="lc-badge">NASA</span></div>
+                    <div class="lc-info"><div class="lc-name">NASA VIIRS Night</div><div class="lc-desc">Corrected reflectance</div></div>
+                  </div>
+                  <div class="layer-card" data-layer="osm" onclick="switchLayer(&#39;osm&#39;, this)">
+                    <div class="lc-thumb" style="background: linear-gradient(135deg,#1a2a1a,#2a3a2a);"><span class="lc-badge">OSM</span></div>
+                    <div class="lc-info"><div class="lc-name">OpenStreetMap</div><div class="lc-desc">Street &amp; terrain</div></div>
+                  </div>
+                  <div class="layer-card" data-layer="esri_topo" onclick="switchLayer(&#39;esri_topo&#39;, this)">
+                    <div class="lc-thumb" style="background: linear-gradient(135deg,#2a1a0a,#3a2a0a);"><span class="lc-badge">ESRI</span></div>
+                    <div class="lc-info"><div class="lc-name">ESRI Topographic</div><div class="lc-desc">Relief overlay</div></div>
+                  </div>
+                  <div class="layer-card" data-layer="esri_ocean" onclick="switchLayer(&#39;esri_ocean&#39;, this)">
+                    <div class="lc-thumb" style="background: linear-gradient(135deg,#0a1a3a,#0a2a4a);"><span class="lc-badge">ESRI</span></div>
+                    <div class="lc-info"><div class="lc-name">ESRI Ocean Base</div><div class="lc-desc">Bathymetry</div></div>
+                  </div>
+                  <div style="margin-top:16px;">
+                    <label style="display:flex;align-items:center;gap:8px;font-size:11px;cursor:pointer;"><input type="checkbox" id="overlay-labels" checked=""> Place Labels</label>
+                    <label style="display:flex;align-items:center;gap:8px;font-size:11px;cursor:pointer;margin-top:6px;"><input type="checkbox" id="overlay-markers" checked=""> Intel Markers</label>
+                  </div>
+                </div>
+                <div id="tab-markers" style="display:none;">
+                  <div style="display:flex;justify-content:space-between;margin-bottom:10px;">
+                    <span style="font-size:10px;color:var(--text-muted);text-transform:uppercase;">Intel Markers</span>
+                    <button class="tb-btn" style="padding:3px 8px;" onclick="openMarkerModal()"><i class="fas fa-plus"></i> New</button>
+                  </div>
+                  <div id="markers-list">
+                    
+                    <div style="text-align:center;padding:20px;color:var(--text-muted);">No markers</div>
+                    
+                  </div>
+                </div>
+                <div id="tab-bookmarks" style="display:none;">
+                  <div style="font-size:10px;color:var(--text-muted);text-transform:uppercase;margin-bottom:10px;">Saved Views</div>
+                  <div id="bookmarks-list">
+                    
+                    <div style="text-align:center;padding:20px;color:var(--text-muted);">No bookmarks</div>
+                    
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <footer class="footer">
+        <div class="d-flex justify-content-between align-items-center">
+          <span>© 2026 KDF GEOINT Operations Center</span>
+          <span>Restricted — Authorised Personnel Only</span>
+        </div>
+      </footer>
+    </div>
+  </div>
+
+  <!-- Modals (Add Marker, Save Bookmark) -->
+  <div class="geo-modal-overlay" id="modal-marker">
+    <div class="geo-modal">
+      <div class="geo-modal-header">
+        <div class="mh-icon"><i class="fas fa-map-pin"></i></div>
+        <h5>Add Intel Marker</h5>
+        <button onclick="closeModal(&#39;modal-marker&#39;)"><i class="fas fa-times"></i></button>
+      </div>
+      <div class="geo-modal-body">
+        <input type="hidden" id="marker-lat" value="3.0409259299737394"><input type="hidden" id="marker-lng" value="39.13229875954735">
+        <div class="geo-field"><label>Title *</label><input type="text" id="marker-title" placeholder="e.g. Hostile vehicle sighting"></div>
+        <div class="geo-field"><label>Description</label><textarea id="marker-desc" rows="2"></textarea></div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+          <div class="geo-field"><label>Severity</label>
+            <select id="marker-severity">
+              <option value="low">Low</option><option value="medium" selected="">Medium</option><option value="high">High</option><option value="critical">Critical</option>
+            </select>
+          </div>
+          <div class="geo-field"><label>Colour</label><input type="color" id="marker-color" value="#e63946" style="height:38px;"></div>
+        </div>
+        <div class="geo-field"><label>Coordinates</label><div id="marker-coords-display" style="padding:8px;background:var(--bg-raised);border-radius:var(--radius);border:1px solid var(--border-dim);font-family:var(--font-mono);">3.040926, 39.132299</div></div>
+      </div>
+      <div class="geo-modal-footer">
+        <button class="btn-geo btn-geo-secondary" onclick="closeModal(&#39;modal-marker&#39;)">Cancel</button>
+        <button class="btn-geo btn-geo-primary" onclick="saveMarker()">Save Marker</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="geo-modal-overlay" id="modal-bookmark">
+    <div class="geo-modal">
+      <div class="geo-modal-header">
+        <div class="mh-icon"><i class="fas fa-bookmark"></i></div>
+        <h5>Save Bookmark</h5>
+        <button onclick="closeModal(&#39;modal-bookmark&#39;)"><i class="fas fa-times"></i></button>
+      </div>
+      <div class="geo-modal-body">
+        <div class="geo-field"><label>Name *</label><input type="text" id="bookmark-name" placeholder="e.g. Nairobi OP"></div>
+        <div class="geo-field"><label>Description</label><textarea id="bookmark-desc" rows="2"></textarea></div>
+        <div id="bookmark-info-display" style="padding:8px;background:var(--bg-raised);border-radius:var(--radius);border:1px solid var(--border-dim);font-family:var(--font-mono);font-size:11px;">Current view will be saved</div>
+      </div>
+      <div class="geo-modal-footer">
+        <button class="btn-geo btn-geo-secondary" onclick="closeModal(&#39;modal-bookmark&#39;)">Cancel</button>
+        <button class="btn-geo btn-geo-primary" onclick="saveBookmark()">Save</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast-container"></div>
+
+  <!-- Scripts -->
+  <script src="./GEOINT Satellite Map — KDF_files/jquery-3.7.1.min.js"></script>
+  <script src="./GEOINT Satellite Map — KDF_files/popper.min.js"></script>
+  <script src="./GEOINT Satellite Map — KDF_files/bootstrap.min.js"></script>
+  <script src="./GEOINT Satellite Map — KDF_files/leaflet.js"></script>
+  <script src="./GEOINT Satellite Map — KDF_files/leaflet.draw.js"></script>
+
+  <script>
+    // CSRF helper
+    function csrfToken() {
+      return document.cookie.split(';').map(c=>c.trim()).find(c=>c.startsWith('csrftoken='))?.split('=')[1] || '';
+    }
+
+    // Tile layers
+    const TILE_LAYERS = {
+      esri_satellite: { url: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', opts: { attribution: 'Esri, Maxar', maxZoom: 19 }, label: 'ESRI World Imagery' },
+      nasa_modis: { url: 'https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/MODIS_Terra_CorrectedReflectance_TrueColor/default/GoogleMapsCompatible_Level9/{z}/{y}/{x}.jpg', opts: { attribution: 'NASA GIBS', maxZoom: 9 }, label: 'NASA MODIS Terra' },
+      nasa_viirs: { url: 'https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/VIIRS_SNPP_CorrectedReflectance_TrueColor/default/GoogleMapsCompatible_Level9/{z}/{y}/{x}.jpg', opts: { attribution: 'NASA GIBS', maxZoom: 9 }, label: 'NASA VIIRS' },
+      osm: { url: 'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', opts: { attribution: 'OSM', maxZoom: 19 }, label: 'OpenStreetMap' },
+      esri_topo: { url: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Topo_Map/MapServer/tile/{z}/{y}/{x}', opts: { attribution: 'Esri', maxZoom: 19 }, label: 'ESRI Topographic' },
+      esri_ocean: { url: 'https://server.arcgisonline.com/ArcGIS/rest/services/Ocean/World_Ocean_Base/MapServer/tile/{z}/{y}/{x}', opts: { attribution: 'Esri', maxZoom: 13 }, label: 'ESRI Ocean Base' },
+    };
+
+    const labelsLayer = L.tileLayer('https://{s}.basemaps.cartocdn.com/light_only_labels/{z}/{x}/{y}{r}.png', { attribution: 'CartoDB', pane: 'overlayPane' });
+
+    // Map init
+    const map = L.map('map', { center: [1.2921, 36.8219], zoom: 6, zoomControl: true });
+    map.zoomControl.setPosition('bottomleft');
+    L.control.scale({ imperial: false, position: 'bottomleft' }).addTo(map);
+
+    let currentTileLayer = L.tileLayer(TILE_LAYERS.esri_satellite.url, TILE_LAYERS.esri_satellite.opts).addTo(map);
+    let currentLayerKey = 'esri_satellite';
+    labelsLayer.addTo(map);
+
+    const markersGroup = L.featureGroup().addTo(map);
+    const initialMarkers = {"type": "FeatureCollection", "features": []};
+    initialMarkers.features.forEach(f => addMarkerToMap(f.properties, f.geometry.coordinates[1], f.geometry.coordinates[0]));
+
+    const initialAreas = {"type": "FeatureCollection", "features": []};
+    if (initialAreas.features.length) {
+      L.geoJSON(initialAreas, {
+        style: f => ({ color: f.properties?.color || '#2563eb', fillColor: f.properties?.color || '#2563eb', fillOpacity: f.properties?.opacity || 0.2, weight: 2 }),
+        onEachFeature: (f, l) => l.bindPopup(`<strong>${f.properties?.name||'Area'}</strong>`),
+      }).addTo(map);
+    }
+
+    // Draw control
+    const drawnItems = new L.FeatureGroup().addTo(map);
+    new L.Control.Draw({
+      position: 'topleft',
+      draw: { circle: false, circlemarker: false, marker: false, polyline: { shapeOptions: { color: '#2563eb' } }, polygon: { shapeOptions: { color: '#ef4444' } }, rectangle: { shapeOptions: { color: '#10b981' } } },
+      edit: { featureGroup: drawnItems },
+    }).addTo(map);
+
+    map.on(L.Draw.Event.CREATED, e => {
+      drawnItems.addLayer(e.layer);
+      if (confirm('Save this area?')) {
+        const name = prompt('AOI name:', 'New Area') || 'New Area';
+        fetch("/map/api/aoi/create/", {
+          method: 'POST', headers: { 'Content-Type': 'application/json', 'X-CSRFToken': csrfToken() },
+          body: JSON.stringify({ name, geojson: e.layer.toGeoJSON(), color: '#2563eb', opacity: 0.2 }),
+        }).then(r=>r.json()).then(d => { if(d.status==='ok') toast('Area saved','success'); });
+      }
+    });
+
+    // Layer switcher
+    function switchLayer(key, el) {
+      if (key === currentLayerKey) return;
+      map.removeLayer(currentTileLayer);
+      const def = TILE_LAYERS[key];
+      currentTileLayer = L.tileLayer(def.url, def.opts).addTo(map);
+      currentLayerKey = key;
+      document.querySelectorAll('.layer-card').forEach(c => c.classList.remove('active'));
+      if (el) el.classList.add('active');
+      document.getElementById('hud-layer').textContent = def.label;
+    }
+
+    // Coordinate display
+    map.on('mousemove', e => {
+      document.getElementById('coords-display').textContent = `${e.latlng.lat.toFixed(5)}, ${e.latlng.lng.toFixed(5)}`;
+    });
+
+    // UTC clock
+    function tickClock() {
+      const now = new Date();
+      document.getElementById('utc-clock').textContent = `${String(now.getUTCHours()).padStart(2,'0')}:${String(now.getUTCMinutes()).padStart(2,'0')} UTC`;
+    }
+    tickClock(); setInterval(tickClock, 1000);
+
+    // Toolbar actions
+    document.getElementById('btn-locate').onclick = () => {
+      navigator.geolocation?.getCurrentPosition(p => map.flyTo([p.coords.latitude, p.coords.longitude], 14), () => toast('Location denied','error'));
+    };
+
+    let placingMarker = false;
+    document.getElementById('btn-add-marker').onclick = () => {
+      placingMarker = !placingMarker;
+      document.getElementById('btn-add-marker').classList.toggle('active', placingMarker);
+      map.getContainer().style.cursor = placingMarker ? 'crosshair' : '';
+    };
+    map.on('click', e => {
+      if (!placingMarker) return;
+      document.getElementById('marker-lat').value = e.latlng.lat;
+      document.getElementById('marker-lng').value = e.latlng.lng;
+      document.getElementById('marker-coords-display').textContent = `${e.latlng.lat.toFixed(6)}, ${e.latlng.lng.toFixed(6)}`;
+      openModal('modal-marker');
+      placingMarker = false;
+      document.getElementById('btn-add-marker').classList.remove('active');
+      map.getContainer().style.cursor = '';
+    });
+
+    document.getElementById('btn-save-bookmark').onclick = () => {
+      const c = map.getCenter();
+      document.getElementById('bookmark-info-display').textContent = `Lat ${c.lat.toFixed(5)}, Lng ${c.lng.toFixed(5)} · Zoom ${map.getZoom()} · ${TILE_LAYERS[currentLayerKey].label}`;
+      openModal('modal-bookmark');
+    };
+
+    // Measure tool
+    let measuring = false, measurePoints = [], measureLine = null;
+    document.getElementById('btn-measure').onclick = () => {
+      measuring = !measuring;
+      document.getElementById('btn-measure').classList.toggle('active', measuring);
+      map.getContainer().style.cursor = measuring ? 'crosshair' : '';
+      if (!measuring && measureLine) { map.removeLayer(measureLine); measureLine = null; document.getElementById('hud-measure-result').style.display = 'none'; }
+      measurePoints = [];
+    };
+    map.on('click', e => {
+      if (!measuring) return;
+      measurePoints.push(e.latlng);
+      if (measurePoints.length === 2) {
+        if (measureLine) map.removeLayer(measureLine);
+        measureLine = L.polyline(measurePoints, { color: '#f5a623', weight: 2, dashArray: '6,4' }).addTo(map);
+        const dist = (measurePoints[0].distanceTo(measurePoints[1]) / 1000).toFixed(2);
+        document.getElementById('measure-dist').textContent = `${dist} km`;
+        document.getElementById('hud-measure-result').style.display = 'flex';
+        measurePoints = [];
+      }
+    });
+
+    document.getElementById('btn-fullscreen').onclick = () => {
+      if (!document.fullscreenElement) document.documentElement.requestFullscreen();
+      else document.exitFullscreen();
+    };
+
+    // Overlays
+    document.getElementById('overlay-labels').onchange = e => e.target.checked ? labelsLayer.addTo(map) : map.removeLayer(labelsLayer);
+    document.getElementById('overlay-markers').onchange = e => e.target.checked ? markersGroup.addTo(map) : map.removeLayer(markersGroup);
+
+    // Tabs
+    document.querySelectorAll('.sp-tab').forEach(t => t.onclick = () => {
+      document.querySelectorAll('.sp-tab').forEach(tb => tb.classList.remove('active'));
+      t.classList.add('active');
+      ['layers','markers','bookmarks'].forEach(id => document.getElementById(`tab-${id}`).style.display = t.dataset.tab === id ? 'block' : 'none');
+    });
+
+    // Marker functions
+    const SEV_COLOR = { critical:'#ef4444', high:'#f59e0b', medium:'#3b82f6', low:'#10b981' };
+    function addMarkerToMap(props, lat, lng) {
+      const color = props.color || SEV_COLOR[props.severity] || '#e63946';
+      const icon = L.divIcon({ html: `<div class="custom-marker-pin" style="background:${color};"><i class="fas fa-crosshairs" style="font-size:9px;"></i></div>`, iconSize: [28,28], iconAnchor: [14,14] });
+      const m = L.marker([lat, lng], { icon }).bindPopup(`<strong>${props.title}</strong><br>${props.description||''}`).addTo(markersGroup);
+      m._markerId = props.id;
+    }
+
+    function flyToMarker(lat,lng) { map.flyTo([lat,lng], 14); }
+    function flyToBookmark(lat,lng,zoom,layer) {
+      if (layer && layer !== currentLayerKey) switchLayer(layer, document.querySelector(`[data-layer="${layer}"]`));
+      map.flyTo([lat,lng], zoom);
+    }
+
+    function deleteMarker(id) {
+      if (!confirm('Delete marker?')) return;
+      fetch(`/map/api/markers/0/delete/`.replace('0', id), { method: 'DELETE', headers: {'X-CSRFToken': csrfToken()} })
+        .then(r=>r.json()).then(d => {
+          if (d.status==='ok') {
+            document.getElementById(`marker-item-${id}`)?.remove();
+            markersGroup.eachLayer(l => { if (l._markerId === id) markersGroup.removeLayer(l); });
+            toast('Marker deleted','success');
+            document.getElementById('hud-markers').textContent = document.querySelectorAll('#markers-list .list-item').length;
+          }
+        });
+    }
+    function deleteBookmark(id) {
+      if (!confirm('Delete bookmark?')) return;
+      fetch(`/map/api/bookmarks/0/delete/`.replace('0', id), { method: 'DELETE', headers: {'X-CSRFToken': csrfToken()} })
+        .then(() => {
+          document.getElementById(`bookmark-item-${id}`)?.remove();
+          toast('Bookmark deleted','success');
+          document.getElementById('hud-bookmarks').textContent = document.querySelectorAll('#bookmarks-list .list-item').length;
+        });
+    }
+
+    function saveMarker() {
+      const lat = document.getElementById('marker-lat').value, lng = document.getElementById('marker-lng').value, title = document.getElementById('marker-title').value.trim();
+      if (!lat || !title) { toast('Title and coordinates required','error'); return; }
+      fetch("/map/api/markers/create/", {
+        method: 'POST', headers: { 'Content-Type': 'application/json', 'X-CSRFToken': csrfToken() },
+        body: JSON.stringify({ title, lat: parseFloat(lat), lng: parseFloat(lng), description: document.getElementById('marker-desc').value, severity: document.getElementById('marker-severity').value, color: document.getElementById('marker-color').value }),
+      }).then(r=>r.json()).then(d => {
+        if (d.status==='ok') {
+          addMarkerToMap({ id: d.id, title, severity: d.severity, color: d.color, description: d.description }, parseFloat(lat), parseFloat(lng));
+          const list = document.getElementById('markers-list');
+          const empty = list.querySelector('div[style*="text-align:center"]'); if (empty) empty.remove();
+          const item = document.createElement('div'); item.className = 'list-item'; item.id = `marker-item-${d.id}`;
+          item.innerHTML = `<div class="li-icon" style="background:${d.color}22;"><i class="fas fa-map-pin" style="color:${d.color};"></i></div><div class="li-body"><div class="li-title">${title}</div><div class="li-sub"><span class="sev-${d.severity}"><span class="sev-dot"></span><span class="sev-label">${d.severity.toUpperCase()}</span></span> · ${parseFloat(lat).toFixed(4)}, ${parseFloat(lng).toFixed(4)}</div></div><div class="li-actions"><button class="li-act-btn" onclick="flyToMarker(${lat},${lng})"><i class="fas fa-crosshairs"></i></button><button class="li-act-btn del" onclick="deleteMarker(${d.id})"><i class="fas fa-trash-alt"></i></button></div>`;
+          list.prepend(item);
+          closeModal('modal-marker');
+          toast('Marker saved','success');
+          document.getElementById('hud-markers').textContent = document.querySelectorAll('#markers-list .list-item').length;
+          document.getElementById('marker-title').value = document.getElementById('marker-desc').value = '';
+        }
+      });
+    }
+
+    function saveBookmark() {
+      const name = document.getElementById('bookmark-name').value.trim();
+      if (!name) { toast('Name required','error'); return; }
+      const c = map.getCenter();
+      fetch("/map/api/bookmarks/create/", {
+        method: 'POST', headers: { 'Content-Type': 'application/json', 'X-CSRFToken': csrfToken() },
+        body: JSON.stringify({ name, description: document.getElementById('bookmark-desc').value, lat: c.lat, lng: c.lng, zoom: map.getZoom(), layer: currentLayerKey }),
+      }).then(r=>r.json()).then(d => {
+        if (d.status==='ok') {
+          const list = document.getElementById('bookmarks-list');
+          const empty = list.querySelector('div[style*="text-align:center"]'); if (empty) empty.remove();
+          const item = document.createElement('div'); item.className = 'list-item'; item.id = `bookmark-item-${d.id}`;
+          item.innerHTML = `<div class="li-icon" style="background:rgba(0,200,239,0.1);"><i class="fas fa-bookmark" style="color:var(--accent);"></i></div><div class="li-body"><div class="li-title">${d.name}</div><div class="li-sub">Zoom ${d.zoom} · ${d.lat.toFixed(3)}, ${d.lng.toFixed(3)}</div></div><div class="li-actions"><button class="li-act-btn" onclick="flyToBookmark(${d.lat},${d.lng},${d.zoom},'${d.layer}')"><i class="fas fa-plane"></i></button><button class="li-act-btn del" onclick="deleteBookmark(${d.id})"><i class="fas fa-trash-alt"></i></button></div>`;
+          list.prepend(item);
+          closeModal('modal-bookmark');
+          toast('Bookmark saved','success');
+          document.getElementById('bookmark-name').value = document.getElementById('bookmark-desc').value = '';
+          document.getElementById('hud-bookmarks').textContent = document.querySelectorAll('#bookmarks-list .list-item').length;
+        }
+      });
+    }
+
+    function openModal(id) { document.getElementById(id).classList.add('open'); }
+    function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+    function openMarkerModal() { openModal('modal-marker'); document.getElementById('marker-coords-display').textContent = 'Click map to set'; }
+    document.querySelectorAll('.geo-modal-overlay').forEach(o => o.onclick = e => { if (e.target === o) o.classList.remove('open'); });
+
+    function toast(msg, type='success') {
+      const el = document.createElement('div'); el.className = `toast-msg ${type}`;
+      el.innerHTML = `<i class="fas fa-${type==='success'?'check-circle':'exclamation-circle'}"></i>${msg}`;
+      document.getElementById('toast-container').appendChild(el);
+      setTimeout(() => el.remove(), 3500);
+    }
+
+    // Resize map when sidebar toggles (if needed) – Kaiadmin sidebar toggle already triggers window resize
+    window.addEventListener('resize', () => map.invalidateSize());
+  </script>
+
+</body></html>

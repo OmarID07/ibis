@@ -1,0 +1,188 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ page_title }} - KDF GEOINT</title>
+    <link rel="stylesheet" href="{% static 'kaiadmin-lite-1.2.0/assets/css/bootstrap.min.css' %}">
+    <link rel="stylesheet" href="{% static 'kaiadmin-lite-1.2.0/assets/css/kaiadmin.min.css' %}">
+    <link rel="stylesheet" href="{% static 'css/threat_analysis.css' %}">
+</head>
+<body>
+    <div class="wrapper">
+        {% include 'dashboard/includes/sidebar.html' %}
+        
+        <div class="main-panel">
+            {% include 'dashboard/includes/header.html' %}
+            
+            <div class="container-fluid">
+                <div class="page-inner">
+                    <div class="d-flex align-items-left align-items-md-center flex-column flex-md-row pt-2 pb-4">
+                        <div>
+                            <h3 class="fw-bold mb-3">Threat Report: {{ entity.name }}</h3>
+                            <h6 class="op-7 mb-2">Comprehensive threat assessment and analysis</h6>
+                        </div>
+                        <div class="ms-md-auto py-2 py-md-0">
+                            <a href="{% url 'threat_analysis:dashboard' %}" class="btn btn-label-info btn-round">
+                                <i class="fa fa-arrow-left"></i> Back to Dashboard
+                            </a>
+                        </div>
+                    </div>
+                    
+                    <!-- Threat Level Summary -->
+                    <div class="row mb-4">
+                        <div class="col-lg-12">
+                            <div class="threat-card {% if threat_level == 'critical' %}threat-level-critical{% elif threat_level == 'high' %}threat-level-high{% elif threat_level == 'medium' %}threat-level-medium{% else %}threat-level-low{% endif %}">
+                                <div class="row align-items-center">
+                                    <div class="col-md-6">
+                                        <h4>Threat Assessment</h4>
+                                        <p>Entity: <strong>{{ entity.name }}</strong></p>
+                                        <p>Assessment Date: <strong id="assessmentDate"></strong></p>
+                                    </div>
+                                    <div class="col-md-6 text-end">
+                                        <div class="threat-score {% if threat_level == 'critical' %}critical{% elif threat_level == 'high' %}high{% elif threat_level == 'medium' %}medium{% else %}low{% endif %}">
+                                            {{ threat_score|floatformat:2 }}
+                                        </div>
+                                        <h5 class="mt-2">
+                                            {% if threat_level == 'critical' %}
+                                                <span class="threat-badge threat-level-critical">CRITICAL</span>
+                                            {% elif threat_level == 'high' %}
+                                                <span class="threat-badge threat-level-high">HIGH</span>
+                                            {% elif threat_level == 'medium' %}
+                                                <span class="threat-badge threat-level-medium">MEDIUM</span>
+                                            {% else %}
+                                                <span class="threat-badge threat-level-low">LOW</span>
+                                            {% endif %}
+                                        </h5>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Report Details -->
+                    {% if report %}
+                        <div class="row mb-4">
+                            <div class="col-lg-12">
+                                <div class="threat-card">
+                                    <h4 class="mb-3">
+                                        <i class="fas fa-file-alt"></i> Threat Report
+                                    </h4>
+                                    
+                                    {% if report.summary %}
+                                        <div class="mb-4">
+                                            <h6 class="text-secondary mb-2">Summary</h6>
+                                            <p>{{ report.summary }}</p>
+                                        </div>
+                                    {% endif %}
+                                    
+                                    {% if report.indicators %}
+                                        <div class="mb-4">
+                                            <h6 class="text-secondary mb-2">Threat Indicators</h6>
+                                            <div class="list-group">
+                                                {% for indicator in report.indicators %}
+                                                    <div class="threat-item">
+                                                        <strong>{{ indicator.name }}</strong>
+                                                        <p class="mb-2">{{ indicator.description }}</p>
+                                                        <span class="anomaly-badge">{{ indicator.severity|upper }}</span>
+                                                    </div>
+                                                {% endfor %}
+                                            </div>
+                                        </div>
+                                    {% endif %}
+                                    
+                                    {% if report.recommendations %}
+                                        <div class="mb-4">
+                                            <h6 class="text-secondary mb-2">Recommendations</h6>
+                                            <ul class="list-unstyled">
+                                                {% for recommendation in report.recommendations %}
+                                                    <li class="mb-2">
+                                                        <i class="fas fa-check" style="color: #00ff9f;"></i>
+                                                        {{ recommendation }}
+                                                    </li>
+                                                {% endfor %}
+                                            </ul>
+                                        </div>
+                                    {% endif %}
+                                </div>
+                            </div>
+                        </div>
+                    {% endif %}
+                    
+                    <!-- Additional Information -->
+                    <div class="row">
+                        <div class="col-lg-6 mb-4">
+                            <div class="threat-card">
+                                <h5 class="mb-3">
+                                    <i class="fas fa-info-circle"></i> Entity Information
+                                </h5>
+                                <table class="table table-sm table-borderless">
+                                    <tr>
+                                        <td class="text-secondary">Entity ID:</td>
+                                        <td>{{ entity.id }}</td>
+                                    </tr>
+                                    <tr>
+                                        <td class="text-secondary">Name:</td>
+                                        <td>{{ entity.name }}</td>
+                                    </tr>
+                                    <tr>
+                                        <td class="text-secondary">Type:</td>
+                                        <td>{{ entity.entity_type|default:"Unknown" }}</td>
+                                    </tr>
+                                    <tr>
+                                        <td class="text-secondary">Created:</td>
+                                        <td id="createdDate">-</td>
+                                    </tr>
+                                </table>
+                            </div>
+                        </div>
+                        
+                        <div class="col-lg-6 mb-4">
+                            <div class="threat-card">
+                                <h5 class="mb-3">
+                                    <i class="fas fa-chart-bar"></i> Threat Metrics
+                                </h5>
+                                <table class="table table-sm table-borderless">
+                                    <tr>
+                                        <td class="text-secondary">Threat Score:</td>
+                                        <td><strong style="color: #00d4ff;">{{ threat_score|floatformat:2 }}</strong></td>
+                                    </tr>
+                                    <tr>
+                                        <td class="text-secondary">Threat Level:</td>
+                                        <td>
+                                            <strong style="color: {% if threat_level == 'critical' %}#ff4d6a{% elif threat_level == 'high' %}#ffaa00{% elif threat_level == 'medium' %}#00d4ff{% else %}#00ff9f{% endif %};">
+                                                {{ threat_level|upper }}
+                                            </strong>
+                                        </td>
+                                    </tr>
+                                    <tr>
+                                        <td class="text-secondary">Last Updated:</td>
+                                        <td id="lastUpdated">-</td>
+                                    </tr>
+                                    <tr>
+                                        <td class="text-secondary">Status:</td>
+                                        <td><span class="safe-badge">ACTIVE MONITORING</span></td>
+                                    </tr>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <script src="{% static 'kaiadmin-lite-1.2.0/assets/js/core/jquery-3.7.1.min.js' %}"></script>
+    <script src="{% static 'kaiadmin-lite-1.2.0/assets/js/core/bootstrap.bundle.min.js' %}"></script>
+    <script>
+        // Format dates
+        document.getElementById('assessmentDate').textContent = new Date().toLocaleDateString();
+        document.getElementById('lastUpdated').textContent = new Date().toLocaleDateString() + ' ' + new Date().toLocaleTimeString();
+        
+        {% if entity.created_at %}
+            document.getElementById('createdDate').textContent = new Date('{{ entity.created_at }}').toLocaleDateString();
+        {% endif %}
+    </script>
+</body>
+</html>

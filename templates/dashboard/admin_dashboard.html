@@ -50,448 +50,177 @@
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet-measure@3.1.0/dist/leaflet-measure.min.css" />
     
     <style>
-      #incidentMap { 
-        height: 450px; 
-        width: 100%;
-        border-radius: 8px;
+      :root {
+        --bg-deep:    #050a0f;
+        --bg-panel:   #0b1520;
+        --bg-card:    #0f1e2e;
+        --bg-card2:   #112030;
+        --border:     #1a3a52;
+        --border-glow:#1e5f8a;
+        --accent:     #00d4ff;
+        --accent2:    #00ff9f;
+        --accent3:    #ff4d6a;
+        --accent4:    #ffaa00;
+        --text-pri:   #e8f4fd;
+        --text-sec:   #7ba8c4;
+        --text-dim:   #3d6b88;
+        --font-head:  'Rajdhani', sans-serif;
+        --font-mono:  'Share Tech Mono', monospace;
+        --radius:     4px;
+        --radius-lg:  8px;
+        --glow:       0 0 20px rgba(0, 212, 255, 0.15);
+        --glow-strong:0 0 30px rgba(0, 212, 255, 0.3);
       }
+      body {
+        background: var(--bg-deep);
+        color: var(--text-pri);
+        font-family: var(--font-head);
+      }
+      body::before {
+        content: '';
+        position: fixed;
+        top: 0; left: 0;
+        width: 100%; height: 100%;
+        background: repeating-linear-gradient(
+          0deg,
+          transparent,
+          transparent 2px,
+          rgba(0, 212, 255, 0.015) 2px,
+          rgba(0, 212, 255, 0.015) 4px
+        );
+        pointer-events: none;
+        z-index: 9999;
+      }
+      .main-panel, .wrapper, .sidebar, .sidebar-content { background: var(--bg-deep) !important; }
       .stat-card {
-        transition: transform 0.2s;
+        background: var(--bg-card);
+        border: 1px solid var(--border);
+        border-left: 3px solid var(--accent);
+        border-radius: var(--radius-lg);
+        padding: 20px;
+        margin-bottom: 20px;
+        position: relative;
+        overflow: hidden;
+        transition: box-shadow .3s, transform 0.2s;
       }
-      .stat-card:hover {
-        transform: translateY(-5px);
+      .stat-card:hover { box-shadow: var(--glow); transform: translateY(-5px); }
+      .stat-card h6 {
+        font-family: var(--font-mono);
+        font-size: 11px;
+        letter-spacing: 2px;
+        text-transform: uppercase;
+        color: var(--text-sec);
+        margin-bottom: 8px;
       }
-      .media-marker-icon {
-        background-color: #ff6b6b;
-        border-radius: 50%;
-        border: 3px solid white;
-        box-shadow: 0 2px 8px rgba(0,0,0,0.3);
+      .stat-card h2 {
+        font-family: var(--font-head);
+        font-size: 42px;
+        font-weight: 700;
+        color: var(--text-pri);
+        margin: 0;
+        line-height: 1;
       }
-      .video-marker-icon {
-        background-color: #4ecdc4;
-        border-radius: 50%;
-        border: 3px solid white;
-        box-shadow: 0 2px 8px rgba(0,0,0,0.3);
+      .stat-card small { font-family: var(--font-mono); font-size: 11px; color: var(--text-sec); }
+      .stat-card .fa { opacity: 0.12; font-size: 56px; }
+      .sidebar, .sidebar-wrapper, .sidebar-content {
+        background: var(--bg-panel) !important;
+        color: var(--text-pri) !important;
       }
-      .map-control-buttons {
-        position: absolute;
-        top: 10px;
-        right: 50px;
-        z-index: 1000;
+      .sidebar .nav .nav-item.active > a, .sidebar .nav .nav-item > a:hover {
+        background: var(--bg-card2) !important;
+        color: var(--accent) !important;
       }
+      .sidebar .nav .nav-item > a {
+        color: var(--text-sec) !important;
+      }
+      .sidebar .nav-section h4 { color: var(--accent); }
       .map-control-btn {
-        background: white;
-        border: 2px solid rgba(0,0,0,0.2);
-        border-radius: 4px;
+        background: var(--bg-card2);
+        border: 2px solid var(--border);
+        color: var(--accent);
+        border-radius: var(--radius);
         padding: 8px 12px;
         margin-left: 5px;
         cursor: pointer;
-        box-shadow: 0 1px 5px rgba(0,0,0,0.2);
+        box-shadow: 0 1px 5px rgba(0,212,255,0.08);
+        font-family: var(--font-mono);
       }
       .map-control-btn:hover {
-        background: #f4f4f4;
+        background: var(--bg-card);
       }
+      #incidentMap { 
+        height: 450px; 
+        width: 100%;
+        border-radius: var(--radius-lg);
+        border: 1px solid var(--border-glow);
+        box-shadow: var(--glow);
+      }
+      .media-marker-icon {
+        background-color: var(--accent3);
+        border-radius: 50%;
+        border: 3px solid var(--bg-card);
+        box-shadow: 0 2px 8px rgba(0,212,255,0.15);
+      }
+      .video-marker-icon {
+        background-color: var(--accent2);
+        border-radius: 50%;
+        border: 3px solid var(--bg-card);
+        box-shadow: 0 2px 8px rgba(0,212,255,0.15);
+      }
+      .leaflet-container { background: #060e18; }
+      .leaflet-control-layers,
+      .leaflet-control-zoom {
+        background: var(--bg-card) !important;
+        border: 1px solid var(--border) !important;
+      }
+      .leaflet-control-zoom a {
+        background: var(--bg-card) !important;
+        color: var(--accent) !important;
+        border-color: var(--border) !important;
+        font-family: var(--font-mono);
+        font-size: 16px;
+      }
+      .leaflet-control-zoom a:hover { background: var(--bg-card2) !important; }
+      .leaflet-control-layers-base label,
+      .leaflet-control-layers-overlays label { color: var(--text-pri); font-family: var(--font-mono); font-size: 12px; }
+      .leaflet-control-layers { color: var(--text-pri); }
+      .leaflet-control-scale-line {
+        background: rgba(5,10,15,0.7) !important;
+        color: var(--accent) !important;
+        border-color: var(--accent) !important;
+        font-family: var(--font-mono);
+        font-size: 10px;
+      }
+      .leaflet-popup-content-wrapper {
+        background: var(--bg-card) !important;
+        border: 1px solid var(--border-glow) !important;
+        border-radius: var(--radius-lg) !important;
+        box-shadow: var(--glow-strong) !important;
+        color: var(--text-pri) !important;
+      }
+      .leaflet-popup-tip { background: var(--bg-card) !important; }
+      .leaflet-popup-content h5 { color: var(--accent); font-family: var(--font-head); letter-spacing: 1px; }
+      .leaflet-popup-content td { color: var(--text-sec); font-family: var(--font-mono); font-size: 12px; padding: 2px 6px; }
+      .leaflet-popup-content strong { color: var(--text-pri); }
+      .leaflet-tooltip {
+        background: rgba(5,10,15,0.9) !important;
+        border: 1px solid var(--accent) !important;
+        color: var(--accent) !important;
+        font-family: var(--font-mono);
+        font-size: 11px;
+        border-radius: 2px;
+      }
+      .leaflet-tooltip::before { display: none; }
     </style>
   </head>
   <body>
     <div class="wrapper">
       <!-- Sidebar -->
-      <div class="sidebar" data-background-color="dark">
-        <div class="sidebar-logo">
-          <!-- Logo Header -->
-          <div class="logo-header" data-background-color="dark">
-            <a href="{% url 'dashboard:dashboard' %}" class="logo">
-              <img
-                src="{% static 'assets/img/logo.png' %}"
-                alt="KDF GEOINT"
-                class="navbar-brand"
-                height="44"
-              />
-            </a>
-            <div class="nav-toggle">
-              <button class="btn btn-toggle toggle-sidebar">
-                <i class="gg-menu-right"></i>
-              </button>
-              <button class="btn btn-toggle sidenav-toggler">
-                <i class="gg-menu-left"></i>
-              </button>
-            </div>
-            <button class="topbar-toggler more">
-              <i class="gg-more-vertical-alt"></i>
-            </button>
-          </div>
-          <!-- End Logo Header -->
-        </div>
-        <div class="sidebar-wrapper scrollbar scrollbar-inner">
-          <div class="sidebar-content">
-            <ul class="nav nav-secondary">
-              <li class="nav-item active">
-                <a href="{% url 'dashboard:dashboard' %}">
-                  <i class="fas fa-home"></i>
-                  <p>Dashboard</p>
-                </a>
-              </li>
-              <li class="nav-section">
-                <span class="sidebar-mini-icon">
-                  <i class="fa fa-ellipsis-h"></i>
-                </span>
-                <h4 class="text-section">GEOINT Operations</h4>
-              </li>
-              <li class="nav-item">
-                <a data-bs-toggle="collapse" href="#incidents">
-                  <i class="fas fa-exclamation-triangle"></i>
-                  <p>Incidents</p>
-                  <span class="caret"></span>
-                </a>
-                <div class="collapse" id="incidents">
-                  <ul class="nav nav-collapse">
-                    <li>
-                      <a href="{% url 'dashboard:incidents_list' %}">
-                        <span class="sub-item">All Incidents</span>
-                      </a>
-                    </li>
-                    <li>
-                      <a href="{% url 'dashboard:incident_add' %}">
-                        <span class="sub-item">Add New</span>
-                      </a>
-                    </li>
-                  </ul>
-                </div>
-              </li>
-              <li class="nav-item">
-                <a data-bs-toggle="collapse" href="#locations">
-                  <i class="fas fa-map-marker-alt"></i>
-                  <p>Locations</p>
-                  <span class="caret"></span>
-                </a>
-                <div class="collapse" id="locations">
-                  <ul class="nav nav-collapse">
-                    <li>
-                      <a href="{% url 'dashboard:locations_list' %}">
-                        <span class="sub-item">All Locations</span>
-                      </a>
-                    </li>
-                    <li>
-                      <a href="{% url 'dashboard:locations_list' %}#addLocation">
-                        <span class="sub-item">Add New</span>
-                      </a>
-                    </li>
-                  </ul>
-                </div>
-              </li>
-              <li class="nav-item">
-                <a data-bs-toggle="collapse" href="#eventtypes">
-                  <i class="fas fa-list"></i>
-                  <p>Event Types</p>
-                  <span class="caret"></span>
-                </a>
-                <div class="collapse" id="eventtypes">
-                  <ul class="nav nav-collapse">
-                    <li>
-                      <a href="{% url 'dashboard:event_types_list' %}">
-                        <span class="sub-item">All Event Types</span>
-                      </a>
-                    </li>
-                    <li>
-                      <a href="{% url 'dashboard:event_types_list' %}">
-                        <span class="sub-item">Add New</span>
-                      </a>
-                    </li>
-                  </ul>
-                </div>
-              </li>
-              <li class="nav-item">
-                <a href="{% url 'dashboard:fits_list' %}">
-                  <i class="fas fa-users"></i>
-                  <p>FITs</p>
-                </a>
-              </li>
-              <li class="nav-item">
-                <a href="{% url 'dashboard:countries_list' %}">
-                  <i class="fas fa-flag"></i>
-                  <p>Countries</p>
-                </a>
-              </li>
-              <li class="nav-section">
-                <span class="sidebar-mini-icon">
-                  <i class="fa fa-ellipsis-h"></i>
-                </span>
-                <h4 class="text-section">Intelligence Tools</h4>
-              </li>
-              <li class="nav-item">
-                <a href="{% url 'dashboard:fmv' %}">
-                  <i class="fas fa-video"></i>
-                  <p>FMV Analysis</p>
-                </a>
-              </li>
-              <li class="nav-section">
-                <span class="sidebar-mini-icon">
-                  <i class="fa fa-ellipsis-h"></i>
-                </span>
-                <h4 class="text-section">Reports & Analysis</h4>
-              </li>
-              <li class="nav-item">
-                <a href="{% url 'dashboard:analytics' %}">
-                  <i class="fas fa-chart-bar"></i>
-                  <p>Analytics</p>
-                </a>
-              </li>
-              <li class="nav-item">
-                <a href="{% url 'dashboard:export_data' %}">
-                  <i class="fas fa-file-export"></i>
-                  <p>Export Data</p>
-                </a>
-              </li>
-              <li class="nav-section">
-                <span class="sidebar-mini-icon">
-                  <i class="fa fa-ellipsis-h"></i>
-                </span>
-                <h4 class="text-section">System</h4>
-              </li>
-              <li class="nav-item">
-                <a href="/admin/">
-                  <i class="fas fa-cog"></i>
-                  <p>Admin Panel</p>
-                </a>
-              </li>
-              <li class="nav-item">
-                <a href="/admin/auth/user/">
-                  <i class="fas fa-user-shield"></i>
-                  <p>User Management</p>
-                </a>
-              </li>
-            </ul>
-          </div>
-        </div>
-      </div>
+      {% include 'dashboard/includes/sidebar.html' %}
       <!-- End Sidebar -->
 
       <div class="main-panel">
-        <div class="main-header">
-          <div class="main-header-logo">
-            <!-- Logo Header -->
-            <div class="logo-header" data-background-color="dark">
-              <a href="{% url 'dashboard:dashboard' %}" class="logo">
-                <img
-                  src="{% static 'assets/img/logo.png' %}"
-                  alt="navbar brand"
-                  class="navbar-brand"
-                  height="44"
-                />
-              </a>
-              <div class="nav-toggle">
-                <button class="btn btn-toggle toggle-sidebar">
-                  <i class="gg-menu-right"></i>
-                </button>
-                <button class="btn btn-toggle sidenav-toggler">
-                  <i class="gg-menu-left"></i>
-                </button>
-              </div>
-              <button class="topbar-toggler more">
-                <i class="gg-more-vertical-alt"></i>
-              </button>
-            </div>
-            <!-- End Logo Header -->
-          </div>
-          <!-- Navbar Header -->
-          <nav
-            class="navbar navbar-header navbar-header-transparent navbar-expand-lg border-bottom"
-          >
-            <div class="container-fluid">
-              <nav
-                class="navbar navbar-header-left navbar-expand-lg navbar-form nav-search p-0 d-none d-lg-flex"
-              >
-                <div class="input-group">
-                  <div class="input-group-prepend">
-                    <button type="submit" class="btn btn-search pe-1">
-                      <i class="fa fa-search search-icon"></i>
-                    </button>
-                  </div>
-                  <input
-                    type="text"
-                    placeholder="Search incidents, locations..."
-                    class="form-control"
-                    id="globalSearch"
-                  />
-                </div>
-              </nav>
-
-              <ul class="navbar-nav topbar-nav ms-md-auto align-items-center">
-                <li class="nav-item topbar-icon dropdown hidden-caret">
-                  <a
-                    class="nav-link dropdown-toggle"
-                    href="#"
-                    id="notifDropdown"
-                    role="button"
-                    data-bs-toggle="dropdown"
-                    aria-haspopup="true"
-                    aria-expanded="false"
-                  >
-                    <i class="fa fa-bell"></i>
-                    <span class="notification" id="notificationCount">0</span>
-                  </a>
-                  <ul
-                    class="dropdown-menu notif-box animated fadeIn"
-                    aria-labelledby="notifDropdown"
-                  >
-                    <li>
-                      <div class="dropdown-title">
-                        You have <span id="notifCountText">0</span> new notifications
-                      </div>
-                    </li>
-                    <li>
-                      <div class="notif-scroll scrollbar-outer">
-                        <div class="notif-center" id="notificationList">
-                          <a href="#">
-                            <div class="notif-icon notif-primary">
-                              <i class="fa fa-info"></i>
-                            </div>
-                            <div class="notif-content">
-                              <span class="block"> No new notifications </span>
-                              <span class="time">Now</span>
-                            </div>
-                          </a>
-                        </div>
-                      </div>
-                    </li>
-                  </ul>
-                </li>
-                <li class="nav-item topbar-icon dropdown hidden-caret">
-                  <a
-                    class="nav-link"
-                    data-bs-toggle="dropdown"
-                    href="#"
-                    aria-expanded="false"
-                  >
-                    <i class="fas fa-layer-group"></i>
-                  </a>
-                  <div class="dropdown-menu quick-actions animated fadeIn">
-                    <div class="quick-actions-header">
-                      <span class="title mb-1">Quick Actions</span>
-                      <span class="subtitle op-7">Shortcuts</span>
-                    </div>
-                    <div class="quick-actions-scroll scrollbar-outer">
-                      <div class="quick-actions-items">
-                        <div class="row m-0">
-                          <a class="col-6 col-md-4 p-0" href="{% url 'dashboard:incident_add' %}">
-                            <div class="quick-actions-item">
-                              <div class="avatar-item bg-danger rounded-circle">
-                                <i class="fas fa-plus"></i>
-                              </div>
-                              <span class="text">New Incident</span>
-                            </div>
-                          </a>
-                          <a class="col-6 col-md-4 p-0" href="{% url 'dashboard:dashboard' %}">
-                            <div class="quick-actions-item">
-                              <div
-                                class="avatar-item bg-warning rounded-circle"
-                              >
-                                <i class="fas fa-map"></i>
-                              </div>
-                              <span class="text">View Map</span>
-                            </div>
-                          </a>
-                          <a class="col-6 col-md-4 p-0" href="#">
-                            <div class="quick-actions-item">
-                              <div class="avatar-item bg-info rounded-circle">
-                                <i class="fas fa-file-export"></i>
-                              </div>
-                              <span class="text">Export</span>
-                            </div>
-                          </a>
-                          <a class="col-6 col-md-4 p-0" href="{% url 'dashboard:locations_list' %}">
-                            <div class="quick-actions-item">
-                              <div
-                                class="avatar-item bg-success rounded-circle"
-                              >
-                                <i class="fas fa-map-marker-alt"></i>
-                              </div>
-                              <span class="text">Add Location</span>
-                            </div>
-                          </a>
-                          <a class="col-6 col-md-4 p-0" href="#">
-                            <div class="quick-actions-item">
-                              <div
-                                class="avatar-item bg-primary rounded-circle"
-                              >
-                                <i class="fas fa-chart-line"></i>
-                              </div>
-                              <span class="text">Analytics</span>
-                            </div>
-                          </a>
-                          <a class="col-6 col-md-4 p-0" href="{% url 'account:profile_settings' %}">
-                            <div class="quick-actions-item">
-                              <div
-                                class="avatar-item bg-secondary rounded-circle"
-                              >
-                                <i class="fas fa-cog"></i>
-                              </div>
-                              <span class="text">Settings</span>
-                            </div>
-                          </a>
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-                </li>
-
-                <li class="nav-item topbar-user dropdown hidden-caret">
-                  <a
-                    class="dropdown-toggle profile-pic"
-                    data-bs-toggle="dropdown"
-                    href="#"
-                    aria-expanded="false"
-                  >
-                    <div class="avatar-sm">
-                      <img
-                        src="{{ user.get_profile_picture_url }}"
-                        alt="..."
-                        class="avatar-img rounded-circle"
-                      />
-                    </div>
-                    <span class="profile-username">
-                      <span class="op-7">Hi,</span>
-                      <span class="fw-bold">{{ user.get_full_name|default:user.username|default:"Admin" }}</span>
-                    </span>
-                  </a>
-                  <ul class="dropdown-menu dropdown-user animated fadeIn">
-                    <div class="dropdown-user-scroll scrollbar-outer">
-                      <li>
-                        <div class="user-box">
-                          <div class="avatar-lg">
-                            <img
-                              src="{{ user.get_profile_picture_url }}"
-                              alt="image profile"
-                              class="avatar-img rounded"
-                            />
-                          </div>
-                          <div class="u-text">
-                            <h4>{{ user.get_full_name|default:user.username|default:"Administrator" }}</h4>
-                            <p class="text-muted">{{ user.email|default:"admin@kdfgeoint.mil" }}</p>
-                            <a
-                              href="{% url 'account:profile_view' %}"
-                              class="btn btn-xs btn-secondary btn-sm"
-                              >View Profile</a
-                            >
-                          </div>
-                        </div>
-                      </li>
-                      <li>
-                        <div class="dropdown-divider"></div>
-                        <a class="dropdown-item" href="{% url 'account:profile_view' %}"><i class="fas fa-user"></i> My Profile</a>
-                        <a class="dropdown-item" href="{% url 'account:profile_edit' %}"><i class="fas fa-edit"></i> Edit Profile</a>
-                        <a class="dropdown-item" href="{% url 'account:profile_settings' %}"><i class="fas fa-cog"></i> Account Settings</a>
-                        <div class="dropdown-divider"></div>
-                        <a class="dropdown-item" href="{% url 'account:logout' %}"><i class="fas fa-sign-out-alt"></i> Logout</a>
-                      </li>
-                    </div>
-                  </ul>
-                </li>
-              </ul>
-            </div>
-          </nav>
-          <!-- End Navbar -->
-        </div>
+         {% include 'dashboard/includes/header.html' %}
 
         <div class="container">
           <div class="page-inner">
@@ -528,7 +257,7 @@
                       <div class="col col-stats ms-3 ms-sm-0">
                         <div class="numbers">
                           <p class="card-category">Total Incidents</p>
-                          <h4 class="card-title" id="totalIncidents">{{ total_incidents|default:0 }}</h4>
+                          <h4 class="card-title text-white" id="totalIncidents">{{ total_incidents|default:0 }}</h4>
                         </div>
                       </div>
                     </div>
@@ -549,7 +278,7 @@
                       <div class="col col-stats ms-3 ms-sm-0">
                         <div class="numbers">
                           <p class="card-category">Locations</p>
-                          <h4 class="card-title" id="totalLocations">{{ locations.count|default:0 }}</h4>
+                          <h4 class="card-title text-white" id="totalLocations">{{ locations.count|default:0 }}</h4>
                         </div>
                       </div>
                     </div>
@@ -570,7 +299,7 @@
                       <div class="col col-stats ms-3 ms-sm-0">
                         <div class="numbers">
                           <p class="card-category">Event Types</p>
-                          <h4 class="card-title" id="totalEventTypes">{{ event_types.count|default:0 }}</h4>
+                          <h4 class="card-title text-white" id="totalEventTypes">{{ event_types.count|default:0 }}</h4>
                         </div>
                       </div>
                     </div>
@@ -591,7 +320,7 @@
                       <div class="col col-stats ms-3 ms-sm-0">
                         <div class="numbers">
                           <p class="card-category">Active FITs</p>
-                          <h4 class="card-title" id="totalFits">{{ fits.count|default:0 }}</h4>
+                          <h4 class="card-title text-white" id="totalFits">{{ fits.count|default:0 }}</h4>
                         </div>
                       </div>
                     </div>
@@ -902,7 +631,7 @@
           <div class="modal-dialog modal-lg">
             <div class="modal-content">
               <div class="modal-header">
-                <h5 class="modal-title">
+                <h5 class="modal-title text-black">
                   <i class="fas fa-file-alt"></i> Incident Details
                 </h5>
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
@@ -1740,7 +1469,7 @@
             modalBody.innerHTML = `
               <div class="row">
                 <div class="col-md-6">
-                  <h6 class="mb-3"><i class="fas fa-info-circle text-primary"></i> Basic Information</h6>
+                  <h6 class="mb-3 text-dark"><i class="fas fa-info-circle text-primary"></i> Basic Information</h6>
                   <table class="table table-sm table-borderless">
                     <tr>
                       <th width="40%">Date:</th>
@@ -1765,7 +1494,7 @@
                   </table>
                 </div>
                 <div class="col-md-6">
-                  <h6 class="mb-3"><i class="fas fa-map-marker-alt text-danger"></i> Location Details</h6>
+                  <h6 class="mb-3 text-dark"><i class="fas fa-map-marker-alt text-danger"></i> Location Details</h6>
                   <table class="table table-sm table-borderless">
                     <tr>
                       <th width="40%">Location:</th>
@@ -1788,16 +1517,18 @@
               </div>
               <hr>
               <div class="row">
-                <div class="col-md-12">
-                  <h6 class="mb-3"><i class="fas fa-file-alt text-info"></i> Description</h6>
-                  <p class="text-muted">${data.description || 'No description provided.'}</p>
-                </div>
+                <div class="col-md-12 p-3 rounded" style="background-color: #c2c6c9;">
+  <h6 class="mb-3 text-dark">
+    <i class="fas fa-file-alt text-info"></i> Description
+  </h6>
+  <p class="text-danger">${data.description || 'No description provided.'}</p>
+</div>
               </div>
               ${data.image_url ? `
               <hr>
               <div class="row">
                 <div class="col-md-12">
-                  <h6 class="mb-3"><i class="fas fa-image text-success"></i> Attached Image</h6>
+                  <h6 class="mb-3 text-dark "><i class="fas fa-image text-success"></i> Attached Image</h6>
                   <img src="${data.image_url}" alt="Incident Image" class="img-fluid rounded" style="max-height: 400px;">
                 </div>
               </div>

@@ -71,4 +71,7 @@ urlpatterns = [
     path('api/phone/update/', views.update_phone_location_api, name='update_phone_location_api'),
     path('api/phone/remove/<int:phone_id>/', views.remove_phone_api, name='remove_phone_api'),
 
+    #cladensitine photo
+    path('api/field-capture/', views.field_capture_save, name='field_capture_save'),
+
 ]

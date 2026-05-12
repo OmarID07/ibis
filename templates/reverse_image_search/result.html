@@ -1,0 +1,15 @@
+{% extends 'base_template/base.html' %}
+{% block content %}
+<h2>Reverse Image Search Result</h2>
+<p><strong>Originator:</strong> {{ result.originator }}</p>
+<p><strong>First Posted:</strong> {{ result.first_posted }}</p>
+<p><strong>Platforms Found:</strong></p>
+<ul>
+    {% for platform in result.platforms %}
+        <li>{{ platform }}</li>
+    {% empty %}
+        <li>No platforms found.</li>
+    {% endfor %}
+</ul>
+<a href="{% url 'reverse_upload' %}">Try another image</a>
+{% endblock %}

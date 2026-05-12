@@ -23,6 +23,7 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 # SECURITY WARNING: keep the secret key used in production secret!
 SECRET_KEY = 'django-insecure-hg$$&rcnxc3r7k3_h6q+oku!yl^#a*3ibfjy7mtw+hls342y@5'
 
+
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = True
 
@@ -68,7 +69,37 @@ INSTALLED_APPS = [
     'dashboard',
     'osint',
     'audio_recognition',
-    # 'django.contrib.gis'  # Disabled - requires PostGIS or SpatiaLite
+    'green_garden',
+    'geoint_map',
+    
+    # ArcGIS AllSource Enhancement
+    'intelligence',
+    'data_fusion',
+    'threat_analysis',
+    'real_time_monitoring',
+    
+    # REST Framework & Extensions
+    'rest_framework',
+    'rest_framework.authtoken',
+    'corsheaders',
+    'django_filters',
+    'drf_spectacular',
+    
+    # Channels for WebSocket support
+    'channels',
+    
+    # Celery for async tasks
+    'django_celery_beat',
+    'django_celery_results',
+    'django.contrib.postgres',
+
+    #capture the cladestine photo
+    'django_extensions',
+
+  
+
+    # 'django.contrib.gis'  # Disabled - requires PostGIS or SpatiaLite (ENABLE FOR PRODUCTION)
+    # 'reverse_image_search',
 ]
 
 MIDDLEWARE = [
@@ -104,12 +135,25 @@ WSGI_APPLICATION = 'kdfgeoint.wsgi.application'
 # Database
 # https://docs.djangoproject.com/en/5.2/ref/settings/#databases
 
+# DATABASES = {
+#     'default': {
+#         'ENGINE': 'django.db.backends.sqlite3',
+#         'NAME': BASE_DIR / 'db.sqlite3',
+#     }
+# }
+
+# After (PostgreSQL)
 DATABASES = {
     'default': {
-        'ENGINE': 'django.db.backends.sqlite3',
-        'NAME': BASE_DIR / 'db.sqlite3',
+        'ENGINE': 'django.db.backends.postgresql',
+        'NAME': 'kdfgeoint_db',
+        'USER': 'alpha',
+        'PASSWORD': '7h1$c0d3',
+        'HOST': 'localhost',
+        'PORT': '5432',
     }
 }
+
 # PostgreSQL Configuration (commented out)
 # DATABASES = {
 #     'default': {
@@ -194,3 +238,168 @@ DEFAULT_FROM_EMAIL = 'KDF GEOINT <noreply@kdfgeoint.mil.ke>'
 
 # Password Reset Token Expiry (1 day)
 PASSWORD_RESET_TIMEOUT = 86400  # 24 hours in seconds
+
+
+# ========================================
+# ArcGIS AllSource Configuration
+# ========================================
+
+# REST Framework Configuration
+REST_FRAMEWORK = {
+    'DEFAULT_AUTHENTICATION_CLASSES': [
+        'rest_framework.authentication.TokenAuthentication',
+        'rest_framework.authentication.SessionAuthentication',
+    ],
+    'DEFAULT_PERMISSION_CLASSES': [
+        'rest_framework.permissions.IsAuthenticated',
+    ],
+    'DEFAULT_FILTER_BACKENDS': [
+        'django_filters.rest_framework.DjangoFilterBackend',
+        'rest_framework.filters.SearchFilter',
+        'rest_framework.filters.OrderingFilter',
+    ],
+    'DEFAULT_PAGINATION_CLASS': 'rest_framework.pagination.PageNumberPagination',
+    'PAGE_SIZE': 100,
+    'DEFAULT_SCHEMA_CLASS': 'drf_spectacular.openapi.AutoSchema',
+}
+
+# Spectacular Settings for API Documentation
+SPECTACULAR_SETTINGS = {
+    'TITLE': 'KDF GEOINT AllSource API',
+    'DESCRIPTION': 'Intelligence Analysis & Multi-Source Data Fusion Platform',
+    'VERSION': '1.0.0',
+    'SERVE_INCLUDE_SCHEMA': False,
+}
+
+# CORS Configuration
+CORS_ALLOWED_ORIGINS = [
+    "http://localhost:3000",
+    "http://localhost:8000",
+    "http://127.0.0.1:3000",
+    "http://127.0.0.1:8000",
+]
+
+CORS_ALLOW_CREDENTIALS = True
+
+# WebSocket Configuration (Channels)
+ASGI_APPLICATION = 'kdfgeoint.asgi.application'
+
+CHANNEL_LAYERS = {
+    'default': {
+        'BACKEND': 'channels_redis.core.RedisChannelLayer',
+        'CONFIG': {
+            "hosts": [('127.0.0.1', 6379)],
+        },
+    },
+}
+
+# Alternative: Development with In-Memory Channel Layer
+# CHANNEL_LAYERS = {
+#     'default': {
+#         'BACKEND': 'channels.layers.InMemoryChannelLayer'
+#     }
+# }
+
+# Celery Configuration
+CELERY_BROKER_URL = 'redis://localhost:6379/0'
+CELERY_RESULT_BACKEND = 'redis://localhost:6379/0'
+CELERY_ACCEPT_CONTENT = ['json']
+CELERY_TASK_SERIALIZER = 'json'
+CELERY_RESULT_SERIALIZER = 'json'
+CELERY_TIMEZONE = 'Africa/Nairobi'
+CELERY_TASK_TRACK_STARTED = True
+CELERY_TASK_TIME_LIMIT = 30 * 60  # 30 minutes
+
+# Celery Beat Schedule
+CELERY_BEAT_SCHEDULE = {
+    'monitor-entities': {
+        'task': 'real_time_monitoring.monitoring.monitor_all_entities',
+        'schedule': 300.0,  # Every 5 minutes
+    },
+    'monitor-indicators': {
+        'task': 'real_time_monitoring.monitoring.monitor_all_indicators',
+        'schedule': 600.0,  # Every 10 minutes
+    },
+    'monitor-patterns': {
+        'task': 'real_time_monitoring.monitoring.monitor_all_patterns',
+        'schedule': 900.0,  # Every 15 minutes
+    },
+    'check-thresholds': {
+        'task': 'real_time_monitoring.monitoring.check_threshold_breaches',
+        'schedule': 1800.0,  # Every 30 minutes
+    },
+}
+
+# Real-Time Monitoring Configuration
+ALERT_EMAIL_ENABLED = True
+ALERT_WEBSOCKET_ENABLED = True
+ALERT_EMAIL_RECIPIENTS = [
+    'intelligence@kdf.ke',
+    'analysis@kdf.ke',
+]
+
+# Threat Analysis Configuration
+THREAT_ANALYSIS_ANOMALY_THRESHOLD = 0.5
+THREAT_ANALYSIS_CORRELATION_THRESHOLD = 0.7
+
+# Data Fusion Configuration
+DATA_FUSION_AUTO_SYNC = True
+DATA_FUSION_SYNC_INTERVAL = 3600  # 1 hour in seconds
+
+# Geospatial Configuration
+GEOIP_PATH = os.path.join(BASE_DIR, 'data', 'geoip')
+GIS_DEFAULT_CRS = 'EPSG:4326'  # WGS84
+GIS_BUFFER_DISTANCE = 1000  # meters
+
+# Logging Configuration for Intelligence Modules
+LOGGING = {
+    'version': 1,
+    'disable_existing_loggers': False,
+    'formatters': {
+        'verbose': {
+            'format': '{levelname} {asctime} {module} {process:d} {thread:d} {message}',
+            'style': '{',
+        },
+    },
+    'handlers': {
+        'intelligence_file': {
+            'level': 'INFO',
+            'class': 'logging.handlers.RotatingFileHandler',
+            'filename': os.path.join(BASE_DIR, 'logs', 'intelligence.log'),
+            'maxBytes': 1024 * 1024 * 10,  # 10MB
+            'backupCount': 5,
+            'formatter': 'verbose',
+        },
+        'threat_analysis_file': {
+            'level': 'WARNING',
+            'class': 'logging.handlers.RotatingFileHandler',
+            'filename': os.path.join(BASE_DIR, 'logs', 'threat_analysis.log'),
+            'maxBytes': 1024 * 1024 * 10,  # 10MB
+            'backupCount': 5,
+            'formatter': 'verbose',
+        },
+    },
+    'loggers': {
+        'intelligence': {
+            'handlers': ['intelligence_file'],
+            'level': 'INFO',
+            'propagate': False,
+        },
+        'threat_analysis': {
+            'handlers': ['threat_analysis_file'],
+            'level': 'WARNING',
+            'propagate': False,
+        },
+        'data_fusion': {
+            'handlers': ['intelligence_file'],
+            'level': 'INFO',
+            'propagate': False,
+        },
+    },
+}
+
+# Create logs directory if it doesn't exist
+import os
+LOGS_DIR = os.path.join(BASE_DIR, 'logs')
+if not os.path.exists(LOGS_DIR):
+    os.makedirs(LOGS_DIR)

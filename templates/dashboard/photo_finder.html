@@ -3,9 +3,9 @@
 <html lang="en">
   <head>
     <meta http-equiv="X-UA-Compatible" content="IE=edge" />
-    <title>CCTV Photo Finder - KDF GEOINT</title>
+    <title>CCTV Photo Finder — KDF GEOINT</title>
     <meta content="width=device-width, initial-scale=1.0, shrink-to-fit=no" name="viewport" />
-    <link rel="icon" href="{% static 'kaiadmin-lite-1.2.0/assets/img/kaiadmin/favicon.ico' %}" type="image/x-icon" />
+    <link rel="icon" href="{% static 'assets/img/logo.png' %}" type="image/png"/>
 
     <!-- Fonts and icons -->
     <script src="{% static 'kaiadmin-lite-1.2.0/assets/js/plugin/webfont/webfont.min.js' %}"></script>
@@ -13,19 +13,17 @@
       WebFont.load({
         google: { families: ["Public Sans:300,400,500,600,700"] },
         custom: {
-          families: [
-            "Font Awesome 5 Solid",
-            "Font Awesome 5 Regular",
-            "Font Awesome 5 Brands",
-            "simple-line-icons",
-          ],
+          families: ["Font Awesome 5 Solid","Font Awesome 5 Regular","Font Awesome 5 Brands","simple-line-icons"],
           urls: ["{% static 'kaiadmin-lite-1.2.0/assets/css/fonts.min.css' %}"],
         },
-        active: function () {
-          sessionStorage.fonts = true;
-        },
+        active: function () { sessionStorage.fonts = true; },
       });
     </script>
+
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@400;500;600;700&family=DM+Sans:wght@300;400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
 
     <!-- CSS Files -->
     <link rel="stylesheet" href="{% static 'kaiadmin-lite-1.2.0/assets/css/bootstrap.min.css' %}" />
@@ -33,158 +31,683 @@
     <link rel="stylesheet" href="{% static 'kaiadmin-lite-1.2.0/assets/css/kaiadmin.min.css' %}" />
 
     <style>
-      .photo-upload-zone {
-        border: 3px dashed #ddd;
-        border-radius: 15px;
-        padding: 60px 20px;
-        text-align: center;
-        transition: all 0.3s ease;
-        cursor: pointer;
-        background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+      :root {
+        --bg-base:       #080c12;
+        --bg-panel:      #0d1420;
+        --bg-card:       #111a28;
+        --bg-card-alt:   #0f1822;
+        --border:        rgba(0, 200, 255, 0.12);
+        --border-bright: rgba(0, 200, 255, 0.35);
+        --accent:        #00c8ff;
+        --accent-dim:    rgba(0, 200, 255, 0.15);
+        --accent-glow:   rgba(0, 200, 255, 0.4);
+        --red:           #ff4060;
+        --amber:         #ffaa00;
+        --green:         #00e5a0;
+        --text-primary:  #e8edf5;
+        --text-secondary:#7a8fa8;
+        --text-muted:    #4a5a70;
+        --font-display:  'Rajdhani', sans-serif;
+        --font-body:     'DM Sans', sans-serif;
+        --font-mono:     'JetBrains Mono', monospace;
+        --radius:        10px;
+        --radius-lg:     16px;
+        --shadow:        0 4px 24px rgba(0,0,0,0.5);
+        --shadow-glow:   0 0 30px rgba(0,200,255,0.1);
       }
-      .photo-upload-zone:hover {
-        border-color: #1572e8;
-        background: linear-gradient(135deg, #e0f7fa 0%, #b2ebf2 100%);
-        transform: scale(1.02);
+
+      /* ── Base ── */
+      *, *::before, *::after { box-sizing: border-box; }
+
+      body {
+        background: var(--bg-base);
+        color: var(--text-primary);
+        font-family: var(--font-body);
+        font-size: 14px;
       }
-      .photo-upload-zone.dragover {
-        border-color: #1572e8;
-        background: linear-gradient(135deg, #e3f2fd 0%, #90caf9 100%);
+
+      /* subtle grid texture */
+      body::before {
+        content: '';
+        position: fixed;
+        inset: 0;
+        background-image:
+          linear-gradient(rgba(0,200,255,0.025) 1px, transparent 1px),
+          linear-gradient(90deg, rgba(0,200,255,0.025) 1px, transparent 1px);
+        background-size: 40px 40px;
+        pointer-events: none;
+        z-index: 0;
       }
-      .preview-image {
-        max-width: 100%;
-        max-height: 400px;
+
+      .wrapper, .main-panel { position: relative; z-index: 1; }
+
+      /* ── Page inner ── */
+      .page-inner { padding: 28px 20px 60px; }
+
+      /* ── Page Header ── */
+      .page-header { margin-bottom: 28px; }
+      .page-header .page-title {
+        font-family: var(--font-display);
+        font-size: clamp(22px, 4vw, 32px);
+        font-weight: 700;
+        letter-spacing: 1.5px;
+        text-transform: uppercase;
+        color: var(--text-primary);
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        margin: 0 0 8px;
+      }
+      .page-header .page-title .title-icon {
+        width: 40px; height: 40px;
+        background: var(--accent-dim);
+        border: 1px solid var(--border-bright);
+        border-radius: 8px;
+        display: grid; place-items: center;
+        color: var(--accent);
+        font-size: 16px;
+        flex-shrink: 0;
+      }
+      .breadcrumb-row {
+        display: flex; align-items: center; gap: 8px;
+        font-family: var(--font-mono);
+        font-size: 11px;
+        color: var(--text-muted);
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+      }
+      .breadcrumb-row a { color: var(--text-muted); text-decoration: none; transition: color .2s; }
+      .breadcrumb-row a:hover { color: var(--accent); }
+      .breadcrumb-row .sep { color: var(--border-bright); }
+      .breadcrumb-row .current { color: var(--accent); }
+
+      /* ── Stat Cards ── */
+      .stats-grid {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 16px;
+        margin-bottom: 28px;
+      }
+      @media (max-width: 1100px) { .stats-grid { grid-template-columns: repeat(2, 1fr); } }
+      @media (max-width: 560px)  { .stats-grid { grid-template-columns: 1fr 1fr; gap: 12px; } }
+
+      .stat-tile {
+        background: var(--bg-card);
+        border: 1px solid var(--border);
+        border-radius: var(--radius-lg);
+        padding: 22px 20px;
+        position: relative;
+        overflow: hidden;
+        transition: border-color .3s, box-shadow .3s;
+        animation: fadeUp .5s both;
+      }
+      .stat-tile:hover {
+        border-color: var(--border-bright);
+        box-shadow: var(--shadow-glow);
+      }
+      .stat-tile::before {
+        content: '';
+        position: absolute;
+        top: 0; left: 0; right: 0;
+        height: 2px;
+        background: var(--tile-accent, var(--accent));
+        opacity: 0.8;
+      }
+      .stat-tile .tile-icon {
+        width: 44px; height: 44px;
         border-radius: 10px;
-        box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+        background: var(--accent-dim);
+        display: grid; place-items: center;
+        font-size: 18px;
+        color: var(--tile-accent, var(--accent));
+        margin-bottom: 14px;
+        border: 1px solid var(--border);
       }
-      .stat-card {
-        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-        color: white;
-        border-radius: 15px;
-        padding: 25px;
-        margin-bottom: 20px;
-        box-shadow: 0 4px 15px rgba(0,0,0,0.1);
-      }
-      .stat-card h3 {
+      .stat-tile .tile-value {
+        font-family: var(--font-display);
         font-size: 36px;
         font-weight: 700;
+        line-height: 1;
+        color: var(--text-primary);
+        margin-bottom: 4px;
+      }
+      .stat-tile .tile-label {
+        font-size: 11px;
+        text-transform: uppercase;
+        letter-spacing: 1px;
+        color: var(--text-muted);
+        font-family: var(--font-mono);
+      }
+      .stat-tile .tile-bg-icon {
+        position: absolute;
+        right: -10px; bottom: -10px;
+        font-size: 80px;
+        color: rgba(255,255,255,0.025);
+        pointer-events: none;
+      }
+      .stat-tile:nth-child(1) { --tile-accent: var(--accent);  animation-delay: .05s; }
+      .stat-tile:nth-child(2) { --tile-accent: var(--red);    animation-delay: .10s; }
+      .stat-tile:nth-child(3) { --tile-accent: var(--green);  animation-delay: .15s; }
+      .stat-tile:nth-child(4) { --tile-accent: var(--amber);  animation-delay: .20s; }
+
+      .stat-tile:nth-child(2) .tile-icon { background: rgba(255,64,96,0.12); border-color: rgba(255,64,96,0.2); }
+      .stat-tile:nth-child(3) .tile-icon { background: rgba(0,229,160,0.1); border-color: rgba(0,229,160,0.2); }
+      .stat-tile:nth-child(4) .tile-icon { background: rgba(255,170,0,0.1); border-color: rgba(255,170,0,0.2); }
+
+      /* ── Main Layout ── */
+      .content-grid {
+        display: grid;
+        grid-template-columns: 1fr 360px;
+        gap: 20px;
+        align-items: start;
+      }
+      @media (max-width: 1024px) {
+        .content-grid { grid-template-columns: 1fr; }
+      }
+
+      /* ── Panel / Card ── */
+      .panel {
+        background: var(--bg-card);
+        border: 1px solid var(--border);
+        border-radius: var(--radius-lg);
+        overflow: hidden;
+        box-shadow: var(--shadow);
+        animation: fadeUp .5s .25s both;
+      }
+      .panel-header {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 18px 24px;
+        border-bottom: 1px solid var(--border);
+        background: var(--bg-card-alt);
+      }
+      .panel-header .ph-icon {
+        width: 32px; height: 32px;
+        background: var(--accent-dim);
+        border: 1px solid var(--border-bright);
+        border-radius: 7px;
+        display: grid; place-items: center;
+        color: var(--accent);
+        font-size: 13px;
+        flex-shrink: 0;
+      }
+      .panel-header h4 {
+        font-family: var(--font-display);
+        font-size: 16px;
+        font-weight: 700;
+        letter-spacing: 1px;
+        text-transform: uppercase;
+        color: var(--text-primary);
         margin: 0;
       }
-      .camera-status {
-        background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+      .panel-header .ph-badge {
+        margin-left: auto;
+        font-family: var(--font-mono);
+        font-size: 10px;
+        color: var(--accent);
+        background: var(--accent-dim);
+        border: 1px solid var(--border-bright);
+        padding: 2px 8px;
+        border-radius: 20px;
+        letter-spacing: 0.5px;
       }
-      .search-history-item {
-        background: white;
-        padding: 15px;
+      .panel-body { padding: 24px; }
+
+      /* ── Upload Zone ── */
+      .upload-zone {
+        border: 2px dashed var(--border-bright);
+        border-radius: var(--radius-lg);
+        padding: 50px 24px;
+        text-align: center;
+        cursor: pointer;
+        transition: all .3s;
+        background: linear-gradient(135deg, rgba(0,200,255,0.03) 0%, rgba(0,200,255,0.06) 100%);
+        position: relative;
+        overflow: hidden;
+      }
+      .upload-zone::after {
+        content: '';
+        position: absolute;
+        inset: 0;
+        background: radial-gradient(circle at 50% 50%, rgba(0,200,255,0.06), transparent 70%);
+        opacity: 0;
+        transition: opacity .3s;
+        pointer-events: none;
+      }
+      .upload-zone:hover, .upload-zone.dragover {
+        border-color: var(--accent);
+        background: rgba(0,200,255,0.06);
+        box-shadow: var(--shadow-glow);
+      }
+      .upload-zone:hover::after, .upload-zone.dragover::after { opacity: 1; }
+      .upload-zone .uz-icon {
+        font-size: 44px;
+        color: var(--accent);
+        opacity: 0.6;
+        margin-bottom: 16px;
+        display: block;
+        transition: opacity .3s, transform .3s;
+      }
+      .upload-zone:hover .uz-icon { opacity: 1; transform: translateY(-4px); }
+      .upload-zone h5 {
+        font-family: var(--font-display);
+        font-size: 20px;
+        font-weight: 600;
+        letter-spacing: 0.5px;
+        color: var(--text-primary);
+        margin: 0 0 6px;
+      }
+      .upload-zone p {
+        color: var(--text-muted);
+        font-size: 13px;
+        margin: 0;
+        font-family: var(--font-mono);
+      }
+      .upload-zone .uz-formats {
+        display: inline-flex;
+        gap: 6px;
+        margin-top: 14px;
+      }
+      .upload-zone .uz-fmt {
+        font-family: var(--font-mono);
+        font-size: 10px;
+        color: var(--accent);
+        background: var(--accent-dim);
+        border: 1px solid var(--border-bright);
+        padding: 2px 7px;
+        border-radius: 4px;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+      }
+
+      /* ── Preview ── */
+      .preview-wrap {
+        border-radius: var(--radius-lg);
+        overflow: hidden;
+        background: var(--bg-base);
+        border: 1px solid var(--border-bright);
+        position: relative;
+      }
+      .preview-wrap img {
+        width: 100%;
+        max-height: 360px;
+        object-fit: contain;
+        display: block;
+      }
+      .preview-toolbar {
+        padding: 12px 16px;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        background: var(--bg-card-alt);
+        border-top: 1px solid var(--border);
+      }
+      .preview-filename {
+        font-family: var(--font-mono);
+        font-size: 11px;
+        color: var(--text-secondary);
+        flex: 1;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      .preview-status {
+        font-family: var(--font-mono);
+        font-size: 10px;
+        color: var(--green);
+        background: rgba(0,229,160,0.1);
+        border: 1px solid rgba(0,229,160,0.25);
+        padding: 2px 8px;
+        border-radius: 20px;
+      }
+
+      /* ── Form Controls ── */
+      .form-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 16px;
+        margin-top: 20px;
+      }
+      @media (max-width: 640px) { .form-grid { grid-template-columns: 1fr; } }
+      .form-grid .full { grid-column: 1 / -1; }
+
+      .form-label {
+        font-family: var(--font-mono);
+        font-size: 10px;
+        text-transform: uppercase;
+        letter-spacing: 1px;
+        color: var(--text-muted);
+        margin-bottom: 8px;
+        display: flex;
+        align-items: center;
+        gap: 6px;
+      }
+      .form-label i { color: var(--accent); font-size: 9px; }
+
+      .form-control, .form-select {
+        background: var(--bg-base) !important;
+        border: 1px solid var(--border) !important;
+        color: var(--text-primary) !important;
+        border-radius: var(--radius) !important;
+        padding: 10px 14px !important;
+        font-family: var(--font-body) !important;
+        font-size: 14px !important;
+        transition: border-color .2s, box-shadow .2s !important;
+        width: 100%;
+      }
+      .form-control::placeholder { color: var(--text-muted) !important; }
+      .form-control:focus, .form-select:focus {
+        border-color: var(--accent) !important;
+        box-shadow: 0 0 0 3px rgba(0,200,255,0.1) !important;
+        outline: none !important;
+      }
+      .form-select option { background: var(--bg-panel); }
+
+      textarea.form-control { resize: vertical; min-height: 90px; }
+
+      /* ── Submit Button ── */
+      .btn-search-primary {
+        background: var(--accent);
+        color: var(--bg-base);
+        border: none;
+        border-radius: var(--radius);
+        padding: 13px 36px;
+        font-family: var(--font-display);
+        font-size: 16px;
+        font-weight: 700;
+        letter-spacing: 1.5px;
+        text-transform: uppercase;
+        cursor: pointer;
+        transition: all .25s;
+        display: inline-flex;
+        align-items: center;
+        gap: 10px;
+        box-shadow: 0 4px 20px rgba(0,200,255,0.3);
+      }
+      .btn-search-primary:hover:not(:disabled) {
+        background: #33d6ff;
+        box-shadow: 0 6px 30px rgba(0,200,255,0.5);
+        transform: translateY(-1px);
+      }
+      .btn-search-primary:disabled {
+        opacity: 0.35;
+        cursor: not-allowed;
+        box-shadow: none;
+      }
+      .btn-remove {
+        background: rgba(255,64,96,0.12);
+        color: var(--red);
+        border: 1px solid rgba(255,64,96,0.3);
+        border-radius: 6px;
+        padding: 6px 14px;
+        font-size: 12px;
+        font-family: var(--font-mono);
+        cursor: pointer;
+        transition: all .2s;
+        letter-spacing: 0.5px;
+      }
+      .btn-remove:hover { background: rgba(255,64,96,0.2); }
+
+      /* ── Divider ── */
+      .form-divider {
+        grid-column: 1 / -1;
+        height: 1px;
+        background: var(--border);
+        margin: 4px 0;
+      }
+
+      /* ── Recent Searches ── */
+      .history-list { display: flex; flex-direction: column; gap: 10px; }
+      .history-item {
+        background: var(--bg-card-alt);
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
+        padding: 14px;
+        display: flex;
+        gap: 12px;
+        align-items: flex-start;
+        transition: border-color .25s, box-shadow .25s;
+        cursor: default;
+        animation: fadeUp .4s both;
+      }
+      .history-item:hover {
+        border-color: var(--border-bright);
+        box-shadow: var(--shadow-glow);
+      }
+      .history-thumb {
+        width: 54px; height: 54px;
         border-radius: 8px;
-        margin-bottom: 10px;
-        box-shadow: 0 2px 4px rgba(0,0,0,0.05);
-        transition: all 0.3s ease;
+        object-fit: cover;
+        border: 1px solid var(--border-bright);
+        flex-shrink: 0;
       }
-      .search-history-item:hover {
-        box-shadow: 0 4px 12px rgba(0,0,0,0.15);
-        transform: translateY(-2px);
+      .history-meta { flex: 1; min-width: 0; }
+      .history-name {
+        font-family: var(--font-display);
+        font-size: 15px;
+        font-weight: 600;
+        color: var(--text-primary);
+        margin: 0 0 3px;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .history-time {
+        font-family: var(--font-mono);
+        font-size: 10px;
+        color: var(--text-muted);
+        margin-bottom: 8px;
+        display: flex;
+        align-items: center;
+        gap: 4px;
+      }
+      .history-footer {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+      }
+
+      /* Status badges */
+      .badge-status {
+        font-family: var(--font-mono);
+        font-size: 9px;
+        text-transform: uppercase;
+        letter-spacing: 1px;
+        padding: 3px 8px;
+        border-radius: 20px;
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+      }
+      .badge-status::before {
+        content: '';
+        width: 5px; height: 5px;
+        border-radius: 50%;
+        background: currentColor;
+      }
+      .badge-completed { color: var(--green); background: rgba(0,229,160,0.1); border: 1px solid rgba(0,229,160,0.25); }
+      .badge-processing { color: var(--amber); background: rgba(255,170,0,0.1); border: 1px solid rgba(255,170,0,0.2); }
+      .badge-pending    { color: var(--text-muted); background: rgba(74,90,112,0.2); border: 1px solid rgba(74,90,112,0.3); }
+
+      .btn-view-results {
+        font-family: var(--font-mono);
+        font-size: 10px;
+        color: var(--accent);
+        background: var(--accent-dim);
+        border: 1px solid var(--border-bright);
+        border-radius: 6px;
+        padding: 4px 10px;
+        text-decoration: none;
+        letter-spacing: 0.5px;
+        transition: all .2s;
+        white-space: nowrap;
+      }
+      .btn-view-results:hover {
+        background: rgba(0,200,255,0.2);
+        color: var(--accent);
+        text-decoration: none;
+      }
+
+      .history-empty {
+        text-align: center;
+        padding: 48px 20px;
+        color: var(--text-muted);
+      }
+      .history-empty i {
+        font-size: 36px;
+        color: var(--border-bright);
+        margin-bottom: 12px;
+        display: block;
+      }
+      .history-empty p {
+        font-size: 13px;
+        line-height: 1.6;
+        margin: 0;
+        font-family: var(--font-mono);
+      }
+
+      .panel-scroll {
+        max-height: 580px;
+        overflow-y: auto;
+      }
+      .panel-scroll::-webkit-scrollbar { width: 4px; }
+      .panel-scroll::-webkit-scrollbar-track { background: transparent; }
+      .panel-scroll::-webkit-scrollbar-thumb { background: var(--border-bright); border-radius: 2px; }
+
+      /* ── Alerts ── */
+      .alert {
+        background: var(--bg-card-alt) !important;
+        border: 1px solid var(--border) !important;
+        color: var(--text-primary) !important;
+        border-radius: var(--radius) !important;
+        padding: 14px 18px !important;
+        font-size: 13px;
+        margin-bottom: 16px;
+      }
+      .alert-success { border-color: rgba(0,229,160,0.35) !important; }
+      .alert-danger  { border-color: rgba(255,64,96,0.35) !important; }
+      .alert-warning { border-color: rgba(255,170,0,0.35) !important; }
+      .btn-close { filter: invert(1) opacity(.6); }
+
+      /* ── Loading Overlay ── */
+      .scanning-overlay {
+        display: none;
+        position: fixed;
+        inset: 0;
+        background: rgba(8,12,18,0.92);
+        z-index: 9999;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 24px;
+      }
+      .scanning-overlay.active { display: flex; }
+      .scan-ring {
+        width: 90px; height: 90px;
+        border-radius: 50%;
+        border: 2px solid var(--border);
+        border-top-color: var(--accent);
+        animation: spin 1s linear infinite;
+        position: relative;
+      }
+      .scan-ring::after {
+        content: '';
+        position: absolute;
+        inset: 8px;
+        border-radius: 50%;
+        border: 2px solid var(--border);
+        border-bottom-color: var(--green);
+        animation: spin 1.5s linear infinite reverse;
+      }
+      .scan-text {
+        font-family: var(--font-mono);
+        font-size: 13px;
+        color: var(--accent);
+        letter-spacing: 2px;
+        text-transform: uppercase;
+        animation: pulse 1.5s ease-in-out infinite;
+      }
+      .scan-sub {
+        font-family: var(--font-mono);
+        font-size: 10px;
+        color: var(--text-muted);
+        letter-spacing: 1px;
+      }
+
+      /* ── Animations ── */
+      @keyframes fadeUp {
+        from { opacity: 0; transform: translateY(14px); }
+        to   { opacity: 1; transform: translateY(0); }
+      }
+      @keyframes spin {
+        to { transform: rotate(360deg); }
+      }
+      @keyframes pulse {
+        0%, 100% { opacity: 1; }
+        50%       { opacity: 0.5; }
+      }
+
+      /* ── Header Overrides ── */
+   /* ── Header Overrides ── */
+.logo-header { background-color: #ffffff !important; }
+.main-header { background: #ffffff !important; border-bottom: 1px solid #e5e7eb !important; }
+.navbar-header { background: #ffffff !important; border-bottom: 1px solid #e5e7eb !important; }
+
+      /* Responsive adjustments */
+      @media (max-width: 768px) {
+        .panel-body { padding: 18px 16px; }
+        .upload-zone { padding: 36px 16px; }
+        .btn-search-primary { width: 100%; justify-content: center; }
+        .stats-grid { gap: 10px; }
+        .stat-tile .tile-value { font-size: 28px; }
+        .history-item { padding: 12px; }
+      }
+
+      @media (max-width: 400px) {
+        .stats-grid { grid-template-columns: 1fr 1fr; }
+        .stat-tile { padding: 16px 14px; }
+        .stat-tile .tile-value { font-size: 24px; }
+        .stat-tile .tile-icon { width: 36px; height: 36px; }
       }
     </style>
   </head>
   <body>
+    <!-- Scanning Overlay -->
+    <div class="scanning-overlay" id="scanOverlay">
+      <div class="scan-ring"></div>
+      <div class="scan-text">Scanning Network</div>
+      <div class="scan-sub">Comparing facial signatures across CCTV nodes…</div>
+    </div>
+
     <div class="wrapper">
-      <!-- Sidebar -->
       {% include 'dashboard/includes/sidebar.html' %}
-      <!-- End Sidebar -->
 
       <div class="main-panel">
-        <div class="main-header">
-          <div class="main-header-logo">
-            <div class="logo-header" data-background-color="dark">
-              <a href="{% url 'dashboard:dashboard' %}" class="logo">
-                <img src="{% static 'kaiadmin-lite-1.2.0/assets/img/kaiadmin/logo_light.svg' %}" alt="navbar brand" class="navbar-brand" height="20" />
-              </a>
-              <div class="nav-toggle">
-                <button class="btn btn-toggle toggle-sidebar"><i class="gg-menu-right"></i></button>
-                <button class="btn btn-toggle sidenav-toggler"><i class="gg-menu-left"></i></button>
-              </div>
-              <button class="topbar-toggler more"><i class="gg-more-vertical-alt"></i></button>
-            </div>
-          </div>
+        <!-- Header -->
+       {% include 'dashboard/includes/header.html' %}
+        <!-- End Header -->
 
-          <!-- Navbar Header -->
-          <nav class="navbar navbar-header navbar-header-transparent navbar-expand-lg border-bottom">
-            <div class="container-fluid">
-              <nav class="navbar navbar-header-left navbar-expand-lg navbar-form nav-search p-0 d-none d-lg-flex">
-                <div class="input-group">
-                  <div class="input-group-prepend">
-                    <button type="submit" class="btn btn-search pe-1"><i class="fa fa-search search-icon"></i></button>
-                  </div>
-                  <input type="text" placeholder="Search..." class="form-control" />
-                </div>
-              </nav>
-
-              <ul class="navbar-nav topbar-nav ms-md-auto align-items-center">
-                <li class="nav-item topbar-icon dropdown hidden-caret">
-                  <a class="nav-link dropdown-toggle" href="#" id="notifDropdown" role="button" data-bs-toggle="dropdown">
-                    <i class="fa fa-bell"></i>
-                    <span class="notification">0</span>
-                  </a>
-                  <ul class="dropdown-menu notif-box animated fadeIn" aria-labelledby="notifDropdown">
-                    <li><div class="dropdown-title">You have 0 new notifications</div></li>
-                  </ul>
-                </li>
-                <li class="nav-item topbar-user dropdown hidden-caret">
-                  <a class="dropdown-toggle profile-pic" data-bs-toggle="dropdown" href="#" aria-expanded="false">
-                    <div class="avatar-sm">
-                      <img src="{{ user.get_profile_picture_url }}" alt="..." class="avatar-img rounded-circle" />
-                    </div>
-                    <span class="profile-username">
-                      <span class="op-7">Hi,</span>
-                      <span class="fw-bold">{{ user.get_full_name|default:user.username|default:"User" }}</span>
-                    </span>
-                  </a>
-                  <ul class="dropdown-menu dropdown-user animated fadeIn">
-                    <div class="dropdown-user-scroll scrollbar-outer">
-                      <li>
-                        <div class="user-box">
-                          <div class="avatar-lg">
-                            <img src="{{ user.get_profile_picture_url }}" alt="image profile" class="avatar-img rounded" />
-                          </div>
-                          <div class="u-text">
-                            <h4>{{ user.get_full_name|default:user.username }}</h4>
-                            <p class="text-muted">{{ user.email }}</p>
-                            <a href="{% url 'account:profile_settings' %}" class="btn btn-xs btn-secondary btn-sm">View Profile</a>
-                          </div>
-                        </div>
-                      </li>
-                      <li>
-                        <div class="dropdown-divider"></div>
-                        <a class="dropdown-item" href="{% url 'account:profile_settings' %}">My Profile</a>
-                        <a class="dropdown-item" href="{% url 'account:logout' %}">Logout</a>
-                      </li>
-                    </div>
-                  </ul>
-                </li>
-              </ul>
-            </div>
-          </nav>
-          <!-- End Navbar -->
-        </div>
-
-        <div class="container">
+        <div class="container-fluid">
           <div class="page-inner">
+
             <!-- Page Header -->
             <div class="page-header">
-              <h3 class="fw-bold mb-3">
-                <i class="fas fa-camera-retro me-2"></i>CCTV Photo Finder
+              <h3 class="page-title">
+                <span class="title-icon"><i class="fas fa-camera-retro"></i></span>
+                CCTV Photo Finder
               </h3>
-              <ul class="breadcrumbs mb-3">
-                <li class="nav-home">
-                  <a href="{% url 'dashboard:dashboard' %}"><i class="icon-home"></i></a>
-                </li>
-                <li class="separator"><i class="icon-arrow-right"></i></li>
-                <li class="nav-item"><a href="#">Photo Finder</a></li>
-              </ul>
+              <nav class="breadcrumb-row" aria-label="breadcrumb">
+                <a href="{% url 'dashboard:dashboard' %}"><i class="icon-home"></i></a>
+                <span class="sep">/</span>
+                <a href="#">Intelligence</a>
+                <span class="sep">/</span>
+                <span class="current">Photo Finder</span>
+              </nav>
             </div>
 
-            <!-- Messages -->
+            <!-- Alerts -->
             {% if messages %}
               {% for message in messages %}
                 <div class="alert alert-{{ message.tags }} alert-dismissible fade show" role="alert">
@@ -194,184 +717,176 @@
               {% endfor %}
             {% endif %}
 
-            <!-- Statistics Cards -->
-            <div class="row mb-4">
-              <div class="col-md-3">
-                <div class="stat-card">
-                  <div class="d-flex align-items-center">
-                    <i class="fas fa-search fa-3x me-3 opacity-50"></i>
-                    <div>
-                      <h3>{{ total_searches }}</h3>
-                      <p class="mb-0">Total Searches</p>
-                    </div>
-                  </div>
-                </div>
+            <!-- Stats Grid -->
+            <div class="stats-grid">
+              <div class="stat-tile">
+                <div class="tile-icon"><i class="fas fa-search"></i></div>
+                <div class="tile-value">{{ total_searches }}</div>
+                <div class="tile-label">Total Searches</div>
+                <i class="fas fa-search tile-bg-icon"></i>
               </div>
-              <div class="col-md-3">
-                <div class="stat-card" style="background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);">
-                  <div class="d-flex align-items-center">
-                    <i class="fas fa-user-check fa-3x me-3 opacity-50"></i>
-                    <div>
-                      <h3>{{ total_matches }}</h3>
-                      <p class="mb-0">Total Matches</p>
-                    </div>
-                  </div>
-                </div>
+              <div class="stat-tile">
+                <div class="tile-icon"><i class="fas fa-user-check"></i></div>
+                <div class="tile-value">{{ total_matches }}</div>
+                <div class="tile-label">Total Matches</div>
+                <i class="fas fa-user-check tile-bg-icon"></i>
               </div>
-              <div class="col-md-3">
-                <div class="stat-card camera-status">
-                  <div class="d-flex align-items-center">
-                    <i class="fas fa-video fa-3x me-3 opacity-50"></i>
-                    <div>
-                      <h3>{{ active_cameras }}</h3>
-                      <p class="mb-0">Online Cameras</p>
-                    </div>
-                  </div>
-                </div>
+              <div class="stat-tile">
+                <div class="tile-icon"><i class="fas fa-video"></i></div>
+                <div class="tile-value">{{ active_cameras }}</div>
+                <div class="tile-label">Online Cameras</div>
+                <i class="fas fa-video tile-bg-icon"></i>
               </div>
-              <div class="col-md-3">
-                <div class="stat-card" style="background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);">
-                  <div class="d-flex align-items-center">
-                    <i class="fas fa-network-wired fa-3x me-3 opacity-50"></i>
-                    <div>
-                      <h3>{{ total_cameras }}</h3>
-                      <p class="mb-0">Total Network</p>
-                    </div>
-                  </div>
-                </div>
+              <div class="stat-tile">
+                <div class="tile-icon"><i class="fas fa-network-wired"></i></div>
+                <div class="tile-value">{{ total_cameras }}</div>
+                <div class="tile-label">Total Network</div>
+                <i class="fas fa-network-wired tile-bg-icon"></i>
               </div>
             </div>
 
-            <!-- Upload Section -->
-            <div class="row">
-              <div class="col-lg-8">
-                <div class="card shadow-sm">
-                  <div class="card-header bg-primary text-white">
-                    <h4 class="card-title mb-0">
-                      <i class="fas fa-cloud-upload-alt me-2"></i>Upload Photo to Search
-                    </h4>
-                  </div>
-                  <div class="card-body p-4">
-                    <form method="post" action="{% url 'dashboard:photo_finder_search' %}" enctype="multipart/form-data" id="searchForm">
-                      {% csrf_token %}
-                      
-                      <div class="photo-upload-zone mb-4" id="uploadZone">
-                        <i class="fas fa-cloud-upload-alt fa-4x mb-3 text-primary"></i>
-                        <h4>Drag & Drop Photo Here</h4>
-                        <p class="text-muted">or click to browse</p>
-                        <input type="file" name="search_photo" id="photoInput" accept="image/*" style="display: none;" required>
-                      </div>
+            <!-- Content Grid -->
+            <div class="content-grid">
 
-                      <div id="previewContainer" style="display: none;" class="mb-4 text-center">
-                        <img id="preview" class="preview-image" alt="Preview">
-                        <div class="mt-3">
-                          <button type="button" class="btn btn-sm btn-danger" onclick="clearPhoto()">
+              <!-- Upload Panel -->
+              <div class="panel">
+                <div class="panel-header">
+                  <span class="ph-icon"><i class="fas fa-cloud-upload-alt"></i></span>
+                  <h4>Upload Search Photo</h4>
+                  <span class="ph-badge">FACIAL RECOGNITION</span>
+                </div>
+                <div class="panel-body">
+                  <form method="post" action="{% url 'dashboard:photo_finder_search' %}" enctype="multipart/form-data" id="searchForm">
+                    {% csrf_token %}
+
+                    <!-- Upload Zone -->
+                    <div class="upload-zone" id="uploadZone">
+                      <i class="fas fa-cloud-upload-alt uz-icon"></i>
+                      <h5>Drag &amp; Drop Photo Here</h5>
+                      <p>or click to browse your device</p>
+                      <div class="uz-formats">
+                        <span class="uz-fmt">JPG</span>
+                        <span class="uz-fmt">PNG</span>
+                        <span class="uz-fmt">WEBP</span>
+                      </div>
+                      <input type="file" name="search_photo" id="photoInput" accept="image/*" style="display:none;" required>
+                    </div>
+
+                    <!-- Preview -->
+                    <div id="previewContainer" style="display:none;" class="mt-4">
+                      <div class="preview-wrap">
+                        <img id="preview" alt="Preview">
+                        <div class="preview-toolbar">
+                          <span class="preview-filename" id="previewFilename">—</span>
+                          <span class="preview-status">READY</span>
+                          <button type="button" class="btn-remove" onclick="clearPhoto()">
                             <i class="fas fa-times me-1"></i>Remove
                           </button>
                         </div>
                       </div>
+                    </div>
 
-                      <div class="row g-3">
-                        <div class="col-md-6">
-                          <label class="form-label fw-bold">
-                            <i class="fas fa-user me-1"></i>Person Name (Optional)
-                          </label>
-                          <input type="text" name="person_name" class="form-control" placeholder="John Doe">
-                        </div>
-                        <div class="col-md-6">
-                          <label class="form-label fw-bold">
-                            <i class="fas fa-percentage me-1"></i>Confidence Threshold
-                          </label>
-                          <select name="confidence_threshold" class="form-select">
-                            <option value="0.60">60% - More Results</option>
-                            <option value="0.70">70% - Balanced</option>
-                            <option value="0.75" selected>75% - Recommended</option>
-                            <option value="0.80">80% - High Accuracy</option>
-                            <option value="0.90">90% - Very High</option>
-                          </select>
-                        </div>
-                        <div class="col-md-6">
-                          <label class="form-label fw-bold">
-                            <i class="fas fa-calendar me-1"></i>Search From
-                          </label>
-                          <input type="datetime-local" name="date_from" class="form-control">
-                        </div>
-                        <div class="col-md-6">
-                          <label class="form-label fw-bold">
-                            <i class="fas fa-calendar-check me-1"></i>Search To
-                          </label>
-                          <input type="datetime-local" name="date_to" class="form-control">
-                        </div>
-                        <div class="col-12">
-                          <label class="form-label fw-bold">
-                            <i class="fas fa-comment me-1"></i>Description/Notes
-                          </label>
-                          <textarea name="description" class="form-control" rows="3" placeholder="Enter any additional information about the search..."></textarea>
-                        </div>
+                    <!-- Form Fields -->
+                    <div class="form-grid">
+                      <div>
+                        <label class="form-label"><i class="fas fa-user"></i> Person Name</label>
+                        <input type="text" name="person_name" class="form-control" placeholder="Optional — e.g. John Doe">
                       </div>
+                      <div>
+                        <label class="form-label"><i class="fas fa-sliders-h"></i> Confidence Threshold</label>
+                        <select name="confidence_threshold" class="form-select">
+                          <option value="0.60">60% — More Results</option>
+                          <option value="0.70">70% — Balanced</option>
+                          <option value="0.75" selected>75% — Recommended</option>
+                          <option value="0.80">80% — High Accuracy</option>
+                          <option value="0.90">90% — Very High</option>
+                        </select>
+                      </div>
+                      <div>
+                        <label class="form-label"><i class="fas fa-calendar"></i> Search From</label>
+                        <input type="datetime-local" name="date_from" class="form-control">
+                      </div>
+                      <div>
+                        <label class="form-label"><i class="fas fa-calendar-check"></i> Search To</label>
+                        <input type="datetime-local" name="date_to" class="form-control">
+                      </div>
+                      <div class="full">
+                        <label class="form-label"><i class="fas fa-comment-dots"></i> Notes / Description</label>
+                        <textarea name="description" class="form-control" rows="3" placeholder="Additional context or operational notes…"></textarea>
+                      </div>
+                    </div>
 
-                      <div class="d-flex justify-content-end mt-4">
-                        <button type="submit" class="btn btn-primary btn-lg px-5" id="submitBtn" disabled>
-                          <i class="fas fa-search me-2"></i>Search CCTV Network
-                        </button>
-                      </div>
-                    </form>
-                  </div>
+                    <div style="display:flex; justify-content:flex-end; margin-top:24px;">
+                      <button type="submit" class="btn-search-primary" id="submitBtn" disabled>
+                        <i class="fas fa-search"></i>
+                        <span id="btnText">Search CCTV Network</span>
+                      </button>
+                    </div>
+                  </form>
                 </div>
               </div>
 
-              <!-- Recent Searches -->
-              <div class="col-lg-4">
-                <div class="card shadow-sm">
-                  <div class="card-header bg-secondary text-white">
-                    <h5 class="card-title mb-0">
-                      <i class="fas fa-history me-2"></i>Recent Searches
-                    </h5>
-                  </div>
-                  <div class="card-body p-3" style="max-height: 600px; overflow-y: auto;">
-                    {% if recent_searches %}
+              <!-- Recent Searches Panel -->
+              <div class="panel" style="animation-delay:.35s;">
+                <div class="panel-header">
+                  <span class="ph-icon"><i class="fas fa-history"></i></span>
+                  <h4>Recent Searches</h4>
+                  {% if recent_searches %}
+                    <span class="ph-badge">{{ recent_searches|length }} ENTRIES</span>
+                  {% endif %}
+                </div>
+                <div class="panel-body panel-scroll" style="padding:16px;">
+                  {% if recent_searches %}
+                    <div class="history-list">
                       {% for search in recent_searches %}
-                        <div class="search-history-item">
-                          <div class="d-flex align-items-start">
-                            <img src="{{ search.search_photo.url }}" alt="Search" style="width: 60px; height: 60px; object-fit: cover; border-radius: 8px;" class="me-3">
-                            <div class="flex-grow-1">
-                              <h6 class="mb-1">{{ search.person_name|default:"Unknown" }}</h6>
-                              <p class="mb-1 text-muted small">
-                                <i class="fas fa-clock me-1"></i>{{ search.created_at|date:"M d, Y H:i" }}
-                              </p>
-                              <div class="d-flex justify-content-between align-items-center">
-                                <span class="badge badge-{% if search.status == 'completed' %}success{% elif search.status == 'processing' %}warning{% else %}secondary{% endif %}">
-                                  {{ search.status|upper }}
-                                </span>
-                                {% if search.status == 'completed' %}
-                                  <a href="{% url 'dashboard:photo_finder_results' search.id %}" class="btn btn-sm btn-primary">
-                                    <i class="fas fa-eye me-1"></i>{{ search.total_matches }} Matches
-                                  </a>
-                                {% endif %}
-                              </div>
+                        <div class="history-item" style="animation-delay: {{ forloop.counter0 }}00ms;">
+                          <img src="{{ search.search_photo.url }}" alt="Search" class="history-thumb">
+                          <div class="history-meta">
+                            <p class="history-name">{{ search.person_name|default:"Unknown Subject" }}</p>
+                            <p class="history-time">
+                              <i class="fas fa-clock"></i>
+                              {{ search.created_at|date:"M d, Y · H:i" }}
+                            </p>
+                            <div class="history-footer">
+                              <span class="badge-status
+                                {% if search.status == 'completed' %}badge-completed
+                                {% elif search.status == 'processing' %}badge-processing
+                                {% else %}badge-pending{% endif %}">
+                                {{ search.status|upper }}
+                              </span>
+                              {% if search.status == 'completed' %}
+                                <a href="{% url 'dashboard:photo_finder_results' search.id %}" class="btn-view-results">
+                                  <i class="fas fa-eye me-1"></i>{{ search.total_matches }} Matches
+                                </a>
+                              {% endif %}
                             </div>
                           </div>
                         </div>
                       {% endfor %}
-                    {% else %}
-                      <div class="text-center text-muted py-5">
-                        <i class="fas fa-search fa-3x mb-3 opacity-25"></i>
-                        <p>No searches yet.<br>Upload a photo to get started!</p>
-                      </div>
-                    {% endif %}
-                  </div>
+                    </div>
+                  {% else %}
+                    <div class="history-empty">
+                      <i class="fas fa-satellite-dish"></i>
+                      <p>No searches yet.<br>Upload a photo<br>to begin scanning.</p>
+                    </div>
+                  {% endif %}
                 </div>
               </div>
+
             </div>
+            <!-- End Content Grid -->
 
           </div>
         </div>
 
-        <footer class="footer">
-          <div class="container-fluid d-flex justify-content-between">
-            <div class="copyright">
-              2025, made with <i class="fa fa-heart heart text-danger"></i> by KDF GEOINT
-            </div>
+        <footer class="footer" style="background: var(--bg-panel); border-top: 1px solid var(--border); padding: 16px 24px;">
+          <div class="container-fluid d-flex justify-content-between align-items-center">
+            <span style="font-family: var(--font-mono); font-size: 11px; color: var(--text-muted); letter-spacing: 0.5px;">
+              © 2025 KDF GEOINT — All Rights Reserved
+            </span>
+            <span style="font-family: var(--font-mono); font-size: 10px; color: var(--text-muted);">
+              CLASSIFIED · RESTRICTED ACCESS
+            </span>
           </div>
         </footer>
       </div>
@@ -385,33 +900,32 @@
     <script src="{% static 'kaiadmin-lite-1.2.0/assets/js/kaiadmin.min.js' %}"></script>
 
     <script>
-      const uploadZone = document.getElementById('uploadZone');
-      const photoInput = document.getElementById('photoInput');
-      const preview = document.getElementById('preview');
+      const uploadZone      = document.getElementById('uploadZone');
+      const photoInput      = document.getElementById('photoInput');
+      const preview         = document.getElementById('preview');
       const previewContainer = document.getElementById('previewContainer');
-      const submitBtn = document.getElementById('submitBtn');
+      const previewFilename = document.getElementById('previewFilename');
+      const submitBtn       = document.getElementById('submitBtn');
+      const btnText         = document.getElementById('btnText');
+      const scanOverlay     = document.getElementById('scanOverlay');
 
-      // Click to upload
+      /* Click to upload */
       uploadZone.addEventListener('click', () => photoInput.click());
 
-      // File input change
+      /* File change */
       photoInput.addEventListener('change', handleFileSelect);
 
-      // Drag and drop
-      uploadZone.addEventListener('dragover', (e) => {
+      /* Drag & drop */
+      uploadZone.addEventListener('dragover', e => {
         e.preventDefault();
         uploadZone.classList.add('dragover');
       });
-
-      uploadZone.addEventListener('dragleave', () => {
-        uploadZone.classList.remove('dragover');
-      });
-
-      uploadZone.addEventListener('drop', (e) => {
+      uploadZone.addEventListener('dragleave', () => uploadZone.classList.remove('dragover'));
+      uploadZone.addEventListener('drop', e => {
         e.preventDefault();
         uploadZone.classList.remove('dragover');
         const files = e.dataTransfer.files;
-        if (files.length > 0) {
+        if (files.length) {
           photoInput.files = files;
           handleFileSelect({ target: { files } });
         }
@@ -421,8 +935,9 @@
         const file = e.target.files[0];
         if (file && file.type.startsWith('image/')) {
           const reader = new FileReader();
-          reader.onload = (e) => {
-            preview.src = e.target.result;
+          reader.onload = evt => {
+            preview.src = evt.target.result;
+            previewFilename.textContent = file.name + ' · ' + (file.size / 1024).toFixed(1) + ' KB';
             uploadZone.style.display = 'none';
             previewContainer.style.display = 'block';
             submitBtn.disabled = false;
@@ -438,10 +953,11 @@
         submitBtn.disabled = true;
       }
 
-      // Form submission
-      document.getElementById('searchForm').addEventListener('submit', function(e) {
+      /* Form submission */
+      document.getElementById('searchForm').addEventListener('submit', function () {
         submitBtn.disabled = true;
-        submitBtn.innerHTML = '<i class="fas fa-spinner fa-spin me-2"></i>Searching...';
+        btnText.textContent = 'Searching…';
+        scanOverlay.classList.add('active');
       });
     </script>
   </body>

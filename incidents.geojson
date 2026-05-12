@@ -1,0 +1,47 @@
+{
+  "type": "FeatureCollection",
+  "features": [
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [39.6663, -4.0564]
+      },
+      "properties": {
+        "event_type": "Ambush",
+        "fit": "Bura",
+        "description": "sfzdxch vnl",
+        "date": "2026-02-08",
+        "location": "Mombasa CBD"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [40.873947, 0.34523]
+      },
+      "properties": {
+        "event_type": "Ambush",
+        "fit": "Liboi",
+        "description": "mndwbjkdglkbjdgh vkdskjv",
+        "date": "2026-02-07",
+        "location": "Liboi"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [39.122314, -0.60664]
+      },
+      "properties": {
+        "event_type": "Technician",
+        "fit": "Bura",
+        "description": "ygcbdn xm,  dSACYVCB NK",
+        "date": "2026-02-07",
+        "location": "Bura"
+      }
+    }
+  ]
+}

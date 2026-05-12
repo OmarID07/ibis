@@ -7,6 +7,7 @@
     <meta content="width=device-width, initial-scale=1.0, shrink-to-fit=no" name="viewport" />
     <link rel="icon" href="{% static 'assets/img/logo.png' %}" type="image/png" />
     
+    <!-- Fonts & KaiAdmin CSS -->
     <script src="{% static 'kaiadmin-lite-1.2.0/assets/js/plugin/webfont/webfont.min.js' %}"></script>
     <script>
       WebFont.load({
@@ -23,6 +24,99 @@
     <link rel="stylesheet" href="{% static 'kaiadmin-lite-1.2.0/assets/css/plugins.min.css' %}" />
     <link rel="stylesheet" href="{% static 'kaiadmin-lite-1.2.0/assets/css/kaiadmin.min.css' %}" />
     <link rel="stylesheet" href="{% static 'kaiadmin-lite-1.2.0/assets/css/demo.css' %}" />
+
+    <!-- Quill Rich Text Editor (Microsoft Word style) -->
+    <link href="https://cdn.quilljs.com/1.3.7/quill.snow.css" rel="stylesheet" />
+
+    <style>
+      /* Additional styling to match dark theme and Word-like appearance */
+      .word-style-editor {
+        background: #ffffff;
+        border-radius: 8px;
+        border: 1px solid #d0d7de;
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+        transition: box-shadow 0.2s, border-color 0.2s;
+        font-family: 'Segoe UI', 'Inter', system-ui, sans-serif;
+      }
+      .word-style-editor:focus-within {
+        border-color: #00c8ef;
+        box-shadow: 0 0 0 3px rgba(0,200,239,0.2);
+      }
+      .ql-toolbar.ql-snow {
+        border: none;
+        border-bottom: 1px solid #e2e8f0;
+        background: #f9fafb;
+        border-radius: 8px 8px 0 0;
+        padding: 8px 12px;
+      }
+      .ql-toolbar.ql-snow .ql-formats {
+        margin-right: 12px;
+      }
+      .ql-toolbar.ql-snow button {
+        background: transparent;
+        border-radius: 4px;
+        transition: 0.1s;
+      }
+      .ql-toolbar.ql-snow button:hover {
+        background-color: #eef2ff;
+      }
+      .ql-container.ql-snow {
+        border: none;
+        font-size: 14px;
+        font-family: 'Segoe UI', 'Inter', sans-serif;
+        background: #ffffff;
+        border-radius: 0 0 8px 8px;
+        min-height: 220px;
+      }
+      .ql-editor {
+        min-height: 200px;
+        padding: 18px 22px;
+        color: #1e293b;
+        line-height: 1.55;
+      }
+      .ql-editor.ql-blank::before {
+        color: #94a3b8;
+        font-style: normal;
+        font-size: 13px;
+      }
+      .ql-editor h1, .ql-editor h2, .ql-editor h3 {
+        margin-top: 0.5rem;
+        margin-bottom: 0.5rem;
+      }
+      .ql-editor ul, .ql-editor ol {
+        padding-left: 1.8rem;
+      }
+      .ql-editor blockquote {
+        border-left: 3px solid #00c8ef;
+        background: #f1f5f9;
+        padding: 0.5rem 1rem;
+        margin: 0.8rem 0;
+      }
+      .form-group .word-hint {
+        margin-top: 10px;
+        font-size: 11px;
+        color: #6a97b5;
+        display: flex;
+        align-items: center;
+        gap: 6px;
+      }
+      .word-hint i {
+        color: #00c8ef;
+        font-size: 12px;
+      }
+      /* Keep card consistent */
+      .card {
+        margin-bottom: 24px;
+      }
+      .img-thumbnail {
+        background: #1e2a36;
+        border-color: #2e5570;
+      }
+      footer .copyright {
+        color: #6a97b5;
+        font-size: 12px;
+      }
+    </style>
   </head>
   <body>
     <div class="wrapper">
@@ -51,147 +145,156 @@
             <div class="row">
               <div class="col-md-12">
                 <div class="card">
-        <div class="card-header">
-          <div class="d-flex align-items-center">
-            <h4 class="card-title">Incident Details</h4>
-            <a href="{% url 'dashboard:dashboard' %}" class="btn btn-secondary btn-round ms-auto">
-              <i class="fa fa-arrow-left"></i>
-              Back to Dashboard
-            </a>
-          </div>
-        </div>
-        <div class="card-body">
-          <form method="post" enctype="multipart/form-data">
-            {% csrf_token %}
-            
-            {% if messages %}
-              {% for message in messages %}
-                <div class="alert alert-{{ message.tags }} alert-dismissible fade show" role="alert">
-                  {{ message }}
-                  <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
-                </div>
-              {% endfor %}
-            {% endif %}
+                  <div class="card-header">
+                    <div class="d-flex align-items-center">
+                      <h4 class="card-title">Incident Details</h4>
+                      <a href="{% url 'dashboard:dashboard' %}" class="btn btn-secondary btn-round ms-auto">
+                        <i class="fa fa-arrow-left"></i>
+                        Back to Dashboard
+                      </a>
+                    </div>
+                  </div>
+                  <div class="card-body">
+                    <form method="post" enctype="multipart/form-data" id="editIncidentForm">
+                      {% csrf_token %}
+                      
+                      {% if messages %}
+                        {% for message in messages %}
+                          <div class="alert alert-{{ message.tags }} alert-dismissible fade show" role="alert">
+                            {{ message }}
+                            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                          </div>
+                        {% endfor %}
+                      {% endif %}
 
-            <div class="row">
-              <div class="col-md-6">
-                <div class="form-group">
-                  <label for="date">Date <span class="text-danger">*</span></label>
-                  <input type="date" class="form-control" id="date" name="date" value="{{ incident.date|date:'Y-m-d' }}" required>
-                </div>
-              </div>
-              <div class="col-md-6">
-                <div class="form-group">
-                  <label for="time">Time</label>
-                  <input type="time" class="form-control" id="time" name="time" value="{{ incident.time|time:'H:i' }}">
-                </div>
-              </div>
-            </div>
+                      <div class="row">
+                        <div class="col-md-6">
+                          <div class="form-group">
+                            <label for="date">Date <span class="text-danger">*</span></label>
+                            <input type="date" class="form-control" id="date" name="date" value="{{ incident.date|date:'Y-m-d' }}" required>
+                          </div>
+                        </div>
+                        <div class="col-md-6">
+                          <div class="form-group">
+                            <label for="time">Time</label>
+                            <input type="time" class="form-control" id="time" name="time" value="{{ incident.time|time:'H:i' }}">
+                          </div>
+                        </div>
+                      </div>
 
-            <div class="row">
-              <div class="col-md-6">
-                <div class="form-group">
-                  <label for="event_type">Event Type <span class="text-danger">*</span></label>
-                  <select class="form-control" id="event_type" name="event_type" required>
-                    <option value="">Select Event Type</option>
-                    {% for et in event_types %}
-                      <option value="{{ et.id }}" {% if incident.event_type.id == et.id %}selected{% endif %}>
-                        {{ et.name }} ({{ et.severity|title }})
-                      </option>
-                    {% endfor %}
-                  </select>
-                </div>
-              </div>
-              <div class="col-md-6">
-                <div class="form-group">
-                  <label for="fit">FIT <span class="text-danger">*</span></label>
-                  <select class="form-control" id="fit" name="fit" required>
-                    <option value="">Select FIT</option>
-                    {% for f in fits %}
-                      <option value="{{ f.id }}" {% if incident.fit.id == f.id %}selected{% endif %}>
-                        {{ f.name }}
-                      </option>
-                    {% endfor %}
-                  </select>
-                </div>
-              </div>
-            </div>
+                      <div class="row">
+                        <div class="col-md-6">
+                          <div class="form-group">
+                            <label for="event_type">Event Type <span class="text-danger">*</span></label>
+                            <select class="form-control" id="event_type" name="event_type" required>
+                              <option value="">Select Event Type</option>
+                              {% for et in event_types %}
+                                <option value="{{ et.id }}" {% if incident.event_type.id == et.id %}selected{% endif %}>
+                                  {{ et.name }} ({{ et.severity|title }})
+                                </option>
+                              {% endfor %}
+                            </select>
+                          </div>
+                        </div>
+                        <div class="col-md-6">
+                          <div class="form-group">
+                            <label for="fit">FIT <span class="text-danger">*</span></label>
+                            <select class="form-control" id="fit" name="fit" required>
+                              <option value="">Select FIT</option>
+                              {% for f in fits %}
+                                <option value="{{ f.id }}" {% if incident.fit.id == f.id %}selected{% endif %}>
+                                  {{ f.name }}
+                                </option>
+                              {% endfor %}
+                            </select>
+                          </div>
+                        </div>
+                      </div>
 
-            <div class="row">
-              <div class="col-md-6">
-                <div class="form-group">
-                  <label for="location">Location <span class="text-danger">*</span></label>
-                  <select class="form-control" id="location" name="location" required>
-                    <option value="">Select Location</option>
-                    {% for loc in locations %}
-                      <option value="{{ loc.id }}" {% if incident.location.id == loc.id %}selected{% endif %}>
-                        {{ loc.name }} - {{ loc.country.name }}
-                      </option>
-                    {% endfor %}
-                  </select>
-                </div>
-              </div>
-              <div class="col-md-6">
-                <div class="form-group">
-                  <label for="priority">Priority <span class="text-danger">*</span></label>
-                  <select class="form-control" id="priority" name="priority" required>
-                    <option value="low" {% if incident.priority == 'low' %}selected{% endif %}>Low</option>
-                    <option value="medium" {% if incident.priority == 'medium' %}selected{% endif %}>Medium</option>
-                    <option value="high" {% if incident.priority == 'high' %}selected{% endif %}>High</option>
-                    <option value="urgent" {% if incident.priority == 'urgent' %}selected{% endif %}>Urgent</option>
-                  </select>
-                </div>
-              </div>
-            </div>
+                      <div class="row">
+                        <div class="col-md-6">
+                          <div class="form-group">
+                            <label for="location">Location <span class="text-danger">*</span></label>
+                            <select class="form-control" id="location" name="location" required>
+                              <option value="">Select Location</option>
+                              {% for loc in locations %}
+                                <option value="{{ loc.id }}" {% if incident.location.id == loc.id %}selected{% endif %}>
+                                  {{ loc.name }} - {{ loc.country.name }}
+                                </option>
+                              {% endfor %}
+                            </select>
+                          </div>
+                        </div>
+                        <div class="col-md-6">
+                          <div class="form-group">
+                            <label for="priority">Priority <span class="text-danger">*</span></label>
+                            <select class="form-control" id="priority" name="priority" required>
+                              <option value="low" {% if incident.priority == 'low' %}selected{% endif %}>Low</option>
+                              <option value="medium" {% if incident.priority == 'medium' %}selected{% endif %}>Medium</option>
+                              <option value="high" {% if incident.priority == 'high' %}selected{% endif %}>High</option>
+                              <option value="urgent" {% if incident.priority == 'urgent' %}selected{% endif %}>Urgent</option>
+                            </select>
+                          </div>
+                        </div>
+                      </div>
 
-            <div class="row">
-              <div class="col-md-6">
-                <div class="form-group">
-                  <label for="status">Status <span class="text-danger">*</span></label>
-                  <select class="form-control" id="status" name="status" required>
-                    <option value="reported" {% if incident.status == 'reported' %}selected{% endif %}>Reported</option>
-                    <option value="investigating" {% if incident.status == 'investigating' %}selected{% endif %}>Investigating</option>
-                    <option value="resolved" {% if incident.status == 'resolved' %}selected{% endif %}>Resolved</option>
-                  </select>
-                </div>
-              </div>
-              <div class="col-md-6">
-                <div class="form-group">
-                  <label for="coordinates">Coordinates (Lat, Lng)</label>
-                  <input type="text" class="form-control" id="coordinates" name="coordinates" 
-                         value="{{ incident.location.coordinates }}" 
-                         placeholder="e.g., -1.2921, 36.8219">
-                  <small class="form-text text-muted">Format: latitude, longitude</small>
-                </div>
-              </div>
-            </div>
+                      <div class="row">
+                        <div class="col-md-6">
+                          <div class="form-group">
+                            <label for="status">Status <span class="text-danger">*</span></label>
+                            <select class="form-control" id="status" name="status" required>
+                              <option value="reported" {% if incident.status == 'reported' %}selected{% endif %}>Reported</option>
+                              <option value="investigating" {% if incident.status == 'investigating' %}selected{% endif %}>Investigating</option>
+                              <option value="resolved" {% if incident.status == 'resolved' %}selected{% endif %}>Resolved</option>
+                            </select>
+                          </div>
+                        </div>
+                        <div class="col-md-6">
+                          <div class="form-group">
+                            <label for="coordinates">Coordinates (Lat, Lng)</label>
+                            <input type="text" class="form-control" id="coordinates" name="coordinates" 
+                                   value="{{ incident.location.coordinates }}" 
+                                   placeholder="e.g., -1.2921, 36.8219">
+                            <small class="form-text text-muted">Format: latitude, longitude</small>
+                          </div>
+                        </div>
+                      </div>
 
-            <div class="form-group">
-              <label for="description">Description</label>
-              <textarea class="form-control" id="description" name="description" rows="5">{{ incident.description }}</textarea>
-            </div>
+                      <!-- ========== MICROSOFT WORD STYLED DESCRIPTION FIELD ========== -->
+                      <div class="form-group">
+                        <label for="description">Description <span class="text-muted" style="font-weight: normal;">(Rich text, Word-like formatting)</span></label>
+                        <!-- Hidden textarea to store HTML content for backend -->
+                        <textarea name="description" id="hiddenDescription" style="display:none;"></textarea>
+                        <!-- Quill rich editor container -->
+                        <div id="wordDescriptionEditor" class="word-style-editor"></div>
+                        <div class="word-hint">
+                          <i class="fa fa-pencil-alt"></i> 
+                          <span>Format text like Microsoft Word – bold, headings, lists, colors, and more. Preserves formatting on save.</span>
+                        </div>
+                      </div>
 
-            <div class="form-group">
-              <label for="image">Incident Image</label>
-              {% if incident.image %}
-                <div class="mb-2">
-                  <img src="{{ incident.image.url }}" alt="Current Image" style="max-width: 300px; max-height: 200px;" class="img-thumbnail">
-                  <p class="text-muted mt-1">Current image - upload a new one to replace</p>
-                </div>
-              {% endif %}
-              <input type="file" class="form-control" id="image" name="image" accept="image/*">
-              <small class="form-text text-muted">Upload a new image to replace the current one (optional)</small>
-            </div>
+                      <div class="form-group">
+                        <label for="image">Incident Image</label>
+                        {% if incident.image %}
+                          <div class="mb-2">
+                            <img src="{{ incident.image.url }}" alt="Current Image" style="max-width: 300px; max-height: 200px;" class="img-thumbnail">
+                            <p class="text-muted mt-1">Current image - upload a new one to replace</p>
+                          </div>
+                        {% endif %}
+                        <input type="file" class="form-control" id="image" name="image" accept="image/*">
+                        <small class="form-text text-muted">Upload a new image to replace the current one (optional)</small>
+                      </div>
 
-            <div class="form-group mt-4">
-              <button type="submit" class="btn btn-primary">
-                <i class="fa fa-save"></i> Update Incident
-              </button>
-              <a href="{% url 'dashboard:dashboard' %}" class="btn btn-secondary">
-                <i class="fa fa-times"></i> Cancel
-              </a>
-            </div>
-          </form>
+                      <div class="form-group mt-4">
+                        <button type="submit" class="btn btn-primary">
+                          <i class="fa fa-save"></i> Update Incident
+                        </button>
+                        <a href="{% url 'dashboard:dashboard' %}" class="btn btn-secondary">
+                          <i class="fa fa-times"></i> Cancel
+                        </a>
+                      </div>
+                    </form>
+                  </div>
                 </div>
               </div>
             </div>
@@ -206,10 +309,85 @@
       </div>
     </div>
 
+    <!-- Scripts -->
     <script src="{% static 'kaiadmin-lite-1.2.0/assets/js/core/jquery-3.7.1.min.js' %}"></script>
     <script src="{% static 'kaiadmin-lite-1.2.0/assets/js/core/popper.min.js' %}"></script>
     <script src="{% static 'kaiadmin-lite-1.2.0/assets/js/core/bootstrap.min.js' %}"></script>
+    <script src="https://cdn.quilljs.com/1.3.7/quill.min.js"></script>
     <script src="{% static 'kaiadmin-lite-1.2.0/assets/js/plugin/jquery-scrollbar/jquery.scrollbar.min.js' %}"></script>
     <script src="{% static 'kaiadmin-lite-1.2.0/assets/js/kaiadmin.min.js' %}"></script>
+
+    <script>
+      (function() {
+        // --- Initialize Quill Editor with Microsoft Word style toolbar ---
+        const toolbarOptions = [
+          [{ 'header': [1, 2, 3, 4, 5, 6, false] }],
+          [{ 'font': [] }],
+          [{ 'size': ['small', false, 'large', 'huge'] }],
+          ['bold', 'italic', 'underline', 'strike'],
+          [{ 'color': [] }, { 'background': [] }],
+          [{ 'list': 'ordered'}, { 'list': 'bullet' }, { 'list': 'check' }],
+          [{ 'align': [] }],
+          ['blockquote', 'code-block'],
+          ['link', 'clean']
+        ];
+
+        const quill = new Quill('#wordDescriptionEditor', {
+          theme: 'snow',
+          modules: {
+            toolbar: toolbarOptions
+          },
+          placeholder: 'Describe the incident in detail... Use the toolbar to format text (bold, headings, lists, colors) – just like Microsoft Word.',
+          readOnly: false
+        });
+
+        // Get the original description (could be plain text or HTML)
+        const originalDescription = `{{ incident.description|escapejs }}`;
+        // Set Quill content: if original contains HTML tags, Quill will render them; else treat as plain text.
+        if (originalDescription && originalDescription.trim() !== '') {
+          // Check if it looks like HTML (very basic detection)
+          const trimmed = originalDescription.trim();
+          if (trimmed.startsWith('<') && (trimmed.includes('</') || trimmed.endsWith('/>'))) {
+            quill.root.innerHTML = originalDescription;
+          } else {
+            // Plain text: insert as text
+            const delta = quill.clipboard.convert(originalDescription);
+            quill.setContents(delta, 'silent');
+          }
+        }
+
+        // Hidden textarea sync before form submit
+        const form = document.getElementById('editIncidentForm');
+        const hiddenDesc = document.getElementById('hiddenDescription');
+        if (form && hiddenDesc) {
+          form.addEventListener('submit', function(e) {
+            // Get HTML content from editor
+            const htmlContent = quill.root.innerHTML;
+            hiddenDesc.value = htmlContent;
+          });
+        }
+
+        // Additional style adjustments to make toolbar fit dark theme context
+        const styleTag = document.createElement('style');
+        styleTag.textContent = `
+          .ql-toolbar.ql-snow button.ql-active, 
+          .ql-toolbar.ql-snow .ql-picker-label.ql-active {
+            background-color: #e2e8f0;
+            color: #0f172a;
+          }
+          .ql-snow .ql-picker.ql-expanded .ql-picker-options {
+            background: #ffffff;
+            border-color: #cbd5e1;
+          }
+          .ql-editor blockquote {
+            border-left-color: #00c8ef;
+          }
+          .ql-editor a {
+            color: #0f6b9e;
+          }
+        `;
+        document.head.appendChild(styleTag);
+      })();
+    </script>
   </body>
 </html>

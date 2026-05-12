@@ -1,0 +1,956 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta http-equiv="X-UA-Compatible" content="IE=edge" />
+    <title>Add Incident — KDF GEOINT</title>
+    <meta content="width=device-width, initial-scale=1.0, shrink-to-fit=no" name="viewport" />
+    <link rel="icon" href="{% static 'assets/img/logo.png' %}" type="image/png" />
+
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@400;500;600;700&family=Inter:wght@300;400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+
+    <script src="{% static 'kaiadmin-lite-1.2.0/assets/js/plugin/webfont/webfont.min.js' %}"></script>
+    <script>
+      WebFont.load({
+        google: { families: ["Public Sans:300,400,500,600,700"] },
+        custom: {
+          families: ["Font Awesome 5 Solid","Font Awesome 5 Regular","Font Awesome 5 Brands","simple-line-icons"],
+          urls: ["{% static 'kaiadmin-lite-1.2.0/assets/css/fonts.min.css' %}"],
+        },
+        active: function () { sessionStorage.fonts = true; },
+      });
+    </script>
+
+    <link rel="stylesheet" href="{% static 'kaiadmin-lite-1.2.0/assets/css/bootstrap.min.css' %}" />
+    <link rel="stylesheet" href="{% static 'kaiadmin-lite-1.2.0/assets/css/plugins.min.css' %}" />
+    <link rel="stylesheet" href="{% static 'kaiadmin-lite-1.2.0/assets/css/kaiadmin.min.css' %}" />
+
+    <style>
+      /* ── DESIGN TOKENS ─────────────────────────────────────────── */
+      :root {
+        --bg-root:       #060d14;
+        --bg-base:       #08111a;
+        --bg-surface:    #0c1923;
+        --bg-raised:     #0f2030;
+        --bg-hover:      #122535;
+        --border-dim:    rgba(0,180,220,0.10);
+        --border-mid:    rgba(0,180,220,0.22);
+        --border-bright: rgba(0,180,220,0.45);
+        --accent:        #00c8ef;
+        --accent-dim:    rgba(0,200,239,0.12);
+        --accent-glow:   rgba(0,200,239,0.06);
+        --success:       #00e5a0;
+        --success-dim:   rgba(0,229,160,0.10);
+        --danger:        #ff4f6e;
+        --danger-dim:    rgba(255,79,110,0.10);
+        --warning:       #f5a623;
+        --warning-dim:   rgba(245,166,35,0.10);
+        --text-primary:  #ddeef8;
+        --text-secondary:#6a97b5;
+        --text-muted:    #2e5570;
+        --font-display:  'Rajdhani', sans-serif;
+        --font-body:     'Inter', sans-serif;
+        --font-mono:     'JetBrains Mono', monospace;
+        --radius-sm:     3px;
+        --radius:        6px;
+        --radius-lg:     10px;
+        --radius-xl:     14px;
+        --transition:    160ms ease;
+      }
+
+      /* ── GLOBAL RESET ──────────────────────────────────────────── */
+      *, *::before, *::after { box-sizing: border-box; }
+
+      body {
+        background: var(--bg-root);
+        color: var(--text-primary);
+        font-family: var(--font-body);
+        font-size: 14px;
+        line-height: 1.6;
+        -webkit-font-smoothing: antialiased;
+      }
+
+      /* Subtle scanline overlay */
+      body::before {
+        content: '';
+        position: fixed;
+        inset: 0;
+        background: repeating-linear-gradient(
+          0deg, transparent, transparent 3px,
+          rgba(0,200,239,0.012) 3px, rgba(0,200,239,0.012) 4px
+        );
+        pointer-events: none;
+        z-index: 9998;
+      }
+
+      /* ── LAYOUT ────────────────────────────────────────────────── */
+      .main-panel  { background: var(--bg-root); }
+      .container   { max-width: 100% !important; padding: 0 28px; }
+      .page-inner  { padding: 28px 0 40px; }
+
+      /* ── PAGE HEADER ───────────────────────────────────────────── */
+      .page-header {
+        display: flex;
+        align-items: flex-end;
+        justify-content: space-between;
+        padding-bottom: 20px;
+        margin-bottom: 28px;
+        border-bottom: 1px solid var(--border-dim);
+        position: relative;
+      }
+      .page-header::after {
+        content: '';
+        position: absolute;
+        left: 0; bottom: -1px;
+        width: 80px; height: 2px;
+        background: var(--accent);
+        border-radius: 2px;
+      }
+
+      .page-header-left {}
+      .page-header-eyebrow {
+        font-family: var(--font-mono);
+        font-size: 10px;
+        letter-spacing: 2.5px;
+        text-transform: uppercase;
+        color: var(--accent);
+        opacity: 0.7;
+        margin-bottom: 6px;
+      }
+      .page-header h3 {
+        font-family: var(--font-display);
+        font-size: 26px;
+        font-weight: 700;
+        letter-spacing: 2.5px;
+        text-transform: uppercase;
+        color: var(--text-primary);
+        margin: 0;
+        line-height: 1;
+      }
+      .page-header h3 span { color: var(--accent); }
+
+      .breadcrumbs {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        list-style: none;
+        padding: 0; margin: 10px 0 0;
+      }
+      .breadcrumbs .nav-item a,
+      .breadcrumbs .nav-home a {
+        color: var(--text-secondary);
+        text-decoration: none;
+        font-size: 12px;
+        transition: color var(--transition);
+      }
+      .breadcrumbs .nav-item a:hover,
+      .breadcrumbs .nav-home a:hover { color: var(--accent); }
+      .breadcrumbs .separator { color: var(--text-muted); font-size: 10px; }
+
+      .page-header-meta {
+        text-align: right;
+      }
+      .status-badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        background: var(--accent-dim);
+        border: 1px solid var(--border-mid);
+        border-radius: var(--radius);
+        padding: 5px 12px;
+        font-family: var(--font-mono);
+        font-size: 10px;
+        letter-spacing: 1.5px;
+        text-transform: uppercase;
+        color: var(--accent);
+      }
+      .status-badge::before {
+        content: '';
+        width: 6px; height: 6px;
+        border-radius: 50%;
+        background: var(--accent);
+        box-shadow: 0 0 6px var(--accent);
+        animation: pulse-dot 2s infinite;
+      }
+      @keyframes pulse-dot {
+        0%, 100% { opacity: 1; }
+        50%       { opacity: 0.4; }
+      }
+
+      /* ── CARD ──────────────────────────────────────────────────── */
+      .card {
+        background: var(--bg-surface);
+        border: 1px solid var(--border-dim);
+        border-radius: var(--radius-xl);
+        box-shadow: 0 4px 24px rgba(0,0,0,0.3),
+                    inset 0 1px 0 rgba(255,255,255,0.03);
+        margin-bottom: 24px;
+        overflow: hidden;
+        transition: border-color var(--transition);
+      }
+      .card:hover { border-color: var(--border-mid); }
+
+      .card-header {
+        background: var(--bg-raised);
+        border-bottom: 1px solid var(--border-dim);
+        padding: 16px 24px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+      }
+      .card-header-left {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+      }
+      .card-header-icon {
+        width: 32px; height: 32px;
+        border-radius: var(--radius);
+        background: var(--accent-dim);
+        border: 1px solid var(--border-mid);
+        display: flex; align-items: center; justify-content: center;
+        color: var(--accent);
+        font-size: 13px;
+      }
+      .card-title {
+        font-family: var(--font-display);
+        font-size: 13px;
+        font-weight: 600;
+        letter-spacing: 2px;
+        text-transform: uppercase;
+        color: var(--text-primary);
+        margin: 0;
+      }
+      .card-subtitle {
+        font-family: var(--font-mono);
+        font-size: 10px;
+        color: var(--text-secondary);
+        letter-spacing: 1px;
+        margin-top: 1px;
+      }
+      .card-body { padding: 28px 24px; }
+
+      /* ── TAB NAVIGATION ────────────────────────────────────────── */
+      .tab-nav {
+        display: flex;
+        gap: 4px;
+        background: var(--bg-raised);
+        border: 1px solid var(--border-dim);
+        border-radius: var(--radius-lg);
+        padding: 4px;
+        margin-bottom: 28px;
+        width: fit-content;
+      }
+      .tab-btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        padding: 9px 20px;
+        border: none;
+        background: transparent;
+        border-radius: var(--radius);
+        font-family: var(--font-display);
+        font-size: 12px;
+        font-weight: 600;
+        letter-spacing: 1.5px;
+        text-transform: uppercase;
+        color: var(--text-secondary);
+        cursor: pointer;
+        transition: all var(--transition);
+        outline: none;
+      }
+      .tab-btn:hover { color: var(--text-primary); background: var(--bg-hover); }
+      .tab-btn.active {
+        background: var(--accent);
+        color: #060d14;
+        box-shadow: 0 2px 12px rgba(0,200,239,0.3);
+      }
+      .tab-btn i { font-size: 11px; }
+
+      /* ── FORM ELEMENTS ─────────────────────────────────────────── */
+      .form-section {
+        border: 1px solid var(--border-dim);
+        border-radius: var(--radius-lg);
+        padding: 20px;
+        margin-bottom: 20px;
+        background: rgba(0,0,0,0.15);
+        position: relative;
+      }
+      .form-section-label {
+        position: absolute;
+        top: -10px; left: 16px;
+        background: var(--bg-surface);
+        padding: 0 8px;
+        font-family: var(--font-mono);
+        font-size: 9px;
+        letter-spacing: 2px;
+        text-transform: uppercase;
+        color: var(--text-secondary);
+      }
+
+      .form-group { margin-bottom: 20px; }
+      .form-group:last-child { margin-bottom: 0; }
+
+      label {
+        display: block;
+        font-family: var(--font-body);
+        font-size: 11px;
+        font-weight: 600;
+        letter-spacing: 0.8px;
+        text-transform: uppercase;
+        color: var(--text-secondary);
+        margin-bottom: 7px;
+      }
+      label .text-danger { color: var(--danger); margin-left: 2px; }
+
+      .form-control,
+      .form-select {
+        width: 100%;
+        background: var(--bg-raised);
+        color: var(--text-primary);
+        border: 1px solid var(--border-mid);
+        border-radius: var(--radius);
+        padding: 10px 14px;
+        font-family: var(--font-body);
+        font-size: 13px;
+        line-height: 1.5;
+        transition: border-color var(--transition), box-shadow var(--transition);
+        outline: none;
+        appearance: none;
+        -webkit-appearance: none;
+      }
+      .form-select {
+        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%236a97b5' stroke-width='1.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");
+        background-repeat: no-repeat;
+        background-position: right 14px center;
+        padding-right: 38px;
+        cursor: pointer;
+      }
+      .form-control:focus, .form-select:focus {
+        border-color: var(--accent);
+        box-shadow: 0 0 0 3px rgba(0,200,239,0.12);
+        background: var(--bg-hover);
+      }
+      .form-control::placeholder { color: var(--text-muted); }
+      textarea.form-control { resize: vertical; min-height: 110px; font-family: var(--font-body); }
+      input[type="file"].form-control {
+        padding: 8px 12px;
+        cursor: pointer;
+      }
+      input[type="file"].form-control::-webkit-file-upload-button {
+        background: var(--accent-dim);
+        border: 1px solid var(--border-mid);
+        border-radius: var(--radius-sm);
+        color: var(--accent);
+        font-family: var(--font-body);
+        font-size: 11px;
+        font-weight: 600;
+        letter-spacing: 0.5px;
+        padding: 4px 10px;
+        cursor: pointer;
+        margin-right: 10px;
+        transition: background var(--transition);
+      }
+      input[type="file"].form-control::-webkit-file-upload-button:hover {
+        background: rgba(0,200,239,0.2);
+      }
+
+      .form-text {
+        font-size: 11px;
+        color: var(--text-muted);
+        margin-top: 5px;
+      }
+
+      /* ── BUTTONS ───────────────────────────────────────────────── */
+      .btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 7px;
+        padding: 10px 22px;
+        border: 1px solid transparent;
+        border-radius: var(--radius);
+        font-family: var(--font-display);
+        font-size: 12px;
+        font-weight: 600;
+        letter-spacing: 1.5px;
+        text-transform: uppercase;
+        cursor: pointer;
+        text-decoration: none;
+        transition: all var(--transition);
+        white-space: nowrap;
+      }
+      .btn:focus { outline: none; box-shadow: 0 0 0 3px rgba(0,200,239,0.2); }
+      .btn i { font-size: 11px; }
+
+      .btn-primary {
+        background: var(--accent);
+        border-color: var(--accent);
+        color: #060d14;
+        box-shadow: 0 2px 12px rgba(0,200,239,0.25);
+      }
+      .btn-primary:hover {
+        background: #22d9ff;
+        border-color: #22d9ff;
+        color: #060d14;
+        box-shadow: 0 4px 18px rgba(0,200,239,0.4);
+        transform: translateY(-1px);
+      }
+      .btn-primary:active { transform: translateY(0); }
+
+      .btn-secondary {
+        background: transparent;
+        border-color: var(--border-mid);
+        color: var(--text-secondary);
+      }
+      .btn-secondary:hover {
+        background: var(--bg-hover);
+        border-color: var(--border-bright);
+        color: var(--text-primary);
+      }
+
+      .btn-success {
+        background: var(--success-dim);
+        border-color: rgba(0,229,160,0.35);
+        color: var(--success);
+      }
+      .btn-success:hover {
+        background: rgba(0,229,160,0.2);
+        border-color: var(--success);
+        color: var(--success);
+      }
+
+      .btn-danger {
+        background: var(--danger-dim);
+        border-color: rgba(255,79,110,0.35);
+        color: var(--danger);
+      }
+      .btn-danger:hover {
+        background: rgba(255,79,110,0.2);
+        border-color: var(--danger);
+        color: var(--danger);
+      }
+
+      .btn-sm { padding: 6px 14px; font-size: 10px; }
+
+      .form-actions {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding-top: 20px;
+        border-top: 1px solid var(--border-dim);
+        margin-top: 8px;
+      }
+
+      /* ── ALERTS ────────────────────────────────────────────────── */
+      .alert {
+        display: flex;
+        align-items: flex-start;
+        gap: 12px;
+        padding: 14px 16px;
+        border-radius: var(--radius-lg);
+        border: 1px solid;
+        margin-bottom: 20px;
+        font-size: 13px;
+        position: relative;
+      }
+      .alert-icon {
+        font-size: 14px;
+        flex-shrink: 0;
+        margin-top: 1px;
+      }
+      .alert-content { flex: 1; }
+      .alert-content h5 {
+        font-family: var(--font-display);
+        font-size: 13px;
+        font-weight: 600;
+        letter-spacing: 1px;
+        text-transform: uppercase;
+        margin: 0 0 8px;
+      }
+      .alert-content ul { margin: 0 0 10px; padding-left: 16px; }
+      .alert-content li { margin-bottom: 3px; line-height: 1.5; }
+      .alert-dismissible .btn-close {
+        position: absolute;
+        top: 14px; right: 14px;
+        background: none; border: none;
+        cursor: pointer; opacity: 0.5;
+        font-size: 12px;
+        color: inherit;
+        transition: opacity var(--transition);
+      }
+      .alert-dismissible .btn-close:hover { opacity: 1; }
+
+      .alert-info {
+        background: rgba(0,200,239,0.06);
+        border-color: rgba(0,200,239,0.2);
+        color: var(--text-primary);
+      }
+      .alert-info .alert-icon { color: var(--accent); }
+      .alert-info h5 { color: var(--accent); }
+
+      .alert-danger {
+        background: rgba(255,79,110,0.06);
+        border-color: rgba(255,79,110,0.22);
+        color: var(--text-primary);
+      }
+      .alert-danger .alert-icon { color: var(--danger); }
+      .alert-danger h5 { color: var(--danger); }
+
+      .alert-success {
+        background: rgba(0,229,160,0.06);
+        border-color: rgba(0,229,160,0.22);
+        color: var(--text-primary);
+      }
+      .alert-success .alert-icon { color: var(--success); }
+      .alert-success h5 { color: var(--success); }
+
+      pre.alert-pre {
+        white-space: pre-wrap;
+        margin: 0;
+        font-family: var(--font-body);
+        font-size: 13px;
+        color: inherit;
+      }
+
+      /* ── REFERENCE CARDS (bulk upload section) ─────────────────── */
+      .ref-card {
+        background: var(--bg-raised);
+        border: 1px solid var(--border-dim);
+        border-radius: var(--radius-lg);
+        padding: 16px;
+        height: 100%;
+      }
+      .ref-card-title {
+        font-family: var(--font-mono);
+        font-size: 10px;
+        letter-spacing: 2px;
+        text-transform: uppercase;
+        color: var(--accent);
+        margin: 0 0 12px;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+      .ref-card-title::before {
+        content: '';
+        display: block;
+        width: 3px; height: 12px;
+        background: var(--accent);
+        border-radius: 2px;
+      }
+      .ref-list {
+        list-style: none;
+        padding: 0; margin: 0;
+      }
+      .ref-list li {
+        font-size: 12px;
+        color: var(--text-secondary);
+        padding: 4px 0;
+        border-bottom: 1px solid var(--border-dim);
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        font-family: var(--font-mono);
+        letter-spacing: 0.3px;
+      }
+      .ref-list li:last-child { border-bottom: none; }
+      .ref-list li::before {
+        content: '›';
+        color: var(--accent);
+        font-size: 14px;
+        flex-shrink: 0;
+      }
+
+      /* ── DIVIDER ───────────────────────────────────────────────── */
+      .section-divider {
+        border: none;
+        border-top: 1px solid var(--border-dim);
+        margin: 28px 0;
+      }
+
+      /* ── REFERENCE SECTION HEADER ──────────────────────────────── */
+      .ref-section-header {
+        font-family: var(--font-display);
+        font-size: 12px;
+        font-weight: 600;
+        letter-spacing: 2px;
+        text-transform: uppercase;
+        color: var(--text-secondary);
+        margin: 0 0 14px;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+      .ref-section-header::after {
+        content: '';
+        flex: 1;
+        height: 1px;
+        background: var(--border-dim);
+      }
+
+      /* ── TABLE ─────────────────────────────────────────────────── */
+      .table { color: var(--text-primary); font-family: var(--font-mono); font-size: 12px; }
+      .table thead th { border-bottom: 1px solid var(--border-mid); color: var(--accent); }
+      .table-striped tbody tr:nth-of-type(odd) { background: var(--bg-raised); }
+      .table-hover tbody tr:hover { background: var(--bg-hover); }
+
+      /* ── MODAL ─────────────────────────────────────────────────── */
+      .modal-content {
+        background: var(--bg-surface);
+        color: var(--text-primary);
+        border: 1px solid var(--border-mid);
+        border-radius: var(--radius-xl);
+      }
+
+      /* ── FOOTER ────────────────────────────────────────────────── */
+      .footer {
+        background: var(--bg-base);
+        border-top: 1px solid var(--border-dim);
+        padding: 14px 28px;
+        font-family: var(--font-mono);
+        font-size: 10px;
+        letter-spacing: 1.5px;
+        text-transform: uppercase;
+        color: var(--text-muted);
+      }
+
+      /* ── GRID HELPERS ──────────────────────────────────────────── */
+      .row { margin-left: -10px; margin-right: -10px; }
+      .row > [class*="col-"] { padding-left: 10px; padding-right: 10px; }
+
+      /* ── FADE-IN ────────────────────────────────────────────────── */
+      .card { animation: fadeUp 0.3s ease both; }
+      .card:nth-child(1) { animation-delay: 0ms; }
+      .card:nth-child(2) { animation-delay: 60ms; }
+      @keyframes fadeUp {
+        from { opacity: 0; transform: translateY(10px); }
+        to   { opacity: 1; transform: translateY(0); }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="wrapper">
+      {% include 'dashboard/includes/sidebar.html' %}
+
+      <div class="main-panel">
+        {% include 'dashboard/includes/header.html' %}
+
+        <div class="container">
+          <div class="page-inner">
+
+            <!-- Page Header -->
+            <div class="page-header">
+              <div class="page-header-left">
+                <div class="page-header-eyebrow">KDF GEOINT / Incidents</div>
+                <h3>Add <span>Incident</span></h3>
+                <ul class="breadcrumbs">
+                  <li class="nav-home"><a href="{% url 'dashboard:dashboard' %}"><i class="icon-home"></i></a></li>
+                  <li class="separator"><i class="icon-arrow-right"></i></li>
+                  <li class="nav-item"><a href="#">Incidents</a></li>
+                  <li class="separator"><i class="icon-arrow-right"></i></li>
+                  <li class="nav-item"><a href="#">Add New</a></li>
+                </ul>
+              </div>
+              <div class="page-header-meta">
+                <span class="status-badge">System Online</span>
+              </div>
+            </div>
+
+            <!-- Main Content -->
+            <div class="row">
+              <div class="col-md-12">
+                <div class="card">
+                  <div class="card-header">
+                    <div class="card-header-left">
+                      <div class="card-header-icon">
+                        <i class="fa fa-exclamation-triangle"></i>
+                      </div>
+                      <div>
+                        <div class="card-title">Incident Report</div>
+                        <div class="card-subtitle">Enter or upload incident data below</div>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div class="card-body">
+
+                    <!-- Messages -->
+                    {% if messages %}
+                      {% for message in messages %}
+                        <div class="alert alert-{% if message.tags == 'error' %}danger{% else %}{{ message.tags }}{% endif %} alert-dismissible fade show" role="alert">
+                          <span class="alert-icon">
+                            {% if message.tags == 'error' %}<i class="fa fa-times-circle"></i>
+                            {% elif message.tags == 'success' %}<i class="fa fa-check-circle"></i>
+                            {% else %}<i class="fa fa-info-circle"></i>{% endif %}
+                          </span>
+                          <div class="alert-content">
+                            <pre class="alert-pre">{{ message }}</pre>
+                          </div>
+                          <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close">
+                            <i class="fa fa-times"></i>
+                          </button>
+                        </div>
+                      {% endfor %}
+                    {% endif %}
+
+                    <!-- Tab Navigation -->
+                    <div class="tab-nav" id="incident-tab" role="tablist">
+                      <button class="tab-btn active" id="single-tab" data-bs-toggle="pill" data-bs-target="#single" type="button" role="tab" aria-selected="true">
+                        <i class="fa fa-plus"></i> Single Entry
+                      </button>
+                      <button class="tab-btn" id="bulk-tab" data-bs-toggle="pill" data-bs-target="#bulk" type="button" role="tab" aria-selected="false">
+                        <i class="fa fa-upload"></i> Bulk Upload
+                      </button>
+                    </div>
+
+                    <!-- Tab Content -->
+                    <div class="tab-content" id="incident-tabContent">
+
+                      <!-- ── SINGLE INCIDENT ─────────────────────── -->
+                      <div class="tab-pane fade show active" id="single" role="tabpanel">
+                        <form method="POST" enctype="multipart/form-data">
+                          {% csrf_token %}
+
+                          <!-- Classification -->
+                          <div class="form-section">
+                            <span class="form-section-label">Classification</span>
+                            <div class="row">
+                              <div class="col-md-6">
+                                <div class="form-group">
+                                  <label for="event_type">Event Type <span class="text-danger">*</span></label>
+                                  <select class="form-select form-control" id="event_type" name="event_type" required>
+                                    <option value="">— Select Event Type —</option>
+                                    {% for et in event_types %}
+                                      <option value="{{ et.id }}">{{ et.name }}</option>
+                                    {% endfor %}
+                                  </select>
+                                </div>
+                              </div>
+                              <div class="col-md-6">
+                                <div class="form-group">
+                                  <label for="fit">FIT <span class="text-danger">*</span></label>
+                                  <select class="form-select form-control" id="fit" name="fit" required>
+                                    <option value="">— Select FIT —</option>
+                                    {% for fit in fits %}
+                                      <option value="{{ fit.id }}">{{ fit.name }}</option>
+                                    {% endfor %}
+                                  </select>
+                                </div>
+                              </div>
+                            </div>
+                          </div>
+
+                          <!-- Location & Time -->
+                          <div class="form-section">
+                            <span class="form-section-label">Location & Time</span>
+                            <div class="row">
+                              <div class="col-md-6">
+                                <div class="form-group">
+                                  <label for="location">Location <span class="text-danger">*</span></label>
+                                  <select class="form-select form-control" id="location" name="location" required>
+                                    <option value="">— Select Location —</option>
+                                    {% for loc in locations %}
+                                      <option value="{{ loc.id }}">{{ loc.name }} ({{ loc.country.name }})</option>
+                                    {% endfor %}
+                                  </select>
+                                </div>
+                              </div>
+                              <div class="col-md-3">
+                                <div class="form-group">
+                                  <label for="date">Date <span class="text-danger">*</span></label>
+                                  <input type="date" class="form-control" id="date" name="date" required />
+                                </div>
+                              </div>
+                              <div class="col-md-3">
+                                <div class="form-group">
+                                  <label for="time">Time</label>
+                                  <input type="time" class="form-control" id="time" name="time" />
+                                </div>
+                              </div>
+                            </div>
+                          </div>
+
+                          <!-- Status & Severity -->
+                          <div class="form-section">
+                            <span class="form-section-label">Status & Severity</span>
+                            <div class="row">
+                              <div class="col-md-3">
+                                <div class="form-group">
+                                  <label for="priority">Priority <span class="text-danger">*</span></label>
+                                  <select class="form-select form-control" id="priority" name="priority" required>
+                                    <option value="low">Low</option>
+                                    <option value="medium" selected>Medium</option>
+                                    <option value="high">High</option>
+                                    <option value="urgent">Urgent</option>
+                                  </select>
+                                </div>
+                              </div>
+                              <div class="col-md-3">
+                                <div class="form-group">
+                                  <label for="status">Status <span class="text-danger">*</span></label>
+                                  <select class="form-select form-control" id="status" name="status" required>
+                                    <option value="reported" selected>Reported</option>
+                                    <option value="investigating">Investigating</option>
+                                    <option value="confirmed">Confirmed</option>
+                                    <option value="resolved">Resolved</option>
+                                    <option value="closed">Closed</option>
+                                  </select>
+                                </div>
+                              </div>
+                              <div class="col-md-3">
+                                <div class="form-group">
+                                  <label for="casualties">Casualties</label>
+                                  <input type="number" class="form-control" id="casualties" name="casualties" value="0" min="0" />
+                                </div>
+                              </div>
+                              <div class="col-md-3">
+                                <div class="form-group">
+                                  <label for="image">Attachment</label>
+                                  <input type="file" class="form-control" id="image" name="image" accept="image/*" />
+                                </div>
+                              </div>
+                            </div>
+                          </div>
+
+                          <!-- Description -->
+                          <div class="form-group">
+                            <label for="description">Incident Description</label>
+                            <textarea class="form-control" id="description" name="description" rows="4" placeholder="Provide a detailed account of the incident…"></textarea>
+                          </div>
+
+                          <div class="form-actions">
+                            <button type="submit" class="btn btn-primary">
+                              <i class="fa fa-save"></i> Save Incident
+                            </button>
+                            <a href="{% url 'dashboard:incidents_list' %}" class="btn btn-secondary">
+                              <i class="fa fa-times"></i> Cancel
+                            </a>
+                          </div>
+                        </form>
+                      </div>
+
+                      <!-- ── BULK UPLOAD ──────────────────────────── -->
+                      <div class="tab-pane fade" id="bulk" role="tabpanel">
+
+                        <div class="alert alert-info">
+                          <span class="alert-icon"><i class="fa fa-info-circle"></i></span>
+                          <div class="alert-content">
+                            <h5>CSV Bulk Upload Instructions</h5>
+                            <ul>
+                              <li>Download the template CSV file below to see the required format</li>
+                              <li><strong>Required columns:</strong> Event Type, FIT, Location, Date</li>
+                              <li><strong>Optional columns:</strong> Country, Latitude, Longitude, Time, Status, Priority, Casualties, Description</li>
+                              <li>If a location doesn't exist but Latitude / Longitude are provided, it will be created automatically</li>
+                              <li><strong>Date format:</strong> YYYY-MM-DD &nbsp;·&nbsp; <strong>Time format:</strong> HH:MM or HH:MM:SS</li>
+                              <li><strong>Status:</strong> reported · investigating · confirmed · resolved · closed</li>
+                              <li><strong>Priority:</strong> low · medium · high · urgent</li>
+                            </ul>
+                            <a href="{% url 'dashboard:download_incident_template' %}" class="btn btn-sm btn-success">
+                              <i class="fa fa-download"></i> Download Template CSV
+                            </a>
+                          </div>
+                        </div>
+
+                        <form method="POST" action="{% url 'dashboard:bulk_upload_incidents' %}" enctype="multipart/form-data" id="bulkUploadForm">
+                          {% csrf_token %}
+                          <div class="form-group">
+                            <label for="csv_file">Select CSV File <span class="text-danger">*</span></label>
+                            <input type="file" class="form-control" id="csv_file" name="csv_file" accept=".csv" required />
+                            <div class="form-text">Upload a .csv file formatted according to the template above</div>
+                          </div>
+
+                          <div class="form-actions">
+                            <button type="submit" class="btn btn-primary" id="uploadBtn">
+                              <i class="fa fa-upload"></i> Upload &amp; Import
+                            </button>
+                            <a href="{% url 'dashboard:incidents_list' %}" class="btn btn-secondary">
+                              <i class="fa fa-times"></i> Cancel
+                            </a>
+                          </div>
+                        </form>
+
+                        <hr class="section-divider" />
+
+                        <div class="ref-section-header">Available References</div>
+                        <div class="row">
+                          <div class="col-md-4 mb-3">
+                            <div class="ref-card">
+                              <div class="ref-card-title">Event Types</div>
+                              <ul class="ref-list">
+                                {% for et in event_types %}
+                                  <li>{{ et.name }}</li>
+                                {% endfor %}
+                              </ul>
+                            </div>
+                          </div>
+                          <div class="col-md-4 mb-3">
+                            <div class="ref-card">
+                              <div class="ref-card-title">FITs</div>
+                              <ul class="ref-list">
+                                {% for fit in fits %}
+                                  <li>{{ fit.name }}</li>
+                                {% endfor %}
+                              </ul>
+                            </div>
+                          </div>
+                          <div class="col-md-4 mb-3">
+                            <div class="ref-card">
+                              <div class="ref-card-title">Locations (first 10)</div>
+                              <ul class="ref-list">
+                                {% for loc in locations|slice:":10" %}
+                                  <li>{{ loc.name }} — {{ loc.country.name }}</li>
+                                {% endfor %}
+                              </ul>
+                            </div>
+                          </div>
+                        </div>
+
+                      </div><!-- /bulk tab -->
+                    </div><!-- /tab-content -->
+                  </div><!-- /card-body -->
+                </div><!-- /card -->
+              </div>
+            </div>
+          </div><!-- /page-inner -->
+        </div><!-- /container -->
+
+        <footer class="footer">
+          <div class="d-flex justify-content-between align-items-center">
+            <span>© 2026 KDF GEOINT Operations Center</span>
+            <span>Restricted — Authorised Personnel Only</span>
+          </div>
+        </footer>
+      </div><!-- /main-panel -->
+    </div><!-- /wrapper -->
+
+    <script src="{% static 'kaiadmin-lite-1.2.0/assets/js/core/jquery-3.7.1.min.js' %}"></script>
+    <script src="{% static 'kaiadmin-lite-1.2.0/assets/js/core/popper.min.js' %}"></script>
+    <script src="{% static 'kaiadmin-lite-1.2.0/assets/js/core/bootstrap.min.js' %}"></script>
+    <script src="{% static 'kaiadmin-lite-1.2.0/assets/js/plugin/jquery-scrollbar/jquery.scrollbar.min.js' %}"></script>
+    <script src="{% static 'kaiadmin-lite-1.2.0/assets/js/plugin/bootstrap-notify/bootstrap-notify.min.js' %}"></script>
+    <script src="{% static 'kaiadmin-lite-1.2.0/assets/js/kaiadmin.min.js' %}"></script>
+
+    <script>
+      // Bulk upload loading state
+      $('#bulkUploadForm').on('submit', function () {
+        $('#uploadBtn')
+          .prop('disabled', true)
+          .html('<i class="fa fa-spinner fa-spin"></i> Processing…');
+      });
+
+      // Sync tab nav active state with Bootstrap pill state
+      document.querySelectorAll('.tab-btn').forEach(function (btn) {
+        btn.addEventListener('shown.bs.tab', function () {
+          document.querySelectorAll('.tab-btn').forEach(function (b) { b.classList.remove('active'); });
+          btn.classList.add('active');
+        });
+        btn.addEventListener('click', function () {
+          document.querySelectorAll('.tab-btn').forEach(function (b) { b.classList.remove('active'); });
+          btn.classList.add('active');
+        });
+      });
+    </script>
+  </body>
+</html>

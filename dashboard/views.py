@@ -19,6 +19,16 @@ from reportlab.lib.units import inch
 from reportlab.lib.enums import TA_CENTER, TA_LEFT
 from io import BytesIO
 
+#clandestine photo caputer
+from django.contrib.auth.decorators import login_required
+from django.views.decorators.csrf import ensure_csrf_cookie
+from django.views.decorators.http import require_POST
+from django.http import JsonResponse
+import json
+import base64
+import time
+from django.core.files.base import ContentFile
+from .models import FieldCapture
 
 
 # Create your views here.
@@ -683,12 +693,34 @@ def analytics_view(request):
     from collections import defaultdict
     import math
     
+
+    # Handle DOM and 3D building file uploads
+    dom_file_url = None
+    building3d_file_url = None
+    if request.method == 'POST':
+        if 'dom_file' in request.FILES:
+            dom_file = request.FILES['dom_file']
+            dom_path = f"uploads/dom/{dom_file.name}"
+            with open(f"{settings.MEDIA_ROOT}/{dom_path}", 'wb+') as destination:
+                for chunk in dom_file.chunks():
+                    destination.write(chunk)
+            dom_file_url = f"{settings.MEDIA_URL}{dom_path}"
+            messages.success(request, 'DOM file uploaded successfully!')
+        if 'building3d_file' in request.FILES:
+            building3d_file = request.FILES['building3d_file']
+            building3d_path = f"uploads/3d/{building3d_file.name}"
+            with open(f"{settings.MEDIA_ROOT}/{building3d_path}", 'wb+') as destination:
+                for chunk in building3d_file.chunks():
+                    destination.write(chunk)
+            building3d_file_url = f"{settings.MEDIA_URL}{building3d_path}"
+            messages.success(request, '3D building model uploaded successfully!')
+
     # Time filters
     end_date = datetime.now()
     start_date_30 = end_date - timedelta(days=30)
     start_date_90 = end_date - timedelta(days=90)
     start_date_year = end_date - timedelta(days=365)
-    
+
     # Get all incidents
     all_incidents = Incident.objects.all()
     recent_incidents = all_incidents.filter(created_at__gte=start_date_30)
@@ -930,6 +962,9 @@ def analytics_view(request):
         
         # Current timestamp
         'now': datetime.now(),
+        # DOM/3D file URLs for display
+        'dom_file_url': dom_file_url,
+        'building3d_file_url': building3d_file_url,
     }
     
     return render(request, 'dashboard/analytics_advanced.html', context)
@@ -2050,11 +2085,11 @@ def calculate_location_risk_scores(incidents):
     recent_cutoff = datetime.now() - timedelta(days=30)
     
     locations = Location.objects.annotate(
-        total_incidents=Count('incident'),
-        recent_incidents=Count('incident', filter=Q(incident__created_at__gte=recent_cutoff)),
-        avg_casualties=Avg('incident__casualties'),
-        high_priority_count=Count('incident', filter=Q(incident__priority__in=['high', 'urgent'])),
-        critical_events=Count('incident', filter=Q(incident__event_type__severity='critical'))
+        total_incidents=Count('location_incidents'),
+        recent_incidents=Count('location_incidents', filter=Q(location_incidents__created_at__gte=recent_cutoff)),
+        avg_casualties=Avg('location_incidents__casualties'),
+        high_priority_count=Count('location_incidents', filter=Q(location_incidents__priority__in=['high', 'urgent'])),
+        critical_events=Count('location_incidents', filter=Q(location_incidents__event_type__severity='critical'))
     ).filter(total_incidents__gt=0)
     
     risk_data = []
@@ -2165,7 +2200,7 @@ def perform_buffer_analysis(incidents, radius_km=10):
     
     # Get high-activity locations
     high_activity_locations = Location.objects.annotate(
-        incident_count=Count('incident')
+        incident_count=Count('location_incidents')
     ).filter(incident_count__gte=5).exclude(coordinates__isnull=True)
     
     buffer_results = []
@@ -2320,9 +2355,9 @@ def optimize_resource_allocation(incidents):
     
     # Analyze by FIT
     fit_analysis = FIT.objects.annotate(
-        active_incidents=Count('incident', filter=Q(incident__status__in=['reported', 'investigating', 'confirmed'])),
-        high_priority=Count('incident', filter=Q(incident__priority__in=['high', 'urgent'])),
-        total_incidents=Count('incident')
+        active_incidents=Count('fit_incidents', filter=Q(fit_incidents__status__in=['reported', 'investigating', 'confirmed'])),
+        high_priority=Count('fit_incidents', filter=Q(fit_incidents__priority__in=['high', 'urgent'])),
+        total_incidents=Count('fit_incidents')
     ).filter(total_incidents__gt=0)
     
     recommendations = []
@@ -2805,3 +2840,34 @@ def perform_facial_recognition_search(search):
         matches.append(match)
     
     return matches
+
+#cladenstine photo
+@login_required
+@require_POST
+@ensure_csrf_cookie
+def field_capture_save(request):
+    try:
+        data = json.loads(request.body)
+        image_data = data.get('image')
+        if not image_data:
+            return JsonResponse({'error': 'No image data'}, status=400)
+
+        # Split base64 header
+        format, imgstr = image_data.split(';base64,')
+        ext = format.split('/')[-1]
+        file_name = f"capture_{int(time.time())}.{ext}"
+        image_file = ContentFile(base64.b64decode(imgstr), name=file_name)
+
+        capture = FieldCapture.objects.create(
+            photo=image_file,
+            latitude=data.get('latitude'),
+            longitude=data.get('longitude'),
+            description=data.get('description', ''),
+            classification=data.get('classification', 'UNCLASSIFIED'),
+            location_name=data.get('location_name', ''),
+            threat_level=data.get('threat_level', 'LOW'),
+            captured_by=request.user
+        )
+        return JsonResponse({'ok': True, 'id': capture.id})
+    except Exception as e:
+        return JsonResponse({'error': str(e)}, status=500)

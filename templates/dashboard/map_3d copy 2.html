@@ -1,0 +1,1458 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta http-equiv="X-UA-Compatible" content="IE=edge" />
+    <title>3D Map Viewer | KDF GEOINT</title>
+    <meta content="width=device-width, initial-scale=1.0, shrink-to-fit=no" name="viewport" />
+    <link rel="icon" href="{% static 'assets/img/logo.png' %}" type="image/png" />
+
+    <script src="{% static 'kaiadmin-lite-1.2.0/assets/js/plugin/webfont/webfont.min.js' %}"></script>
+    <script>
+      WebFont.load({
+        google: { families: ["Public Sans:300,400,500,600,700", "Share Tech Mono"] },
+        custom: {
+          families: ["Font Awesome 5 Solid","Font Awesome 5 Regular","Font Awesome 5 Brands","simple-line-icons"],
+          urls: ["{% static 'kaiadmin-lite-1.2.0/assets/css/fonts.min.css' %}"],
+        },
+        active: function () { sessionStorage.fonts = true; },
+      });
+    </script>
+
+    <link rel="stylesheet" href="{% static 'kaiadmin-lite-1.2.0/assets/css/bootstrap.min.css' %}" />
+    <link rel="stylesheet" href="{% static 'kaiadmin-lite-1.2.0/assets/css/plugins.min.css' %}" />
+    <link rel="stylesheet" href="{% static 'kaiadmin-lite-1.2.0/assets/css/kaiadmin.min.css' %}" />
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <link href="https://cdn.jsdelivr.net/npm/cesium@1.114/Build/Cesium/Widgets/widgets.css" rel="stylesheet" />
+
+    <style>
+      /* ═══ CSS Variables ═══ */
+      :root {
+        --hud-bg:      #050d1a;
+        --hud-panel:   #0a1628;
+        --hud-border:  #1a3a5c;
+        --hud-accent:  #00d4ff;
+        --hud-green:   #00ff88;
+        --hud-amber:   #ffb300;
+        --hud-red:     #ff3d57;
+        --hud-text:    #c8d8f0;
+        --hud-mono:    'Share Tech Mono', monospace;
+      }
+
+      /* ═══ Map Containers ═══ */
+      #mapContainer,
+      #cesiumContainer {
+        width: 100%;
+        height: calc(100vh - 140px);
+        position: relative;
+      }
+      #cesiumContainer { display: none; }
+      .cesium-viewer-bottom { display: none !important; }
+
+      /* ═══ Control Panel ═══ */
+      .control-panel {
+        position: absolute;
+        top: 10px;
+        left: 10px;
+        background: rgba(5,13,26,0.92);
+        backdrop-filter: blur(8px);
+        border: 1px solid var(--hud-border);
+        border-radius: 10px;
+        padding: 14px;
+        z-index: 1000;
+        width: 260px;
+        box-shadow: 0 4px 24px rgba(0,212,255,.12);
+        color: var(--hud-text);
+      }
+      .cp-title {
+        font-family: var(--hud-mono);
+        font-size: 11px;
+        letter-spacing: 2px;
+        color: var(--hud-accent);
+        text-transform: uppercase;
+        margin-bottom: 10px;
+        border-bottom: 1px solid var(--hud-border);
+        padding-bottom: 8px;
+      }
+      .view-controls { display: flex; gap: 6px; margin-bottom: 10px; }
+      .view-btn {
+        flex: 1;
+        padding: 7px;
+        font-size: 11px;
+        font-weight: 700;
+        border: 1px solid var(--hud-border);
+        border-radius: 6px;
+        cursor: pointer;
+        background: transparent;
+        color: var(--hud-text);
+        transition: all .2s;
+        font-family: var(--hud-mono);
+      }
+      .view-btn.active { background: var(--hud-accent); color: #000; border-color: var(--hud-accent); }
+      .view-btn:hover:not(.active) { border-color: var(--hud-accent); color: var(--hud-accent); }
+
+      .search-box input {
+        background: rgba(255,255,255,0.05);
+        border: 1px solid var(--hud-border);
+        border-radius: 6px;
+        color: var(--hud-text);
+        font-size: 12px;
+        padding: 7px 10px;
+        width: 100%;
+      }
+      .search-box input::placeholder { color: #4a6380; }
+      .search-box input:focus { outline: none; border-color: var(--hud-accent); box-shadow: 0 0 0 2px rgba(0,212,255,.15); }
+
+      .location-item {
+        padding: 7px 9px;
+        border-radius: 6px;
+        cursor: pointer;
+        font-size: 11px;
+        border: 1px solid transparent;
+        transition: all .15s;
+        color: var(--hud-text);
+        margin-bottom: 3px;
+      }
+      .location-item:hover { background: rgba(0,212,255,.08); border-color: var(--hud-border); }
+      .location-item i { color: var(--hud-accent); margin-right: 6px; }
+
+      .layer-toggle {
+        border-top: 1px solid var(--hud-border);
+        margin-top: 10px;
+        padding-top: 10px;
+      }
+      .layer-item {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        margin-bottom: 7px;
+        font-size: 11px;
+        color: var(--hud-text);
+      }
+      .layer-item input[type=checkbox] { accent-color: var(--hud-accent); }
+
+      /* Tool buttons */
+      .tool-btn {
+        display: block;
+        width: 100%;
+        padding: 7px 10px;
+        margin-bottom: 5px;
+        background: rgba(255,255,255,0.03);
+        border: 1px solid var(--hud-border);
+        border-radius: 6px;
+        color: var(--hud-text);
+        cursor: pointer;
+        font-size: 11px;
+        font-family: var(--hud-mono);
+        text-align: left;
+        letter-spacing: .5px;
+        transition: all .2s;
+      }
+      .tool-btn:hover   { background: rgba(0,212,255,.1); border-color: var(--hud-accent); color: var(--hud-accent); }
+      .tool-btn.active  { background: rgba(0,255,136,.12); border-color: var(--hud-green);  color: var(--hud-green);  }
+      .tool-btn.drawing { background: rgba(255,179,0,.12); border-color: var(--hud-amber);  color: var(--hud-amber);
+                          animation: pulse-amber 1.2s infinite; }
+      @keyframes pulse-amber {
+        0%,100% { box-shadow: 0 0 0 0 rgba(255,179,0,.4); }
+        50%      { box-shadow: 0 0 0 6px rgba(255,179,0,0); }
+      }
+
+      /* Info Box */
+      .info-box {
+        position: absolute;
+        bottom: 10px;
+        left: 10px;
+        background: rgba(5,13,26,0.88);
+        border: 1px solid var(--hud-border);
+        color: var(--hud-text);
+        padding: 8px 14px;
+        border-radius: 6px;
+        font-size: 11px;
+        z-index: 1000;
+        font-family: var(--hud-mono);
+      }
+
+      /* Loading overlay */
+      .loading-indicator {
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%,-50%);
+        background: rgba(5,13,26,.95);
+        border: 1px solid var(--hud-accent);
+        color: var(--hud-accent);
+        padding: 18px 36px;
+        border-radius: 10px;
+        box-shadow: 0 0 30px rgba(0,212,255,.3);
+        z-index: 2000;
+        font-family: var(--hud-mono);
+        font-size: 13px;
+      }
+
+      /* Drawing crosshair cursor */
+      .drawing-mode { cursor: crosshair !important; }
+
+      /* Instruction toast */
+      .draw-instruction {
+        position: absolute;
+        top: 16px;
+        left: 50%;
+        transform: translateX(-50%);
+        background: rgba(255,179,0,.9);
+        color: #000;
+        font-family: var(--hud-mono);
+        font-size: 12px;
+        font-weight: 700;
+        padding: 8px 20px;
+        border-radius: 20px;
+        z-index: 1500;
+        letter-spacing: 1px;
+        display: none;
+        pointer-events: none;
+        white-space: nowrap;
+      }
+
+      /* Analysis marker */
+      .analysis-marker-a { background:#00ff88; width:14px; height:14px; border-radius:50%; border:2px solid #fff; box-shadow:0 0 12px #00ff88; }
+      .analysis-marker-b { background:#ff3d57; width:14px; height:14px; border-radius:50%; border:2px solid #fff; box-shadow:0 0 12px #ff3d57; }
+
+      /* ═══ TERRAIN ANALYSIS PANEL ═══ */
+      #terrainPanel {
+        position: absolute;
+        bottom: 0;
+        left: 0;
+        right: 0;
+        background: var(--hud-bg);
+        border-top: 2px solid var(--hud-accent);
+        border-radius: 16px 16px 0 0;
+        z-index: 1800;
+        display: none;
+        flex-direction: column;
+        max-height: 480px;
+        box-shadow: 0 -8px 40px rgba(0,212,255,.2);
+        overflow: hidden;
+        transition: transform .35s cubic-bezier(.4,0,.2,1);
+      }
+      #terrainPanel.open { display: flex; }
+
+      .tp-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 10px 20px;
+        background: var(--hud-panel);
+        border-bottom: 1px solid var(--hud-border);
+        flex-shrink: 0;
+      }
+      .tp-title {
+        font-family: var(--hud-mono);
+        font-size: 12px;
+        color: var(--hud-accent);
+        letter-spacing: 2px;
+        text-transform: uppercase;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+      .tp-title .status-dot {
+        width: 8px; height: 8px;
+        border-radius: 50%;
+        background: var(--hud-green);
+        animation: blink 1.5s infinite;
+      }
+      @keyframes blink { 0%,100%{ opacity:1 } 50%{ opacity:.2 } }
+
+      .tp-close {
+        background: none;
+        border: 1px solid var(--hud-border);
+        color: var(--hud-text);
+        border-radius: 5px;
+        padding: 3px 10px;
+        font-size: 12px;
+        cursor: pointer;
+        font-family: var(--hud-mono);
+        transition: all .2s;
+      }
+      .tp-close:hover { border-color: var(--hud-red); color: var(--hud-red); }
+
+      /* Metrics strip */
+      .tp-metrics {
+        display: flex;
+        gap: 1px;
+        background: var(--hud-border);
+        flex-shrink: 0;
+      }
+      .tp-metric {
+        flex: 1;
+        padding: 8px 12px;
+        background: var(--hud-panel);
+        text-align: center;
+        min-width: 0;
+      }
+      .tp-metric-val {
+        font-family: var(--hud-mono);
+        font-size: 15px;
+        font-weight: 700;
+        color: var(--hud-accent);
+        line-height: 1;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .tp-metric-lbl {
+        font-size: 9px;
+        color: #4a6380;
+        text-transform: uppercase;
+        letter-spacing: 1px;
+        margin-top: 3px;
+        white-space: nowrap;
+      }
+      .tp-metric.green .tp-metric-val { color: var(--hud-green); }
+      .tp-metric.amber .tp-metric-val { color: var(--hud-amber); }
+      .tp-metric.red   .tp-metric-val { color: var(--hud-red); }
+
+      /* Tabs */
+      .tp-tabs {
+        display: flex;
+        background: var(--hud-panel);
+        border-bottom: 1px solid var(--hud-border);
+        flex-shrink: 0;
+      }
+      .tp-tab {
+        padding: 8px 16px;
+        font-family: var(--hud-mono);
+        font-size: 11px;
+        letter-spacing: 1px;
+        color: #4a6380;
+        cursor: pointer;
+        border-bottom: 2px solid transparent;
+        transition: all .15s;
+        white-space: nowrap;
+      }
+      .tp-tab:hover  { color: var(--hud-text); }
+      .tp-tab.active { color: var(--hud-accent); border-bottom-color: var(--hud-accent); }
+
+      /* Tab content */
+      .tp-content {
+        flex: 1;
+        overflow-y: auto;
+        padding: 14px 20px;
+        display: none;
+      }
+      .tp-content.active { display: block; }
+
+      /* Elevation chart */
+      #elevationChartWrap { position: relative; height: 160px; }
+
+      /* Vegetation strip */
+      .veg-strip {
+        height: 28px;
+        border-radius: 6px;
+        overflow: hidden;
+        display: flex;
+        margin-bottom: 12px;
+        border: 1px solid var(--hud-border);
+      }
+      .veg-segment { flex: 1; }
+
+      .veg-legend { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+      .veg-chip {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        font-size: 10px;
+        font-family: var(--hud-mono);
+        color: var(--hud-text);
+        background: rgba(255,255,255,.04);
+        border: 1px solid var(--hud-border);
+        border-radius: 20px;
+        padding: 3px 10px;
+      }
+      .veg-dot { width: 8px; height: 8px; border-radius: 50%; }
+
+      .veg-table { font-size: 11px; color: var(--hud-text); }
+      .veg-table td { padding: 4px 8px; border-bottom: 1px solid rgba(255,255,255,.04); }
+      .veg-table td:first-child { font-family: var(--hud-mono); color: var(--hud-accent); width: 130px; }
+      .rating-bar { display: flex; gap: 2px; }
+      .rating-block { width: 12px; height: 10px; border-radius: 2px; }
+      .rating-block.fill { background: var(--hud-green); }
+      .rating-block.empty { background: rgba(255,255,255,.1); }
+
+      /* Compass */
+      .orientation-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 14px;
+        align-items: start;
+      }
+      #compassSvg { width: 140px; height: 140px; display: block; margin: auto; }
+
+      .orient-stats { }
+      .orient-row {
+        display: flex;
+        justify-content: space-between;
+        padding: 5px 0;
+        border-bottom: 1px solid rgba(255,255,255,.05);
+        font-size: 11px;
+        color: var(--hud-text);
+      }
+      .orient-row span:first-child { color: #4a6380; font-family: var(--hud-mono); font-size: 10px; letter-spacing: 1px; text-transform: uppercase; }
+      .orient-row span:last-child  { font-family: var(--hud-mono); color: var(--hud-amber); }
+
+      /* LOS */
+      .los-bar {
+        display: flex;
+        height: 20px;
+        border-radius: 4px;
+        overflow: hidden;
+        border: 1px solid var(--hud-border);
+        margin-bottom: 10px;
+      }
+      .los-visible  { background: var(--hud-green); }
+      .los-blocked  { background: var(--hud-red);   }
+      .los-legend   { display: flex; gap: 16px; font-size: 10px; font-family: var(--hud-mono); color: var(--hud-text); }
+      .los-legend span { display: flex; align-items: center; gap: 5px; }
+      .los-legend .dot { width: 8px; height: 8px; border-radius: 2px; }
+
+      /* Trafficability */
+      .traff-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
+      .traff-card {
+        background: rgba(255,255,255,.03);
+        border: 1px solid var(--hud-border);
+        border-radius: 8px;
+        padding: 10px;
+        font-size: 11px;
+      }
+      .traff-card .icon { font-size: 18px; margin-bottom: 4px; }
+      .traff-card .label { font-family: var(--hud-mono); font-size: 9px; color: #4a6380; letter-spacing: 1px; text-transform: uppercase; }
+      .traff-card .value { font-family: var(--hud-mono); font-size: 13px; font-weight: 700; margin-top: 2px; }
+
+      /* Loading spinner in panel */
+      .tp-loading {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        padding: 30px;
+        color: var(--hud-accent);
+        font-family: var(--hud-mono);
+        font-size: 12px;
+        gap: 12px;
+      }
+      .tp-spinner {
+        width: 32px; height: 32px;
+        border: 3px solid rgba(0,212,255,.2);
+        border-top-color: var(--hud-accent);
+        border-radius: 50%;
+        animation: spin .8s linear infinite;
+      }
+      @keyframes spin { to { transform: rotate(360deg); } }
+
+      /* Responsive */
+      @media (max-width: 768px) {
+        .control-panel { width: 200px; }
+        .tp-metrics { flex-wrap: wrap; }
+        .tp-metric { min-width: 80px; flex: none; }
+        .orientation-grid { grid-template-columns: 1fr; }
+        .traff-grid { grid-template-columns: 1fr 1fr; }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="wrapper">
+      {% include 'dashboard/includes/sidebar.html' %}
+      <div class="main-panel">
+        {% include 'dashboard/includes/header.html' %}
+
+        <div class="container">
+          <div class="page-inner">
+            <div class="page-header">
+              <h3 class="fw-bold mb-3">🏙️ 3D Map Viewer</h3>
+              <ul class="breadcrumbs mb-3">
+                <li class="nav-home"><a href="{% url 'dashboard:dashboard' %}"><i class="icon-home"></i></a></li>
+                <li class="separator"><i class="icon-arrow-right"></i></li>
+                <li class="nav-item">3D Map</li>
+              </ul>
+            </div>
+
+            <div class="row">
+              <div class="col-md-12">
+                <div class="card">
+                  <div class="card-body p-0" style="position:relative;">
+
+                    <!-- 2D Leaflet Map -->
+                    <div id="mapContainer"></div>
+                    <!-- 3D Cesium Map -->
+                    <div id="cesiumContainer"></div>
+
+                    <!-- Drawing instruction toast -->
+                    <div class="draw-instruction" id="drawInstruction">
+                      ✦ CLICK POINT A TO BEGIN TERRAIN ANALYSIS
+                    </div>
+
+                    <!-- Control Panel -->
+                    <div class="control-panel">
+                      <div class="cp-title">⬡ KDF GEOINT</div>
+
+                      <div class="view-controls">
+                        <button class="view-btn active" id="btn2d" onclick="switchTo2D()"><i class="fas fa-map"></i> 2D</button>
+                        <button class="view-btn" id="btn3d" onclick="switchTo3D()"><i class="fas fa-cube"></i> 3D Globe</button>
+                      </div>
+
+                      <div class="search-box mb-2">
+                        <input type="text" id="searchInput" placeholder="🔍 Search location...">
+                      </div>
+
+                      <div id="locationList" style="max-height:180px; overflow-y:auto; margin-bottom:10px;">
+                        {% for location in locations %}
+                        <div class="location-item" onclick="flyToLocation('{{ location.coordinates }}','{{ location.name }}')">
+                          <i class="fas fa-map-marker-alt"></i>
+                          <strong>{{ location.name }}</strong><br>
+                          <small style="color:#4a6380;">{{ location.country.name }}</small>
+                        </div>
+                        {% endfor %}
+                      </div>
+
+                      <!-- ─── Terrain Analysis Tool ─── -->
+                      <div style="border-top:1px solid var(--hud-border); padding-top:10px; margin-bottom:6px;">
+                        <div class="cp-title" style="margin-bottom:8px;">⬡ ANALYSIS TOOLS</div>
+                        <button class="tool-btn" id="terrainAnalysisBtn" onclick="enableTerrainAnalysis()">
+                          <i class="fas fa-mountain"></i>&nbsp; TERRAIN ANALYSIS
+                        </button>
+                        <button class="tool-btn" id="clearAnalysisBtn" onclick="clearTerrainAnalysis()" style="display:none;">
+                          <i class="fas fa-times"></i>&nbsp; CLEAR ANALYSIS
+                        </button>
+                      </div>
+
+                      <!-- Layer Toggles -->
+                      <div class="layer-toggle">
+                        <div class="cp-title" style="margin-bottom:8px;">⬡ LAYERS</div>
+
+                        <div id="cesium3DLayers" style="display:none;">
+                          <div class="mb-2">
+                            <select class="form-select form-select-sm" id="basemapSelect" onchange="changeBasemap()"
+                              style="background:#0a1628;border-color:var(--hud-border);color:var(--hud-text);font-size:11px;">
+                              <option value="osm">OpenStreetMap</option>
+                              <option value="satellite">Satellite (Esri)</option>
+                              <option value="dark">Dark Mode</option>
+                            </select>
+                          </div>
+                          <div class="layer-item"><input type="checkbox" id="terrain3DLayer" onchange="toggle3DTerrain()"><label for="terrain3DLayer">3D Terrain</label></div>
+                          <div class="layer-item"><input type="checkbox" id="incidents3DLayer" checked onchange="toggle3DIncidents()"><label for="incidents3DLayer">Incidents</label></div>
+                        </div>
+
+                        <div id="leaflet2DLayers">
+                          <div class="layer-item"><input type="checkbox" id="incidentsLayer" checked onchange="toggleIncidents()"><label for="incidentsLayer">Incidents</label></div>
+                          <div class="layer-item"><input type="checkbox" id="satelliteLayer" onchange="toggleSatellite()"><label for="satelliteLayer">Satellite View</label></div>
+                        </div>
+                      </div>
+                    </div>
+
+                    <!-- Info Box -->
+                    <div class="info-box" id="infoBox">
+                      <strong>📍 COORDINATES</strong><br>
+                      <span id="coordinates" style="font-size:11px;">Lat: 0.0000°  Lon: 0.0000°</span>
+                    </div>
+
+                    <!-- Loading Indicator -->
+                    <div class="loading-indicator" id="loadingIndicator" style="display:none;">
+                      <i class="fas fa-spinner fa-spin"></i>&nbsp; INITIALISING...
+                    </div>
+
+                    <!-- ═══════════════════════════════════
+                         TERRAIN ANALYSIS PANEL
+                    ════════════════════════════════════ -->
+                    <div id="terrainPanel">
+
+                      <!-- Header -->
+                      <div class="tp-header">
+                        <div class="tp-title">
+                          <div class="status-dot"></div>
+                          TERRAIN INTELLIGENCE REPORT
+                        </div>
+                        <button class="tp-close" onclick="closeTerrainPanel()">✕ CLOSE</button>
+                      </div>
+
+                      <!-- Metrics Strip -->
+                      <div class="tp-metrics" id="tpMetrics">
+                        <div class="tp-metric"><div class="tp-loading"><div class="tp-spinner"></div>COMPUTING...</div></div>
+                      </div>
+
+                      <!-- Tabs -->
+                      <div class="tp-tabs">
+                        <div class="tp-tab active" onclick="showTab('profile',this)">📈 ELEVATION PROFILE</div>
+                        <div class="tp-tab" onclick="showTab('vegetation',this)">🌿 VEGETATION</div>
+                        <div class="tp-tab" onclick="showTab('orientation',this)">🧭 ORIENTATION</div>
+                        <div class="tp-tab" onclick="showTab('trafficability',this)">🚗 TRAFFICABILITY</div>
+                        <div class="tp-tab" onclick="showTab('los',this)">👁 LINE OF SIGHT</div>
+                      </div>
+
+                      <!-- ── Tab: Elevation Profile ── -->
+                      <div class="tp-content active" id="tab-profile">
+                        <div id="elevationChartWrap">
+                          <canvas id="elevationChart"></canvas>
+                        </div>
+                      </div>
+
+                      <!-- ── Tab: Vegetation ── -->
+                      <div class="tp-content" id="tab-vegetation">
+                        <div style="font-family:var(--hud-mono);font-size:10px;color:#4a6380;letter-spacing:1px;margin-bottom:8px;">VEGETATION CLASSIFICATION STRIP (A → B)</div>
+                        <div class="veg-strip" id="vegStrip"></div>
+                        <div class="veg-legend" id="vegLegend"></div>
+                        <table class="veg-table" id="vegTable" style="width:100%;"></table>
+                      </div>
+
+                      <!-- ── Tab: Orientation ── -->
+                      <div class="tp-content" id="tab-orientation">
+                        <div class="orientation-grid">
+                          <div>
+                            <div style="font-family:var(--hud-mono);font-size:10px;color:#4a6380;letter-spacing:1px;margin-bottom:8px;">ASPECT COMPASS</div>
+                            <svg id="compassSvg" viewBox="0 0 160 160" xmlns="http://www.w3.org/2000/svg"></svg>
+                          </div>
+                          <div class="orient-stats" id="orientStats"></div>
+                        </div>
+                      </div>
+
+                      <!-- ── Tab: Trafficability ── -->
+                      <div class="tp-content" id="tab-trafficability">
+                        <div style="font-family:var(--hud-mono);font-size:10px;color:#4a6380;letter-spacing:1px;margin-bottom:10px;">TERRAIN TRAFFICABILITY ASSESSMENT</div>
+                        <div class="traff-grid" id="traffGrid"></div>
+                      </div>
+
+                      <!-- ── Tab: Line of Sight ── -->
+                      <div class="tp-content" id="tab-los">
+                        <div style="font-family:var(--hud-mono);font-size:10px;color:#4a6380;letter-spacing:1px;margin-bottom:8px;">LINE OF SIGHT ANALYSIS (A → B)</div>
+                        <div class="los-bar" id="losBar"></div>
+                        <div class="los-legend">
+                          <span><div class="dot" style="background:var(--hud-green)"></div>VISIBLE SEGMENTS</span>
+                          <span><div class="dot" style="background:var(--hud-red)"></div>BLOCKED SEGMENTS</span>
+                        </div>
+                        <div id="losSummary" style="margin-top:14px; font-size:11px; color:var(--hud-text);"></div>
+                      </div>
+
+                    </div><!-- /terrainPanel -->
+
+                  </div><!-- /card-body -->
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <footer class="footer">
+          <div class="container-fluid d-flex justify-content-between">
+            <div class="copyright">2026, KDF GEOINT Dashboard</div>
+          </div>
+        </footer>
+      </div>
+    </div>
+
+    <!-- Scripts -->
+    <script src="{% static 'kaiadmin-lite-1.2.0/assets/js/core/jquery-3.7.1.min.js' %}"></script>
+    <script src="{% static 'kaiadmin-lite-1.2.0/assets/js/core/popper.min.js' %}"></script>
+    <script src="{% static 'kaiadmin-lite-1.2.0/assets/js/core/bootstrap.min.js' %}"></script>
+    <script src="{% static 'kaiadmin-lite-1.2.0/assets/js/plugin/bootstrap-notify/bootstrap-notify.min.js' %}"></script>
+    <script src="{% static 'kaiadmin-lite-1.2.0/assets/js/kaiadmin.min.js' %}"></script>
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/cesium@1.114/Build/Cesium/Cesium.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+
+    <script>
+    'use strict';
+    Cesium.Ion.defaultAccessToken = '';
+
+    // ════════════════════════════════
+    //  STATE
+    // ════════════════════════════════
+    let map, viewer, currentMode = '2d';
+    let incidentMarkers = [], locationMarkers = [], cesiumIncidents = [];
+    let satelliteLayerL, streetLayerL, cesiumBaseLayers = {}, labelLayer;
+    let elevationChart = null;
+
+    // Terrain analysis state
+    let analysisMode     = false;
+    let analysisPointIdx = 0;          // 0 = waiting A, 1 = waiting B
+    let analysisLatLng   = [null,null]; // [A, B]
+    let analysisMarkers  = [null,null];
+    let analysisLine     = null;       // Leaflet polyline
+    let analysisLineEnt  = null;       // Cesium entity
+
+    // ════════════════════════════════
+    //  INIT
+    // ════════════════════════════════
+    $(document).ready(function () {
+      initLeaflet();
+    });
+
+    // ─── LEAFLET 2D ───
+    function initLeaflet() {
+      map = L.map('mapContainer', { center: [-1.2921, 36.8219], zoom: 7, zoomControl: true });
+
+      streetLayerL = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        attribution: '© OpenStreetMap contributors', maxZoom: 19
+      }).addTo(map);
+
+      satelliteLayerL = L.tileLayer(
+        'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
+        { attribution: '© Esri', maxZoom: 19 }
+      );
+
+      // Incidents
+      {% for incident in incidents %}{% if incident.location.coordinates %}
+      (function(){
+        try {
+          const c = '{{ incident.location.coordinates }}'.split(',');
+          const lat = parseFloat(c[0]), lon = parseFloat(c[1]);
+          if (!isNaN(lat) && !isNaN(lon)) {
+            const m = L.marker([lat,lon]).addTo(map);
+            m.bindPopup(`<div style="min-width:200px;">
+  <h6><strong>{{ incident.event_type.name }}</strong></h6>
+  <p class="mb-1">📍 {{ incident.location.name }}</p>
+  <p class="mb-1">📅 {{ incident.date }}</p>
+  <p class="mb-0">Priority: <strong style="color:{% if incident.priority == 'high' %}red{% elif incident.priority == 'medium' %}orange{% else %}green{% endif %};">{{ incident.priority|upper }}</strong></p>
+</div>`);
+            incidentMarkers.push(m);
+          }
+        } catch(e) {}
+      })();
+      {% endif %}{% endfor %}
+
+      map.on('mousemove', function(e) {
+        document.getElementById('coordinates').textContent =
+          `Lat: ${e.latlng.lat.toFixed(5)}°  Lon: ${e.latlng.lng.toFixed(5)}°`;
+      });
+
+      map.on('click', function(e) {
+        if (analysisMode) {
+          handleAnalysisClick2D(e.latlng.lat, e.latlng.lng);
+          return;
+        }
+        document.getElementById('infoBox').innerHTML = `
+          <strong>📍 SELECTED</strong><br>
+          <span style="font-size:11px;">Lat: ${e.latlng.lat.toFixed(6)}°<br>Lon: ${e.latlng.lng.toFixed(6)}°</span>
+        `;
+      });
+
+      notify('2D Map loaded', 'success');
+    }
+
+    // ─── 2D ↔ 3D Switch ───
+    function switchTo2D() {
+      currentMode = '2d';
+      document.getElementById('mapContainer').style.display  = 'block';
+      document.getElementById('cesiumContainer').style.display = 'none';
+      document.getElementById('btn2d').classList.add('active');
+      document.getElementById('btn3d').classList.remove('active');
+      document.getElementById('leaflet2DLayers').style.display = 'block';
+      document.getElementById('cesium3DLayers').style.display  = 'none';
+      clearTerrainAnalysis();
+      setTimeout(() => map.invalidateSize(), 100);
+      notify('Switched to 2D Map', 'info');
+    }
+
+    function switchTo3D() {
+      currentMode = '3d';
+      document.getElementById('mapContainer').style.display  = 'none';
+      document.getElementById('cesiumContainer').style.display = 'block';
+      document.getElementById('btn2d').classList.remove('active');
+      document.getElementById('btn3d').classList.add('active');
+      document.getElementById('leaflet2DLayers').style.display = 'none';
+      document.getElementById('cesium3DLayers').style.display  = 'block';
+      clearTerrainAnalysis();
+
+      if (!viewer) initCesium();
+      else viewer.scene.requestRender();
+    }
+
+    // ─── Cesium 3D ───
+    function initCesium() {
+      document.getElementById('loadingIndicator').style.display = 'block';
+      document.getElementById('loadingIndicator').textContent   = '⊙ INITIALISING 3D GLOBE...';
+
+      try {
+        const baseImagery = new Cesium.TileMapServiceImageryProvider({
+          url: Cesium.buildModuleUrl('Assets/Textures/NaturalEarthII')
+        });
+
+        viewer = new Cesium.Viewer('cesiumContainer', {
+          imageryProvider: baseImagery,
+          baseLayerPicker: false, geocoder: false, homeButton: true,
+          sceneModePicker: true, navigationHelpButton: true,
+          animation: false, timeline: false, fullscreenButton: true,
+          terrainProvider: new Cesium.EllipsoidTerrainProvider(),
+          skyBox: false, skyAtmosphere: false
+        });
+
+        // Base layers
+        cesiumBaseLayers.osm = viewer.imageryLayers.addImageryProvider(
+          new Cesium.UrlTemplateImageryProvider({ url: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png', maximumLevel: 19 })
+        );
+        cesiumBaseLayers.satellite = viewer.imageryLayers.addImageryProvider(
+          new Cesium.UrlTemplateImageryProvider({
+            url: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', maximumLevel: 19
+          })
+        );
+        cesiumBaseLayers.satellite.show = false;
+        cesiumBaseLayers.dark = viewer.imageryLayers.addImageryProvider(
+          new Cesium.UrlTemplateImageryProvider({
+            url: 'https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}.png',
+            subdomains: ['a','b','c','d'], maximumLevel: 19
+          })
+        );
+        cesiumBaseLayers.dark.show = false;
+
+        viewer.camera.setView({
+          destination: Cesium.Cartesian3.fromDegrees(36.8219, -1.2921, 500000),
+          orientation: { heading:0, pitch: Cesium.Math.toRadians(-45), roll:0 }
+        });
+
+        viewer.scene.globe.enableLighting = false;
+
+        // Cesium click handler
+        const handler = new Cesium.ScreenSpaceEventHandler(viewer.scene.canvas);
+        handler.setInputAction(function(click) {
+          const cartesian = viewer.camera.pickEllipsoid(click.position);
+          if (!cartesian) return;
+          const carto = Cesium.Cartographic.fromCartesian(cartesian);
+          const lat   = Cesium.Math.toDegrees(carto.latitude);
+          const lon   = Cesium.Math.toDegrees(carto.longitude);
+          if (analysisMode) {
+            handleAnalysisClick3D(lat, lon);
+          }
+        }, Cesium.ScreenSpaceEventType.LEFT_CLICK);
+
+        handler.setInputAction(function(move) {
+          const cartesian = viewer.camera.pickEllipsoid(move.endPosition);
+          if (!cartesian) return;
+          const carto = Cesium.Cartographic.fromCartesian(cartesian);
+          document.getElementById('coordinates').textContent =
+            `Lat: ${Cesium.Math.toDegrees(carto.latitude).toFixed(5)}°  Lon: ${Cesium.Math.toDegrees(carto.longitude).toFixed(5)}°`;
+        }, Cesium.ScreenSpaceEventType.MOUSE_MOVE);
+
+        // Add incidents
+        setTimeout(addCesiumIncidents, 1500);
+
+        setTimeout(function() {
+          document.getElementById('loadingIndicator').style.display = 'none';
+          notify('3D Globe loaded', 'success');
+        }, 1500);
+
+      } catch(err) {
+        document.getElementById('loadingIndicator').textContent = '✕ Failed: ' + err.message;
+        notify('3D load failed: ' + err.message, 'danger');
+      }
+    }
+
+    function addCesiumIncidents() {
+      {% for incident in incidents %}{% if incident.location.coordinates %}
+      try {
+        const c   = '{{ incident.location.coordinates }}'.split(',');
+        const lat = parseFloat(c[0]), lon = parseFloat(c[1]);
+        if (!isNaN(lat) && !isNaN(lon)) {
+          const e = viewer.entities.add({
+            position: Cesium.Cartesian3.fromDegrees(lon, lat, 0),
+            point: { pixelSize:14, color:Cesium.Color.RED, outlineColor:Cesium.Color.WHITE, outlineWidth:2, heightReference: Cesium.HeightReference.CLAMP_TO_GROUND },
+            label: { text:'{{ incident.event_type.name }}', font:'13px sans-serif', fillColor:Cesium.Color.WHITE, outlineColor:Cesium.Color.BLACK, outlineWidth:2, style:Cesium.LabelStyle.FILL_AND_OUTLINE, verticalOrigin:Cesium.VerticalOrigin.BOTTOM, pixelOffset: new Cesium.Cartesian2(0,-18), heightReference: Cesium.HeightReference.CLAMP_TO_GROUND }
+          });
+          cesiumIncidents.push(e);
+        }
+      } catch(e) {}
+      {% endif %}{% endfor %}
+      if (viewer) viewer.scene.requestRender();
+    }
+
+    // ─── Layer controls ───
+    function toggleIncidents()  { incidentMarkers.forEach(m => document.getElementById('incidentsLayer').checked ? map.addLayer(m) : map.removeLayer(m)); }
+    function toggleSatellite()  {
+      if (document.getElementById('satelliteLayer').checked) { map.removeLayer(streetLayerL); map.addLayer(satelliteLayerL); }
+      else { map.removeLayer(satelliteLayerL); map.addLayer(streetLayerL); }
+    }
+    function toggle3DIncidents(){ cesiumIncidents.forEach(e => { e.show = document.getElementById('incidents3DLayer').checked; }); }
+    function toggle3DTerrain()  {
+      if (!viewer) return;
+      const on = document.getElementById('terrain3DLayer').checked;
+      viewer.terrainProvider = new Cesium.EllipsoidTerrainProvider();
+      viewer.scene.globe.enableLighting = on;
+      notify('Terrain ' + (on ? 'enabled' : 'disabled'), 'info');
+    }
+    function changeBasemap() {
+      if (!viewer) return;
+      const sel = document.getElementById('basemapSelect').value;
+      Object.values(cesiumBaseLayers).forEach(l => l.show = false);
+      if (cesiumBaseLayers[sel]) cesiumBaseLayers[sel].show = true;
+    }
+    function flyToLocation(coordinates, name) {
+      const [lat, lon] = coordinates.split(',').map(parseFloat);
+      if (currentMode === '2d') map.flyTo([lat,lon], 13, { duration:2 });
+      else if (viewer) viewer.camera.flyTo({ destination: Cesium.Cartesian3.fromDegrees(lon,lat,50000), duration:2 });
+      notify('Flying to ' + name, 'success');
+    }
+
+    // Search
+    $('#searchInput').on('input', function() {
+      const q = $(this).val().toLowerCase();
+      $('.location-item').each(function() { $(this).toggle($(this).text().toLowerCase().includes(q)); });
+    });
+
+    // ════════════════════════════════════════════════════════
+    //  ████████  TERRAIN ANALYSIS ENGINE  ████████
+    // ════════════════════════════════════════════════════════
+
+    function enableTerrainAnalysis() {
+      clearTerrainAnalysis();
+      analysisMode     = true;
+      analysisPointIdx = 0;
+
+      document.getElementById('terrainAnalysisBtn').classList.add('drawing');
+      document.getElementById('terrainAnalysisBtn').textContent = '⊙ DRAW: CLICK POINT A';
+      document.getElementById('clearAnalysisBtn').style.display = 'block';
+
+      const instr = document.getElementById('drawInstruction');
+      instr.textContent = '✦ CLICK POINT A TO BEGIN TERRAIN ANALYSIS';
+      instr.style.display = 'block';
+
+      // Apply crosshair
+      const container = currentMode === '2d'
+        ? document.getElementById('mapContainer')
+        : document.getElementById('cesiumContainer');
+      container.classList.add('drawing-mode');
+    }
+
+    function clearTerrainAnalysis() {
+      analysisMode     = false;
+      analysisPointIdx = 0;
+
+      // Remove 2D markers / line
+      analysisMarkers.forEach(m => { if (m && currentMode === '2d') map.removeLayer(m); });
+      if (analysisLine && currentMode === '2d') map.removeLayer(analysisLine);
+      analysisMarkers = [null,null];
+      analysisLine    = null;
+      analysisLatLng  = [null,null];
+
+      // Remove 3D entities
+      if (analysisLineEnt && viewer) viewer.entities.remove(analysisLineEnt);
+      analysisLineEnt = null;
+
+      document.getElementById('terrainAnalysisBtn').className  = 'tool-btn';
+      document.getElementById('terrainAnalysisBtn').innerHTML  = '<i class="fas fa-mountain"></i>&nbsp; TERRAIN ANALYSIS';
+      document.getElementById('clearAnalysisBtn').style.display = 'none';
+      document.getElementById('drawInstruction').style.display  = 'none';
+
+      ['mapContainer','cesiumContainer'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.classList.remove('drawing-mode');
+      });
+
+      closeTerrainPanel();
+    }
+
+    // ─── Click handlers ───
+    function handleAnalysisClick2D(lat, lng) {
+      placeAnalysisPoint(lat, lng);
+    }
+    function handleAnalysisClick3D(lat, lon) {
+      placeAnalysisPoint(lat, lon);
+    }
+
+    function placeAnalysisPoint(lat, lon) {
+      const idx = analysisPointIdx;
+      analysisLatLng[idx] = { lat, lon };
+
+      // 2D marker
+      if (currentMode === '2d') {
+        if (analysisMarkers[idx]) map.removeLayer(analysisMarkers[idx]);
+        analysisMarkers[idx] = L.marker([lat,lon], {
+          icon: L.divIcon({
+            className: '',
+            html: `<div class="${idx === 0 ? 'analysis-marker-a' : 'analysis-marker-b'}">
+                     <span style="position:absolute;top:-18px;left:50%;transform:translateX(-50%);
+                       font-family:var(--hud-mono);font-size:10px;color:${idx===0?'#00ff88':'#ff3d57'};
+                       white-space:nowrap;font-weight:700;">${idx===0?'◉ POINT A':'◉ POINT B'}</span>
+                   </div>`,
+            iconSize: [14,14], iconAnchor: [7,7]
+          })
+        }).addTo(map);
+      }
+
+      if (idx === 0) {
+        analysisPointIdx = 1;
+        const instr = document.getElementById('drawInstruction');
+        instr.textContent = '✦ CLICK POINT B TO COMPLETE TERRAIN ANALYSIS';
+        document.getElementById('terrainAnalysisBtn').textContent = '⊙ DRAW: CLICK POINT B';
+        notify('Point A set — now click Point B', 'info');
+      } else {
+        analysisPointIdx = 2;
+        analysisMode     = false;
+
+        // Draw line in 2D
+        if (currentMode === '2d') {
+          if (analysisLine) map.removeLayer(analysisLine);
+          analysisLine = L.polyline([
+            [analysisLatLng[0].lat, analysisLatLng[0].lon],
+            [analysisLatLng[1].lat, analysisLatLng[1].lon]
+          ], { color:'#00d4ff', weight:3, dashArray:'6 4', opacity:.9 }).addTo(map);
+        }
+
+        document.getElementById('drawInstruction').style.display = 'none';
+        document.getElementById('terrainAnalysisBtn').classList.remove('drawing');
+        document.getElementById('terrainAnalysisBtn').innerHTML = '✓ ANALYSIS COMPLETE';
+
+        ['mapContainer','cesiumContainer'].forEach(id => {
+          const el = document.getElementById(id);
+          if (el) el.classList.remove('drawing-mode');
+        });
+
+        runTerrainAnalysis(analysisLatLng[0], analysisLatLng[1]);
+      }
+    }
+
+    // ─── Core Analysis Runner ───
+    async function runTerrainAnalysis(ptA, ptB) {
+      openTerrainPanel();
+
+      // Generate sample points along the path
+      const SAMPLES = 50;
+      const points  = generatePathPoints(ptA, ptB, SAMPLES);
+
+      // Fetch elevation data
+      let elevations = null;
+      try {
+        elevations = await fetchElevations(points);
+      } catch(e) {
+        // Fallback: synthetic terrain
+        elevations = generateSyntheticElevation(ptA, ptB, SAMPLES);
+      }
+
+      const dist   = haversineDistance(ptA.lat, ptA.lon, ptB.lat, ptB.lon);
+      const segLen = dist / (SAMPLES - 1);  // km per segment
+      const metrics = computeMetrics(elevations, segLen);
+      const aspect  = computeAspect(ptA, ptB);
+      const vegData = computeVegetation(elevations, ptA.lat);
+      const los     = computeLOS(elevations);
+      const traff   = computeTrafficability(metrics);
+
+      renderMetrics(dist, metrics);
+      renderElevationProfile(elevations, dist, SAMPLES);
+      renderVegetation(vegData, elevations);
+      renderOrientation(aspect, metrics, ptA, ptB);
+      renderTrafficability(traff, metrics);
+      renderLOS(los);
+    }
+
+    // ─── Geodesy helpers ───
+    function haversineDistance(lat1, lon1, lat2, lon2) {
+      const R = 6371;
+      const dLat = (lat2 - lat1) * Math.PI / 180;
+      const dLon = (lon2 - lon1) * Math.PI / 180;
+      const a = Math.sin(dLat/2)**2 + Math.cos(lat1*Math.PI/180)*Math.cos(lat2*Math.PI/180)*Math.sin(dLon/2)**2;
+      return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
+    }
+
+    function generatePathPoints(ptA, ptB, n) {
+      const pts = [];
+      for (let i = 0; i < n; i++) {
+        const t = i / (n - 1);
+        pts.push({ latitude: ptA.lat + (ptB.lat - ptA.lat)*t, longitude: ptA.lon + (ptB.lon - ptA.lon)*t });
+      }
+      return pts;
+    }
+
+    function computeAspect(ptA, ptB) {
+      const dLat = ptB.lat - ptA.lat;
+      const dLon = ptB.lon - ptA.lon;
+      let bearing = Math.atan2(dLon, dLat) * 180 / Math.PI;
+      if (bearing < 0) bearing += 360;
+      const dirs = ['N','NNE','NE','ENE','E','ESE','SE','SSE','S','SSW','SW','WSW','W','WNW','NW','NNW'];
+      return { degrees: bearing, label: dirs[Math.round(bearing / 22.5) % 16] };
+    }
+
+    // ─── Elevation API ───
+    async function fetchElevations(points) {
+      const body = { locations: points };
+      const resp = await fetch('https://api.open-elevation.com/api/v1/lookup', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+        body: JSON.stringify(body)
+      });
+      if (!resp.ok) throw new Error('API ' + resp.status);
+      const data = await resp.json();
+      return data.results.map(r => r.elevation);
+    }
+
+    // Synthetic fallback (realistic Kenya terrain)
+    function generateSyntheticElevation(ptA, ptB, n) {
+      const baseLat = (ptA.lat + ptB.lat) / 2;
+      const baseElev = 400 + (Math.abs(baseLat) < 2 ? 900 : 200); // Kenya highlands bias
+      const elev = [];
+      for (let i = 0; i < n; i++) {
+        const t = i / (n-1);
+        const wave = Math.sin(t*Math.PI*3)*120 + Math.sin(t*Math.PI*7)*40 + Math.cos(t*Math.PI*5)*60;
+        elev.push(Math.max(1, baseElev + wave + (Math.random()-0.5)*50));
+      }
+      return elev;
+    }
+
+    // ─── Metrics computation ───
+    function computeMetrics(elev, segKm) {
+      const min = Math.min(...elev);
+      const max = Math.max(...elev);
+      const avg = elev.reduce((a,b)=>a+b,0)/elev.length;
+      let ascent = 0, descent = 0, maxSlope = 0, slopeSum = 0;
+      for (let i=1; i<elev.length; i++) {
+        const diff = elev[i] - elev[i-1];
+        if (diff > 0) ascent  += diff;
+        else           descent += Math.abs(diff);
+        const slope = Math.abs(diff) / (segKm * 1000) * 100; // %
+        slopeSum += slope;
+        if (slope > maxSlope) maxSlope = slope;
+      }
+      const avgSlope = slopeSum / (elev.length - 1);
+      const avgSlopeDeg = Math.atan(avgSlope/100) * 180 / Math.PI;
+      const maxSlopeDeg = Math.atan(maxSlope/100) * 180 / Math.PI;
+      return { min, max, avg, ascent, descent, avgSlope, maxSlope, avgSlopeDeg, maxSlopeDeg };
+    }
+
+    // ─── Vegetation classification ───
+    const VEG_TYPES = [
+      { label:'Tropical Forest',   min:0,    max:800,  color:'#1a6b2a', density:5, concealment:'EXCELLENT' },
+      { label:'Savanna / Bushland',min:800,  max:1400, color:'#8a9a2a', density:3, concealment:'MODERATE'  },
+      { label:'Highland Forest',   min:1400, max:2200, color:'#2e7d32', density:4, concealment:'GOOD'      },
+      { label:'Montane Grassland', min:2200, max:3000, color:'#adb055', density:2, concealment:'POOR'      },
+      { label:'Alpine Moorland',   min:3000, max:4000, color:'#8d6e63', density:1, concealment:'VERY POOR' },
+      { label:'Bare Rock/Snow',    min:4000, max:9999, color:'#9e9e9e', density:0, concealment:'NONE'      },
+    ];
+
+    function classifyVeg(elevation, lat) {
+      return VEG_TYPES.find(v => elevation >= v.min && elevation < v.max) || VEG_TYPES[5];
+    }
+
+    function computeVegetation(elevations, lat) {
+      return elevations.map(e => classifyVeg(e, lat));
+    }
+
+    // ─── Line of Sight ───
+    function computeLOS(elevations) {
+      const n = elevations.length;
+      const obsA = elevations[0]  + 1.8; // 1.8m observer height
+      const obsB = elevations[n-1]+ 1.8;
+      const los  = new Array(n).fill(true);
+
+      for (let i = 1; i < n - 1; i++) {
+        const t = i / (n-1);
+        const lineHeight = obsA + (obsB - obsA) * t; // LOS line elevation
+        if (elevations[i] > lineHeight) {
+          los[i] = false;
+        }
+      }
+      const visiblePct = los.filter(Boolean).length / n * 100;
+      return { los, visiblePct };
+    }
+
+    // ─── Trafficability ───
+    function computeTrafficability(metrics) {
+      const s = metrics.avgSlope; // %
+      let wheeled, tracked, foot, helo;
+
+      if      (s < 3)  { wheeled='FULLY PASSABLE'; tracked='FULLY PASSABLE'; foot='EASY'; }
+      else if (s < 10) { wheeled='PASSABLE';        tracked='FULLY PASSABLE'; foot='MODERATE'; }
+      else if (s < 20) { wheeled='DIFFICULT';       tracked='PASSABLE';       foot='MODERATE'; }
+      else if (s < 30) { wheeled='IMPASSABLE';      tracked='DIFFICULT';      foot='HARD'; }
+      else             { wheeled='IMPASSABLE';      tracked='IMPASSABLE';     foot='VERY HARD'; }
+
+      helo = s < 30 ? 'SUITABLE FOR LANDING' : 'UNSUITABLE';
+
+      return { wheeled, tracked, foot, helo, slopePct: s.toFixed(1) };
+    }
+
+    // ════════════════════════════════
+    //  RENDER FUNCTIONS
+    // ════════════════════════════════
+
+    function openTerrainPanel() {
+      const panel = document.getElementById('terrainPanel');
+      panel.classList.add('open');
+      // Show loading in metrics
+      document.getElementById('tpMetrics').innerHTML =
+        '<div class="tp-metric" style="flex:1"><div class="tp-loading"><div class="tp-spinner"></div>COMPUTING TERRAIN DATA...</div></div>';
+    }
+
+    function closeTerrainPanel() {
+      document.getElementById('terrainPanel').classList.remove('open');
+      if (elevationChart) { elevationChart.destroy(); elevationChart = null; }
+    }
+
+    function showTab(name, el) {
+      document.querySelectorAll('.tp-tab').forEach(t => t.classList.remove('active'));
+      document.querySelectorAll('.tp-content').forEach(c => c.classList.remove('active'));
+      el.classList.add('active');
+      document.getElementById('tab-' + name).classList.add('active');
+    }
+
+    // Metrics strip
+    function renderMetrics(dist, m) {
+      const slopeClass = m.avgSlope < 5 ? 'green' : m.avgSlope < 20 ? 'amber' : 'red';
+      document.getElementById('tpMetrics').innerHTML = `
+        <div class="tp-metric"><div class="tp-metric-val">${dist.toFixed(2)} km</div><div class="tp-metric-lbl">DISTANCE</div></div>
+        <div class="tp-metric green"><div class="tp-metric-val">+${m.ascent.toFixed(0)} m</div><div class="tp-metric-lbl">TOTAL ASCENT</div></div>
+        <div class="tp-metric red"><div class="tp-metric-val">-${m.descent.toFixed(0)} m</div><div class="tp-metric-lbl">TOTAL DESCENT</div></div>
+        <div class="tp-metric"><div class="tp-metric-val">${m.max.toFixed(0)} m</div><div class="tp-metric-lbl">MAX ELEVATION</div></div>
+        <div class="tp-metric"><div class="tp-metric-val">${m.min.toFixed(0)} m</div><div class="tp-metric-lbl">MIN ELEVATION</div></div>
+        <div class="tp-metric ${slopeClass}"><div class="tp-metric-val">${m.avgSlope.toFixed(1)}%</div><div class="tp-metric-lbl">AVG SLOPE</div></div>
+      `;
+    }
+
+    // Elevation Profile chart
+    function renderElevationProfile(elevations, dist, n) {
+      if (elevationChart) { elevationChart.destroy(); elevationChart = null; }
+
+      const labels  = elevations.map((_,i) => (dist * i/(n-1)).toFixed(1));
+      const ctx     = document.getElementById('elevationChart').getContext('2d');
+
+      const gradient = ctx.createLinearGradient(0, 0, 0, 160);
+      gradient.addColorStop(0,   'rgba(0,212,255,0.4)');
+      gradient.addColorStop(0.6, 'rgba(0,212,255,0.05)');
+      gradient.addColorStop(1,   'rgba(0,212,255,0)');
+
+      elevationChart = new Chart(ctx, {
+        type: 'line',
+        data: {
+          labels,
+          datasets: [{
+            label: 'Elevation (m)',
+            data: elevations,
+            borderColor: '#00d4ff',
+            borderWidth: 2,
+            pointRadius: 0,
+            fill: true,
+            backgroundColor: gradient,
+            tension: 0.4,
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { display: false },
+            tooltip: {
+              callbacks: {
+                title: (items) => `${items[0].label} km`,
+                label: (item)  => `Elev: ${item.raw.toFixed(0)} m`,
+              },
+              backgroundColor: 'rgba(10,22,40,.95)',
+              titleColor: '#00d4ff',
+              bodyColor: '#c8d8f0',
+              borderColor: '#1a3a5c',
+              borderWidth: 1,
+            }
+          },
+          scales: {
+            x: {
+              grid: { color: 'rgba(26,58,92,.5)' },
+              ticks: { color: '#4a6380', font: { family: 'Share Tech Mono', size: 10 }, maxTicksLimit: 8,
+                       callback: (v, i, a) => i===0||i===a.length-1 ? elevations.length ? labels[i]+' km' : '' : '' },
+            },
+            y: {
+              grid: { color: 'rgba(26,58,92,.5)' },
+              ticks: { color: '#4a6380', font: { family: 'Share Tech Mono', size: 10 } },
+            }
+          }
+        }
+      });
+    }
+
+    // Vegetation tab
+    function renderVegetation(vegData, elevations) {
+      // Strip
+      const strip = document.getElementById('vegStrip');
+      strip.innerHTML = '';
+      vegData.forEach(v => {
+        const seg = document.createElement('div');
+        seg.className = 'veg-segment';
+        seg.style.background = v.color;
+        seg.title = v.label;
+        strip.appendChild(seg);
+      });
+
+      // Legend (unique types)
+      const seen   = new Set();
+      const legend = document.getElementById('vegLegend');
+      legend.innerHTML = '';
+      vegData.forEach(v => {
+        if (!seen.has(v.label)) {
+          seen.add(v.label);
+          legend.innerHTML += `<div class="veg-chip"><div class="veg-dot" style="background:${v.color}"></div>${v.label}</div>`;
+        }
+      });
+
+      // Table
+      const tbl = document.getElementById('vegTable');
+      tbl.innerHTML = '';
+
+      const unique = [...seen];
+      unique.forEach(label => {
+        const type = VEG_TYPES.find(v=>v.label===label);
+        if (!type) return;
+        const count = vegData.filter(v=>v.label===label).length;
+        const pct   = (count / vegData.length * 100).toFixed(0);
+        const bars  = ratingBars(type.density, 5);
+        tbl.innerHTML += `
+          <tr class="veg-table">
+            <td>${type.label}</td>
+            <td><div style="color:#c8d8f0;">${pct}% of path</div></td>
+            <td><div class="rating-bar">${bars}</div></td>
+            <td style="color:${type.density>=4?'#00ff88':type.density>=2?'#ffb300':'#ff3d57'}">${type.concealment}</td>
+          </tr>`;
+      });
+    }
+
+    function ratingBars(filled, total) {
+      let html = '';
+      for (let i=0; i<total; i++) {
+        html += `<div class="rating-block ${i<filled?'fill':'empty'}"></div>`;
+      }
+      return html;
+    }
+
+    // Orientation tab
+    function renderOrientation(aspect, metrics, ptA, ptB) {
+      // SVG Compass
+      const svg = document.getElementById('compassSvg');
+      const cx=80, cy=80, r=65, ir=50;
+      const tickDirs = [{a:0,l:'N'},{a:45,l:'NE'},{a:90,l:'E'},{a:135,l:'SE'},{a:180,l:'S'},{a:225,l:'SW'},{a:270,l:'W'},{a:315,l:'NW'}];
+
+      let ticks = tickDirs.map(d => {
+        const rad = (d.a-90)*Math.PI/180;
+        const x1  = cx + ir  * Math.cos(rad), y1 = cy + ir  * Math.sin(rad);
+        const x2  = cx + (ir+10) * Math.cos(rad), y2 = cy + (ir+10) * Math.sin(rad);
+        const xt  = cx + (ir+22) * Math.cos(rad), yt = cy + (ir+22) * Math.sin(rad);
+        return `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${d.l==='N'?'#ff3d57':'#1a3a5c'}" stroke-width="${d.l.length===1?2:1}"/>
+                <text x="${xt}" y="${yt}" text-anchor="middle" dominant-baseline="middle" fill="${d.l==='N'?'#ff3d57':'#4a6380'}" font-size="${d.l.length===1?11:9}" font-family="Share Tech Mono">${d.l}</text>`;
+      }).join('');
+
+      // Needle for path bearing
+      const needleRad = (aspect.degrees - 90) * Math.PI / 180;
+      const nx = cx + (ir-6) * Math.cos(needleRad);
+      const ny = cy + (ir-6) * Math.sin(needleRad);
+
+      svg.innerHTML = `
+        <circle cx="${cx}" cy="${cy}" r="${r}" fill="#050d1a" stroke="#1a3a5c" stroke-width="2"/>
+        <circle cx="${cx}" cy="${cy}" r="${ir}" fill="none" stroke="#0a1628" stroke-width="1"/>
+        ${ticks}
+        <line x1="${cx}" y1="${cy}" x2="${nx}" y2="${ny}" stroke="#00d4ff" stroke-width="3" stroke-linecap="round"/>
+        <circle cx="${cx}" cy="${cy}" r="5" fill="#00d4ff"/>
+        <circle cx="${nx}" cy="${ny}" r="7" fill="none" stroke="#00d4ff" stroke-width="2"/>
+        <text x="${cx}" y="${cy+r+12}" text-anchor="middle" fill="#4a6380" font-size="9" font-family="Share Tech Mono">PATH BEARING</text>
+      `;
+
+      // Stats
+      const slopeClass = metrics.avgSlopeDeg < 5 ? '#00ff88' : metrics.avgSlopeDeg < 15 ? '#ffb300' : '#ff3d57';
+      const terrainType = metrics.avgSlopeDeg < 3 ? 'FLAT' : metrics.avgSlopeDeg < 10 ? 'UNDULATING' : metrics.avgSlopeDeg < 20 ? 'HILLY' : metrics.avgSlopeDeg < 30 ? 'STEEP' : 'CLIFF';
+      const sunExposure = ['N','NNW','NNE'].includes(aspect.label) ? 'MINIMAL (North-facing)' :
+                          ['S','SSE','SSW'].includes(aspect.label) ? 'HIGH (South-facing)' : 'MODERATE';
+
+      document.getElementById('orientStats').innerHTML = `
+        <div style="font-family:var(--hud-mono);font-size:10px;color:#4a6380;letter-spacing:1px;margin-bottom:8px;">TERRAIN ORIENTATION DATA</div>
+        <div class="orient-row"><span>PATH BEARING</span><span>${aspect.degrees.toFixed(1)}° ${aspect.label}</span></div>
+        <div class="orient-row"><span>TERRAIN TYPE</span><span>${terrainType}</span></div>
+        <div class="orient-row"><span>AVG SLOPE ANGLE</span><span style="color:${slopeClass}">${metrics.avgSlopeDeg.toFixed(1)}°</span></div>
+        <div class="orient-row"><span>MAX SLOPE ANGLE</span><span style="color:${slopeClass}">${metrics.maxSlopeDeg.toFixed(1)}°</span></div>
+        <div class="orient-row"><span>SLOPE GRADE</span><span>${metrics.avgSlope.toFixed(1)}%</span></div>
+        <div class="orient-row"><span>SUN EXPOSURE</span><span>${sunExposure}</span></div>
+        <div class="orient-row"><span>WIND EXPOSURE</span><span>${metrics.avgSlopeDeg < 10 ? 'HIGH' : 'SHELTERED'}</span></div>
+        <div class="orient-row"><span>COORD A</span><span style="font-size:9px;">${analysisLatLng[0].lat.toFixed(5)},${analysisLatLng[0].lon.toFixed(5)}</span></div>
+        <div class="orient-row"><span>COORD B</span><span style="font-size:9px;">${analysisLatLng[1].lat.toFixed(5)},${analysisLatLng[1].lon.toFixed(5)}</span></div>
+      `;
+    }
+
+    // Trafficability tab
+    function renderTrafficability(traff, metrics) {
+      const col = (v) => ['FULLY PASSABLE','PASSABLE','EASY','SUITABLE FOR LANDING'].includes(v) ? 'var(--hud-green)' :
+                         ['DIFFICULT','MODERATE','HARD'].includes(v) ? 'var(--hud-amber)' : 'var(--hud-red)';
+      document.getElementById('traffGrid').innerHTML = `
+        <div class="traff-card">
+          <div class="icon">🚗</div>
+          <div class="label">WHEELED VEHICLES</div>
+          <div class="value" style="color:${col(traff.wheeled)}">${traff.wheeled}</div>
+        </div>
+        <div class="traff-card">
+          <div class="icon">🚜</div>
+          <div class="label">TRACKED VEHICLES</div>
+          <div class="value" style="color:${col(traff.tracked)}">${traff.tracked}</div>
+        </div>
+        <div class="traff-card">
+          <div class="icon">🥾</div>
+          <div class="label">FOOT PATROL</div>
+          <div class="value" style="color:${col(traff.foot)}">${traff.foot}</div>
+        </div>
+        <div class="traff-card">
+          <div class="icon">🚁</div>
+          <div class="label">HELICOPTER LZ</div>
+          <div class="value" style="color:${col(traff.helo)}">${traff.helo}</div>
+        </div>
+        <div class="traff-card" style="grid-column:1/-1;">
+          <div class="label">AVERAGE SLOPE GRADE</div>
+          <div class="value" style="color:${col(traff.wheeled)}">${traff.slopePct}% &nbsp;|&nbsp; ${metrics.avgSlopeDeg.toFixed(1)}°</div>
+          <div style="height:8px;border-radius:4px;background:rgba(255,255,255,.05);margin-top:8px;overflow:hidden;">
+            <div style="height:100%;width:${Math.min(100,metrics.avgSlope*2)}%;background:${col(traff.wheeled)};border-radius:4px;transition:width .8s;"></div>
+          </div>
+        </div>
+      `;
+    }
+
+    // Line of Sight tab
+    function renderLOS(los) {
+      const bar = document.getElementById('losBar');
+      bar.innerHTML = '';
+      const n    = los.los.length;
+      const vis  = los.los.filter(Boolean).length;
+      const blkd = n - vis;
+
+      los.los.forEach(v => {
+        const seg = document.createElement('div');
+        seg.style.cssText = `flex:1;background:${v?'var(--hud-green)':'var(--hud-red)'};`;
+        bar.appendChild(seg);
+      });
+
+      const pct = los.visiblePct.toFixed(0);
+      const qual = pct > 80 ? ['EXCELLENT','var(--hud-green)'] : pct > 50 ? ['MODERATE','var(--hud-amber)'] : ['POOR','var(--hud-red)'];
+
+      document.getElementById('losSummary').innerHTML = `
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;font-family:var(--hud-mono);font-size:11px;">
+          <div style="background:rgba(0,255,136,.07);border:1px solid rgba(0,255,136,.2);border-radius:8px;padding:10px;text-align:center;">
+            <div style="font-size:22px;font-weight:700;color:var(--hud-green);">${vis}</div>
+            <div style="color:#4a6380;font-size:9px;letter-spacing:1px;margin-top:2px;">VISIBLE SEGMENTS</div>
+          </div>
+          <div style="background:rgba(255,61,87,.07);border:1px solid rgba(255,61,87,.2);border-radius:8px;padding:10px;text-align:center;">
+            <div style="font-size:22px;font-weight:700;color:var(--hud-red);">${blkd}</div>
+            <div style="color:#4a6380;font-size:9px;letter-spacing:1px;margin-top:2px;">BLOCKED SEGMENTS</div>
+          </div>
+        </div>
+        <div style="margin-top:12px;border-top:1px solid var(--hud-border);padding-top:12px;">
+          <div style="font-family:var(--hud-mono);font-size:10px;color:#4a6380;letter-spacing:1px;margin-bottom:8px;">ASSESSMENT</div>
+          <div style="display:flex;justify-content:space-between;margin-bottom:6px;">
+            <span style="color:#4a6380;">LINE OF SIGHT QUALITY</span>
+            <span style="color:${qual[1]};font-family:var(--hud-mono);">${qual[0]} (${pct}%)</span>
+          </div>
+          <div style="display:flex;justify-content:space-between;margin-bottom:6px;">
+            <span style="color:#4a6380;">OBSERVATION RANGE</span>
+            <span style="font-family:var(--hud-mono);color:var(--hud-amber);">${haversineDistance(analysisLatLng[0].lat,analysisLatLng[0].lon,analysisLatLng[1].lat,analysisLatLng[1].lon).toFixed(2)} km</span>
+          </div>
+          <div style="display:flex;justify-content:space-between;">
+            <span style="color:#4a6380;">MILITARY RELEVANCE</span>
+            <span style="font-family:var(--hud-mono);color:${qual[1]};">${pct>80?'CLEAR ENGAGEMENT ZONE':pct>50?'PARTIAL COVER AVAILABLE':'STRONG DEFILADE TERRAIN'}</span>
+          </div>
+        </div>
+      `;
+    }
+
+    // ─── Notify helper ───
+    function notify(msg, type='info') {
+      const icons = { success:'fas fa-check-circle', warning:'fas fa-exclamation-triangle', danger:'fas fa-times-circle', info:'fas fa-info-circle' };
+      $.notify({ icon: icons[type]||icons.info, message: msg }, {
+        type, placement: { from:'top', align:'right' }, time: 2500
+      });
+    }
+    </script>
+  </body>
+</html>

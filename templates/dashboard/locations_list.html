@@ -23,6 +23,209 @@
     <link rel="stylesheet" href="{% static 'kaiadmin-lite-1.2.0/assets/css/plugins.min.css' %}" />
     <link rel="stylesheet" href="{% static 'kaiadmin-lite-1.2.0/assets/css/kaiadmin.min.css' %}" />
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+
+    <!-- Advanced Analytics Theme CSS Variables and Styles -->
+    <style>
+      :root {
+        --bg-deep:    #050a0f;
+        --bg-panel:   #0b1520;
+        --bg-card:    #0f1e2e;
+        --bg-card2:   #112030;
+        --border:     #1a3a52;
+        --border-glow:#1e5f8a;
+        --accent:     #00d4ff;
+        --accent2:    #00ff9f;
+        --accent3:    #ff4d6a;
+        --accent4:    #ffaa00;
+        --text-pri:   #e8f4fd;
+        --text-sec:   #7ba8c4;
+        --text-dim:   #3d6b88;
+        --font-head:  'Rajdhani', sans-serif;
+        --font-mono:  'Share Tech Mono', monospace;
+        --radius:     4px;
+        --radius-lg:  8px;
+        --glow:       0 0 20px rgba(0, 212, 255, 0.15);
+        --glow-strong:0 0 30px rgba(0, 212, 255, 0.3);
+      }
+      body {
+        background: var(--bg-deep);
+        color: var(--text-pri);
+        font-family: var(--font-head);
+      }
+      body::before {
+        content: '';
+        position: fixed;
+        top: 0; left: 0;
+        width: 100%; height: 100%;
+        background: repeating-linear-gradient(
+          0deg,
+          transparent,
+          transparent 2px,
+          rgba(0, 212, 255, 0.015) 2px,
+          rgba(0, 212, 255, 0.015) 4px
+        );
+        pointer-events: none;
+        z-index: 9999;
+      }
+      .main-panel { background: var(--bg-deep); }
+      .container  { max-width: 100% !important; padding: 0 24px; }
+      .page-inner { padding: 20px 0; }
+      .page-header {
+        border-bottom: 1px solid var(--border);
+        padding-bottom: 16px;
+        margin-bottom: 24px;
+      }
+      .page-header h3 {
+        font-family: var(--font-head);
+        font-size: 28px;
+        font-weight: 700;
+        letter-spacing: 3px;
+        text-transform: uppercase;
+        color: var(--accent);
+        text-shadow: 0 0 20px rgba(0,212,255,0.5);
+        margin: 0;
+      }
+      .breadcrumbs .nav-home a,
+      .breadcrumbs .nav-item a { color: var(--text-sec); }
+      .breadcrumbs .separator { color: var(--text-dim); }
+      .page-header .text-muted { color: var(--text-sec) !important; font-family: var(--font-mono); font-size: 12px; }
+      .card {
+        background: var(--bg-card);
+        border: 1px solid var(--border);
+        border-radius: var(--radius-lg);
+        box-shadow: none;
+        margin-bottom: 20px;
+      }
+      .card-header {
+        background: var(--bg-card2);
+        border-bottom: 1px solid var(--border);
+        padding: 14px 20px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+      }
+      .card-title {
+        font-family: var(--font-head);
+        font-size: 15px;
+        font-weight: 600;
+        letter-spacing: 1.5px;
+        text-transform: uppercase;
+        color: var(--accent);
+        margin: 0;
+      }
+      .table {
+        color: var(--text-pri);
+        font-family: var(--font-mono);
+        font-size: 13px;
+      }
+      .table thead th {
+        border-bottom: 1px solid var(--border-glow);
+        color: var(--accent);
+      }
+      .table-striped tbody tr:nth-of-type(odd) {
+        background: var(--bg-panel);
+      }
+      .table-hover tbody tr:hover {
+        background: var(--bg-card2);
+      }
+      .modal-content {
+        background: var(--bg-card);
+        color: var(--text-pri);
+        border: 1px solid var(--border-glow);
+        border-radius: var(--radius-lg);
+      }
+      .form-control, .form-select {
+        background: var(--bg-panel);
+        color: var(--text-pri);
+        border: 1px solid var(--border);
+      }
+      .form-control:focus, .form-select:focus {
+        border-color: var(--accent);
+        box-shadow: 0 0 0 2px rgba(0,212,255,0.15);
+      }
+      .btn-primary {
+        background: var(--accent);
+        border-color: var(--accent);
+        color: #0b1520;
+      }
+      .btn-primary:hover, .btn-primary:focus {
+        background: var(--accent2);
+        border-color: var(--accent2);
+        color: #0b1520;
+      }
+      .btn-danger {
+        background: var(--accent3);
+        border-color: var(--accent3);
+        color: #fff;
+      }
+      .btn-danger:hover, .btn-danger:focus {
+        background: #c82333;
+        border-color: #c82333;
+      }
+      .alert-info {
+        background: rgba(0,212,255,0.08);
+        color: var(--accent);
+        border-color: var(--accent);
+      }
+      .alert-danger {
+        background: rgba(255,77,106,0.08);
+        color: var(--accent3);
+        border-color: var(--accent3);
+      }
+      .alert-success {
+        background: rgba(0,255,159,0.08);
+        color: var(--accent2);
+        border-color: var(--accent2);
+      }
+      .alert {
+        border-radius: var(--radius);
+      }
+      /* Leaflet dark theme overrides */
+      .leaflet-container { background: #060e18; }
+      .leaflet-control-layers,
+      .leaflet-control-zoom {
+        background: var(--bg-card) !important;
+        border: 1px solid var(--border) !important;
+      }
+      .leaflet-control-zoom a {
+        background: var(--bg-card) !important;
+        color: var(--accent) !important;
+        border-color: var(--border) !important;
+        font-family: var(--font-mono);
+        font-size: 16px;
+      }
+      .leaflet-control-zoom a:hover { background: var(--bg-card2) !important; }
+      .leaflet-control-layers-base label,
+      .leaflet-control-layers-overlays label { color: var(--text-pri); font-family: var(--font-mono); font-size: 12px; }
+      .leaflet-control-layers { color: var(--text-pri); }
+      .leaflet-control-scale-line {
+        background: rgba(5,10,15,0.7) !important;
+        color: var(--accent) !important;
+        border-color: var(--accent) !important;
+        font-family: var(--font-mono);
+        font-size: 10px;
+      }
+      .leaflet-popup-content-wrapper {
+        background: var(--bg-card) !important;
+        border: 1px solid var(--border-glow) !important;
+        border-radius: var(--radius-lg) !important;
+        box-shadow: var(--glow-strong) !important;
+        color: var(--text-pri) !important;
+      }
+      .leaflet-popup-tip { background: var(--bg-card) !important; }
+      .leaflet-popup-content h5 { color: var(--accent); font-family: var(--font-head); letter-spacing: 1px; }
+      .leaflet-popup-content td { color: var(--text-sec); font-family: var(--font-mono); font-size: 12px; padding: 2px 6px; }
+      .leaflet-popup-content strong { color: var(--text-pri); }
+      .leaflet-tooltip {
+        background: rgba(5,10,15,0.9) !important;
+        border: 1px solid var(--accent) !important;
+        color: var(--accent) !important;
+        font-family: var(--font-mono);
+        font-size: 11px;
+        border-radius: 2px;
+      }
+      .leaflet-tooltip::before { display: none; }
+    </style>
   </head>
   <body>
     <div class="wrapper">

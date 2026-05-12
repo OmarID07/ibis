@@ -15,9 +15,10 @@ Including another URLconf
     2. Add a URL to urlpatterns:  path('blog/', include('blog.urls'))
 """
 from django.contrib import admin
-from django.urls import path,include
+from django.urls import path, include
 from django.conf import settings
 from django.conf.urls.static import static
+from drf_spectacular.views import SpectacularAPIView, SpectacularSwaggerView, SpectacularRedocView
 
 urlpatterns = [
     path('admin/', admin.site.urls),
@@ -26,7 +27,24 @@ urlpatterns = [
     path("dashboard/", include("dashboard.urls")),
     path("osint/", include("osint.urls")),
     path("audio/", include("audio_recognition.urls")),
-
+    path("green-garden/", include("green_garden.urls")),
+    path('map/', include('geoint_map.urls', namespace='geoint_map')),
+    
+    # ArcGIS AllSource APIs
+    path('api/intelligence/', include('intelligence.urls')),
+    path('api/fusion/', include('data_fusion.urls')),
+    path('api/threat/', include('threat_analysis.urls')),
+    path('api/monitoring/', include('real_time_monitoring.urls')),
+    
+    # REST Framework
+    path('api/auth/', include('rest_framework.urls')),
+    
+    # API Documentation
+    path('api/schema/', SpectacularAPIView.as_view(), name='schema'),
+    path('api/docs/', SpectacularSwaggerView.as_view(url_name='schema'), name='swagger-ui'),
+    path('api/redoc/', SpectacularRedocView.as_view(url_name='schema'), name='redoc'),
+    
+    # path("reverse-image/", include("reverse_image_search.urls")),
     # path('accounts/', include('allauth.urls')),  # 👈 this is the important line
-]+ static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)
+] + static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)
 

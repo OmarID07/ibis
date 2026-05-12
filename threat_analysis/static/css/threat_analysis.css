@@ -1,0 +1,336 @@
+/* Threat Analysis Dashboard Styles */
+
+:root {
+    --bg-deep:    #050a0f;
+    --bg-panel:   #0b1520;
+    --bg-card:    #0f1e2e;
+    --bg-card2:   #112030;
+    --border:     #1a3a52;
+    --border-glow:#1e5f8a;
+    --accent:     #00d4ff;
+    --accent2:    #00ff9f;
+    --accent3:    #ff4d6a;
+    --accent4:    #ffaa00;
+    --text-pri:   #e8f4fd;
+    --text-sec:   #7ba8c4;
+    --text-dim:   #3d6b88;
+}
+
+/* Threat Cards */
+.threat-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 20px;
+    margin-bottom: 20px;
+    position: relative;
+    overflow: hidden;
+    transition: all 0.3s ease;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
+}
+
+.threat-card:hover {
+    box-shadow: 0 0 20px rgba(0, 212, 255, 0.15);
+    transform: translateY(-3px);
+}
+
+.threat-card h4 {
+    color: var(--text-pri);
+    font-weight: 600;
+    font-size: 18px;
+    margin-bottom: 15px;
+}
+
+.threat-card h6 {
+    color: var(--text-sec);
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    margin-bottom: 10px;
+}
+
+/* Threat Level Indicators */
+.threat-level-critical {
+    border-left: 4px solid #ff4d6a;
+}
+
+.threat-level-high {
+    border-left: 4px solid #ffaa00;
+}
+
+.threat-level-medium {
+    border-left: 4px solid #00d4ff;
+}
+
+.threat-level-low {
+    border-left: 4px solid #00ff9f;
+}
+
+/* Threat Score Display */
+.threat-score {
+    font-size: 40px;
+    font-weight: 700;
+    color: var(--accent);
+    line-height: 1;
+    margin: 10px 0;
+    font-family: 'Monaco', 'Courier New', monospace;
+}
+
+.threat-score.critical { color: #ff4d6a; }
+.threat-score.high { color: #ffaa00; }
+.threat-score.medium { color: #00d4ff; }
+.threat-score.low { color: #00ff9f; }
+
+/* Badges */
+.anomaly-badge,
+.pattern-badge {
+    display: inline-block;
+    padding: 5px 12px;
+    border-radius: 20px;
+    font-size: 11px;
+    margin: 5px 5px 5px 0;
+    font-weight: 500;
+    font-family: 'Monaco', 'Courier New', monospace;
+}
+
+.anomaly-badge {
+    background: rgba(255, 77, 106, 0.15);
+    border: 1px solid #ff4d6a;
+    color: #ff9fb5;
+}
+
+.pattern-badge {
+    background: rgba(0, 212, 255, 0.15);
+    border: 1px solid var(--accent);
+    color: #7dd9ff;
+}
+
+.threat-badge {
+    background: rgba(255, 170, 0, 0.15);
+    border: 1px solid #ffaa00;
+    color: #ffc433;
+}
+
+.safe-badge {
+    background: rgba(0, 255, 159, 0.15);
+    border: 1px solid #00ff9f;
+    color: #66ffb8;
+}
+
+/* List Items */
+.threat-item {
+    background: var(--bg-card2);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 12px;
+    margin-bottom: 10px;
+    transition: all 0.2s ease;
+}
+
+.threat-item:hover {
+    background: var(--bg-card);
+    border-color: var(--border-glow);
+}
+
+.threat-item-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 8px;
+}
+
+.threat-item-title {
+    color: var(--text-pri);
+    font-weight: 600;
+    font-size: 14px;
+}
+
+.threat-item-description {
+    color: var(--text-sec);
+    font-size: 12px;
+    margin-top: 5px;
+}
+
+.threat-item-details {
+    display: flex;
+    gap: 15px;
+    margin-top: 8px;
+    font-size: 12px;
+    color: var(--text-sec);
+}
+
+.threat-item-detail {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+}
+
+/* Table Styles */
+.table {
+    color: var(--text-pri);
+    border-color: var(--border);
+}
+
+.table thead {
+    border-bottom: 2px solid var(--border-glow);
+    background-color: var(--bg-card2);
+}
+
+.table th {
+    color: var(--accent);
+    font-weight: 600;
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    padding: 12px;
+}
+
+.table td {
+    color: var(--text-pri);
+    padding: 12px;
+    border-color: var(--border);
+    vertical-align: middle;
+}
+
+.table tbody tr:hover {
+    background-color: var(--bg-card2);
+}
+
+/* Buttons */
+.btn-info {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #000;
+}
+
+.btn-info:hover {
+    background: #00b3d9;
+    border-color: #00b3d9;
+    color: #000;
+}
+
+.btn-label-info {
+    background: transparent;
+    border: 1px solid var(--border);
+    color: var(--accent);
+}
+
+.btn-label-info:hover {
+    background: var(--bg-card2);
+    border-color: var(--accent);
+}
+
+/* Alert Messages */
+.alert-anomaly {
+    background: rgba(255, 77, 106, 0.1);
+    border: 1px solid #ff4d6a;
+    border-radius: 6px;
+    padding: 12px;
+    color: #ff9fb5;
+    margin-bottom: 15px;
+}
+
+.alert-warning {
+    background: rgba(255, 170, 0, 0.1);
+    border: 1px solid #ffaa00;
+    border-radius: 6px;
+    padding: 12px;
+    color: #ffc433;
+    margin-bottom: 15px;
+}
+
+.alert-success {
+    background: rgba(0, 255, 159, 0.1);
+    border: 1px solid #00ff9f;
+    border-radius: 6px;
+    padding: 12px;
+    color: #66ffb8;
+    margin-bottom: 15px;
+}
+
+/* Loading Animation */
+.loading-spinner {
+    display: inline-block;
+    animation: spin 1s linear infinite;
+}
+
+@keyframes spin {
+    0% { transform: rotate(0deg); }
+    100% { transform: rotate(360deg); }
+}
+
+/* Response/Status Indicators */
+.status-indicator {
+    display: inline-block;
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    margin-right: 8px;
+    animation: pulse 2s infinite;
+}
+
+.status-indicator.critical {
+    background: #ff4d6a;
+    box-shadow: 0 0 10px rgba(255, 77, 106, 0.5);
+}
+
+.status-indicator.high {
+    background: #ffaa00;
+    box-shadow: 0 0 10px rgba(255, 170, 0, 0.5);
+}
+
+.status-indicator.medium {
+    background: #00d4ff;
+    box-shadow: 0 0 10px rgba(0, 212, 255, 0.5);
+}
+
+.status-indicator.low {
+    background: #00ff9f;
+    box-shadow: 0 0 10px rgba(0, 255, 159, 0.5);
+}
+
+@keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.5; }
+}
+
+/* Empty State */
+.empty-state {
+    text-align: center;
+    padding: 40px 20px;
+    color: var(--text-sec);
+}
+
+.empty-state-icon {
+    font-size: 48px;
+    margin-bottom: 15px;
+    opacity: 0.5;
+}
+
+.empty-state-text {
+    font-size: 14px;
+    margin-bottom: 10px;
+}
+
+/* Responsive */
+@media (max-width: 768px) {
+    .threat-score {
+        font-size: 28px;
+    }
+    
+    .threat-card {
+        padding: 15px;
+    }
+    
+    .threat-item-details {
+        flex-wrap: wrap;
+    }
+    
+    .table {
+        font-size: 12px;
+    }
+    
+    .table th, .table td {
+        padding: 8px;
+    }
+}

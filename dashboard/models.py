@@ -108,9 +108,9 @@ class Incident(models.Model):
         ('urgent', 'Urgent'),
     ]
 
-    event_type = models.ForeignKey(EventType, on_delete=models.CASCADE)
-    fit = models.ForeignKey(FIT, on_delete=models.CASCADE)
-    location = models.ForeignKey(Location, on_delete=models.CASCADE)
+    event_type = models.ForeignKey(EventType, on_delete=models.CASCADE, related_name='incident_types')
+    fit = models.ForeignKey(FIT, on_delete=models.CASCADE, related_name='fit_incidents')
+    location = models.ForeignKey(Location, on_delete=models.CASCADE, related_name='location_incidents')
     date = models.DateField()
     time = models.TimeField(blank=True, null=True)
     description = models.TextField(blank=True, null=True)
@@ -386,3 +386,33 @@ class PhotoFinderMatch(models.Model):
     def __str__(self):
         return f"Match at {self.location_name} - {self.timestamp.strftime('%Y-%m-%d %H:%M')} ({self.confidence_score:.0%})"
 
+#clandestine photo capture
+class FieldCapture(models.Model):
+    photo = models.ImageField(upload_to='field/')
+    latitude = models.FloatField(null=True, blank=True)
+    longitude = models.FloatField(null=True, blank=True)
+    description = models.TextField(blank=True)
+    classification = models.CharField(
+        max_length=20,
+        choices=[
+            ('UNCLASSIFIED', 'Unclassified'),
+            ('CONFIDENTIAL', 'Confidential'),
+            ('SECRET', 'Secret'),
+            ('TOP-SECRET', 'Top Secret'),
+        ],
+        default='UNCLASSIFIED'
+    )
+    location_name = models.CharField(max_length=200, blank=True)
+    threat_level = models.CharField(
+        max_length=20,
+        choices=[('LOW', 'Low'), ('MEDIUM', 'Medium'), ('HIGH', 'High'), ('CRITICAL', 'Critical')],
+        default='LOW'
+    )  # optional, if you use it
+    captured_at = models.DateTimeField(auto_now_add=True)
+    captured_by = models.ForeignKey(User, on_delete=models.SET_NULL, null=True, blank=True)
+
+    class Meta:
+        ordering = ['-captured_at']
+
+    def __str__(self):
+        return f"Capture {self.id} - {self.captured_at}"

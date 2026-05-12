@@ -1,0 +1,10 @@
+{% extends 'base_template/base.html' %}
+{% block content %}
+<h2>Reverse Image Search</h2>
+<form method="post" enctype="multipart/form-data">
+    {% csrf_token %}
+    <label for="image">Upload an image:</label>
+    <input type="file" name="image" accept="image/*" required>
+    <button type="submit">Search</button>
+</form>
+{% endblock %}

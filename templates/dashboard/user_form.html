@@ -3,513 +3,1250 @@
 <html lang="en">
   <head>
     <meta http-equiv="X-UA-Compatible" content="IE=edge" />
-    <title>{{ action }} User - KDF GEOINT</title>
+    <title>{{ action }} User — KDF GEOINT</title>
     <meta content="width=device-width, initial-scale=1.0, shrink-to-fit=no" name="viewport" />
-    <link rel="icon" href="{% static 'kaiadmin-lite-1.2.0/assets/img/kaiadmin/favicon.ico' %}" type="image/x-icon" />
+    <link rel="icon" href="{% static 'assets/img/logo.png' %}" type="image/png" />
 
-    <!-- Fonts and icons -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@400;500;600;700&family=Inter:wght@300;400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+
     <script src="{% static 'kaiadmin-lite-1.2.0/assets/js/plugin/webfont/webfont.min.js' %}"></script>
     <script>
       WebFont.load({
         google: { families: ["Public Sans:300,400,500,600,700"] },
         custom: {
-          families: [
-            "Font Awesome 5 Solid",
-            "Font Awesome 5 Regular",
-            "Font Awesome 5 Brands",
-            "simple-line-icons",
-          ],
+          families: ["Font Awesome 5 Solid","Font Awesome 5 Regular","Font Awesome 5 Brands","simple-line-icons"],
           urls: ["{% static 'kaiadmin-lite-1.2.0/assets/css/fonts.min.css' %}"],
         },
-        active: function () {
-          sessionStorage.fonts = true;
-        },
+        active: function () { sessionStorage.fonts = true; },
       });
     </script>
 
-    <!-- CSS Files -->
     <link rel="stylesheet" href="{% static 'kaiadmin-lite-1.2.0/assets/css/bootstrap.min.css' %}" />
     <link rel="stylesheet" href="{% static 'kaiadmin-lite-1.2.0/assets/css/plugins.min.css' %}" />
     <link rel="stylesheet" href="{% static 'kaiadmin-lite-1.2.0/assets/css/kaiadmin.min.css' %}" />
+
+    <style>
+      /* ══════════════════════════════════════════════════════════
+         TOKENS
+      ══════════════════════════════════════════════════════════ */
+      :root {
+        --bg-root:       #060d14;
+        --bg-base:       #08111a;
+        --bg-surface:    #0c1923;
+        --bg-raised:     #0f2030;
+        --bg-hover:      #122535;
+        --border-dim:    rgba(0,180,220,0.10);
+        --border-mid:    rgba(0,180,220,0.22);
+        --border-bright: rgba(0,180,220,0.45);
+        --accent:        #00c8ef;
+        --accent-dim:    rgba(0,200,239,0.10);
+        --accent-glow:   rgba(0,200,239,0.25);
+        --success:       #00e5a0;
+        --success-dim:   rgba(0,229,160,0.10);
+        --danger:        #ff4f6e;
+        --danger-dim:    rgba(255,79,110,0.10);
+        --warning:       #f5a623;
+        --warning-dim:   rgba(245,166,35,0.10);
+        --text-primary:  #ddeef8;
+        --text-secondary:#6a97b5;
+        --text-muted:    #2e5570;
+        --font-display:  'Rajdhani', sans-serif;
+        --font-body:     'Inter', sans-serif;
+        --font-mono:     'JetBrains Mono', monospace;
+        --radius:        6px;
+        --radius-lg:     10px;
+        --radius-xl:     14px;
+        --transition:    160ms ease;
+        --shadow-card:   0 4px 24px rgba(0,0,0,0.3), inset 0 1px 0 rgba(255,255,255,0.03);
+      }
+
+      *, *::before, *::after { box-sizing: border-box; }
+
+      body {
+        background: var(--bg-root);
+        color: var(--text-primary);
+        font-family: var(--font-body);
+        font-size: 14px; line-height: 1.6;
+        -webkit-font-smoothing: antialiased;
+      }
+      body::before {
+        content: ''; position: fixed; inset: 0;
+        background: repeating-linear-gradient(
+          0deg, transparent, transparent 3px,
+          rgba(0,200,239,0.011) 3px, rgba(0,200,239,0.011) 4px
+        );
+        pointer-events: none; z-index: 9998;
+      }
+
+      .main-panel { background: var(--bg-root); }
+      .container  { max-width: 100% !important; padding: 0 28px; }
+      .page-inner { padding: 28px 0 48px; }
+
+      /* ── PAGE HEADER ─────────────────────────────────────────── */
+      .page-header {
+        display: flex; align-items: flex-end; justify-content: space-between;
+        flex-wrap: wrap; gap: 14px;
+        padding-bottom: 22px; margin-bottom: 30px;
+        border-bottom: 1px solid var(--border-dim);
+        position: relative;
+      }
+      .page-header::after {
+        content: ''; position: absolute; left: 0; bottom: -1px;
+        width: 90px; height: 2px;
+        background: linear-gradient(90deg, var(--accent), transparent);
+        border-radius: 2px;
+      }
+      .ph-eyebrow {
+        font-family: var(--font-mono); font-size: 10px;
+        letter-spacing: 2.5px; text-transform: uppercase;
+        color: var(--accent); opacity: .65; margin-bottom: 7px;
+      }
+      .page-header h3 {
+        font-family: var(--font-display); font-size: 26px; font-weight: 700;
+        letter-spacing: 2.5px; text-transform: uppercase;
+        color: var(--text-primary); margin: 0; line-height: 1;
+      }
+      .page-header h3 span { color: var(--accent); }
+      .breadcrumbs {
+        display: flex; align-items: center; gap: 6px;
+        list-style: none; padding: 0; margin: 10px 0 0; flex-wrap: wrap;
+      }
+      .breadcrumbs .nav-item a, .breadcrumbs .nav-home a {
+        color: var(--text-secondary); text-decoration: none;
+        font-size: 12px; transition: color var(--transition);
+      }
+      .breadcrumbs .nav-item a:hover,
+      .breadcrumbs .nav-home a:hover { color: var(--accent); }
+      .breadcrumbs .separator { color: var(--text-muted); font-size: 10px; }
+      .sys-badge {
+        display: inline-flex; align-items: center; gap: 7px;
+        background: var(--accent-dim); border: 1px solid var(--border-mid);
+        border-radius: var(--radius); padding: 6px 14px;
+        font-family: var(--font-mono); font-size: 10px;
+        letter-spacing: 1.5px; text-transform: uppercase; color: var(--accent);
+        white-space: nowrap; flex-shrink: 0;
+      }
+      .sys-badge::before {
+        content: ''; width: 6px; height: 6px; border-radius: 50%;
+        background: var(--accent); box-shadow: 0 0 8px var(--accent);
+        animation: blink 2s infinite;
+      }
+      @keyframes blink { 0%,100%{opacity:1} 50%{opacity:.3} }
+      @keyframes fadeUp { from{opacity:0;transform:translateY(12px)} to{opacity:1;transform:translateY(0)} }
+      @keyframes fadeIn { from{opacity:0;transform:translateX(20px)} to{opacity:1;transform:translateX(0)} }
+      @keyframes fadeInBack { from{opacity:0;transform:translateX(-20px)} to{opacity:1;transform:translateX(0)} }
+
+      /* ── ALERTS ──────────────────────────────────────────────── */
+      .alert {
+        display: flex; align-items: flex-start; gap: 12px;
+        padding: 13px 16px; border-radius: var(--radius-lg);
+        border: 1px solid; margin-bottom: 20px; font-size: 13px; position: relative;
+      }
+      .alert-success { background: var(--success-dim); border-color: rgba(0,229,160,0.3); color: var(--success); }
+      .alert-danger, .alert-error { background: var(--danger-dim); border-color: rgba(255,79,110,0.3); color: var(--danger); }
+      .alert-info { background: var(--accent-dim); border-color: var(--border-mid); color: var(--accent); }
+      .alert-sm { padding: 8px 12px; font-size: 11px; border-radius: var(--radius); margin-top: 6px; margin-bottom: 0; }
+      .alert .btn-close {
+        position: absolute; top: 13px; right: 14px;
+        background: none; border: none; cursor: pointer;
+        opacity: .5; color: inherit; font-size: 12px;
+      }
+      .alert .btn-close:hover { opacity: 1; }
+
+      /* ══════════════════════════════════════════════════════════
+         WIZARD CARD
+      ══════════════════════════════════════════════════════════ */
+      .wizard-card {
+        background: var(--bg-surface);
+        border: 1px solid var(--border-dim);
+        border-radius: var(--radius-xl);
+        box-shadow: var(--shadow-card);
+        overflow: hidden;
+        max-width: 860px;
+        margin: 0 auto;
+        animation: fadeUp .35s ease both;
+      }
+
+      /* ── WIZARD HEADER ───────────────────────────────────────── */
+      .wizard-header {
+        background: var(--bg-raised);
+        border-bottom: 1px solid var(--border-dim);
+        padding: 20px 28px 0;
+      }
+      .wh-top {
+        display: flex; align-items: center; gap: 14px;
+        margin-bottom: 22px;
+      }
+      .wh-icon {
+        width: 44px; height: 44px; border-radius: var(--radius-lg); flex-shrink: 0;
+        background: var(--accent-dim); border: 1px solid var(--border-mid);
+        display: flex; align-items: center; justify-content: center;
+        color: var(--accent); font-size: 17px;
+      }
+      .wh-title {
+        font-family: var(--font-display); font-size: 16px; font-weight: 700;
+        letter-spacing: 2px; text-transform: uppercase;
+        color: var(--text-primary); margin: 0; line-height: 1;
+      }
+      .wh-subtitle {
+        font-family: var(--font-mono); font-size: 10px;
+        color: var(--text-secondary); letter-spacing: 1px; margin-top: 4px;
+      }
+
+      /* ── STEP NAV ────────────────────────────────────────────── */
+      .step-nav {
+        display: flex; align-items: flex-end; gap: 0;
+        overflow-x: auto; -webkit-overflow-scrolling: touch;
+        scrollbar-width: none;
+      }
+      .step-nav::-webkit-scrollbar { display: none; }
+
+      .step-item {
+        display: flex; flex-direction: column; align-items: center;
+        flex: 1; min-width: 80px; cursor: pointer;
+        padding: 0 8px 0;
+        position: relative;
+        user-select: none;
+      }
+
+      /* connector line between steps */
+      .step-item:not(:last-child)::after {
+        content: ''; position: absolute;
+        top: 18px; left: calc(50% + 18px);
+        width: calc(100% - 36px); height: 1px;
+        background: var(--border-dim);
+        transition: background .4s ease;
+        z-index: 0;
+      }
+      .step-item.done:not(:last-child)::after,
+      .step-item.active:not(:last-child)::after {
+        background: var(--border-mid);
+      }
+      .step-item.done:not(:last-child)::after {
+        background: var(--accent);
+      }
+
+      .step-bubble {
+        width: 36px; height: 36px; border-radius: 50%; flex-shrink: 0;
+        display: flex; align-items: center; justify-content: center;
+        font-family: var(--font-display); font-size: 14px; font-weight: 700;
+        border: 2px solid var(--border-dim);
+        background: var(--bg-surface);
+        color: var(--text-muted);
+        transition: all .3s ease;
+        position: relative; z-index: 1;
+        margin-bottom: 8px;
+      }
+      .step-item.active .step-bubble {
+        border-color: var(--accent);
+        background: var(--accent-dim);
+        color: var(--accent);
+        box-shadow: 0 0 0 4px rgba(0,200,239,0.12);
+      }
+      .step-item.done .step-bubble {
+        border-color: var(--accent);
+        background: var(--accent);
+        color: #060d14;
+      }
+      .step-item.done .step-bubble .step-num { display: none; }
+      .step-item.done .step-bubble::after {
+        content: '\f00c';
+        font-family: 'Font Awesome 5 Solid';
+        font-size: 13px;
+        font-weight: 900;
+      }
+
+      .step-label {
+        font-family: var(--font-mono); font-size: 9px;
+        letter-spacing: 1.5px; text-transform: uppercase;
+        color: var(--text-muted); text-align: center;
+        white-space: nowrap; margin-bottom: 12px;
+        transition: color .3s ease;
+      }
+      .step-item.active .step-label { color: var(--accent); }
+      .step-item.done .step-label   { color: var(--text-secondary); }
+
+      /* progress bar strip at very bottom of header */
+      .progress-track {
+        height: 3px; background: var(--border-dim);
+        margin: 0 -28px;
+        position: relative;
+      }
+      .progress-fill {
+        height: 100%; background: var(--accent);
+        border-radius: 0 2px 2px 0;
+        box-shadow: 0 0 10px rgba(0,200,239,0.5);
+        transition: width .4s cubic-bezier(.4,0,.2,1);
+      }
+
+      /* ── WIZARD BODY ─────────────────────────────────────────── */
+      .wizard-body { padding: 30px 28px 24px; }
+
+      .step-panel {
+        display: none;
+        animation: fadeIn .25s ease both;
+      }
+      .step-panel.active { display: block; }
+      .step-panel.going-back { animation: fadeInBack .25s ease both; }
+
+      /* step panel header */
+      .sp-header {
+        display: flex; align-items: center; gap: 12px;
+        margin-bottom: 24px; padding-bottom: 14px;
+        border-bottom: 1px solid var(--border-dim);
+        position: relative;
+      }
+      .sp-header::after {
+        content: ''; position: absolute; left: 0; bottom: -1px;
+        height: 2px; width: 40px;
+        background: var(--accent); border-radius: 2px;
+      }
+      .sp-icon {
+        width: 32px; height: 32px; border-radius: var(--radius);
+        background: var(--accent-dim); border: 1px solid var(--border-mid);
+        display: flex; align-items: center; justify-content: center;
+        color: var(--accent); font-size: 13px; flex-shrink: 0;
+      }
+      .sp-title {
+        font-family: var(--font-display); font-size: 14px; font-weight: 600;
+        letter-spacing: 2px; text-transform: uppercase;
+        color: var(--text-primary); margin: 0;
+      }
+      .sp-subtitle {
+        font-family: var(--font-mono); font-size: 10px;
+        color: var(--text-secondary); letter-spacing: 1px; margin-top: 2px;
+      }
+
+      /* ── FORM GROUPS ─────────────────────────────────────────── */
+      .fg-row { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+      .fg { margin-bottom: 20px; }
+      .fg:last-child { margin-bottom: 0; }
+      .fg label {
+        display: block;
+        font-family: var(--font-body); font-size: 11px; font-weight: 600;
+        letter-spacing: 0.8px; text-transform: uppercase;
+        color: var(--text-secondary); margin-bottom: 7px;
+      }
+      .fg label .req { color: var(--danger); margin-left: 2px; }
+
+      .form-control, .form-select {
+        width: 100%;
+        background: var(--bg-raised);
+        color: var(--text-primary);
+        border: 1px solid var(--border-mid);
+        border-radius: var(--radius);
+        padding: 10px 14px;
+        font-family: var(--font-body); font-size: 13px; line-height: 1.5;
+        outline: none; -webkit-appearance: none;
+        transition: border-color var(--transition), box-shadow var(--transition), background var(--transition);
+      }
+      .form-select {
+        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%236a97b5' stroke-width='1.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");
+        background-repeat: no-repeat; background-position: right 14px center;
+        padding-right: 38px; cursor: pointer;
+      }
+      .form-control:focus, .form-select:focus {
+        border-color: var(--accent);
+        box-shadow: 0 0 0 3px rgba(0,200,239,0.12);
+        background: var(--bg-hover); color: var(--text-primary);
+      }
+      .form-control::placeholder { color: var(--text-muted); }
+      .form-select option { background: #0f2030; color: #ddeef8; }
+
+      .ii-wrap { position: relative; }
+      .ii-wrap .ii {
+        position: absolute; top: 50%; left: 13px;
+        transform: translateY(-50%);
+        color: var(--text-muted); font-size: 11px; pointer-events: none;
+      }
+      .ii-wrap .form-control { padding-left: 36px; }
+
+      .pw-wrap { position: relative; }
+      .pw-wrap .form-control { padding-right: 42px; }
+      .pw-eye {
+        position: absolute; top: 50%; right: 12px;
+        transform: translateY(-50%);
+        background: none; border: none; cursor: pointer;
+        color: var(--text-muted); font-size: 12px; padding: 0;
+        transition: color var(--transition);
+      }
+      .pw-eye:hover { color: var(--accent); }
+
+      .f-hint {
+        font-size: 11px; color: var(--text-muted); margin-top: 5px;
+        display: flex; align-items: center; gap: 5px;
+      }
+      .f-hint i { font-size: 10px; }
+
+      /* strength bar */
+      .pw-bar-wrap { margin-top: 8px; }
+      .pw-bar { height: 3px; border-radius: 2px; background: var(--border-dim); overflow: hidden; margin-bottom: 4px; }
+      .pw-fill { height: 100%; width: 0%; border-radius: 2px; transition: width .3s ease, background .3s ease; }
+      .pw-lbl { font-family: var(--font-mono); font-size: 9px; letter-spacing: 1px; text-transform: uppercase; color: var(--text-muted); }
+
+      /* match hint */
+      .mh { display: none; align-items: center; gap: 5px; font-size: 11px; margin-top: 5px; }
+
+      /* ── TOGGLE SWITCHES ─────────────────────────────────────── */
+      .toggle-list { display: flex; flex-direction: column; gap: 12px; }
+      .toggle-item {
+        display: flex; align-items: flex-start; gap: 14px;
+        background: var(--bg-raised); border: 1px solid var(--border-dim);
+        border-radius: var(--radius-lg); padding: 14px 16px;
+        cursor: pointer; transition: border-color var(--transition), background var(--transition);
+      }
+      .toggle-item:hover { border-color: var(--border-mid); background: var(--bg-hover); }
+      .toggle-item input[type="checkbox"] { display: none; }
+      .toggle-knob {
+        width: 40px; height: 22px; flex-shrink: 0; border-radius: 11px;
+        background: var(--bg-root); border: 1px solid var(--border-mid);
+        position: relative; transition: background var(--transition), border-color var(--transition);
+        margin-top: 2px;
+      }
+      .toggle-knob::after {
+        content: ''; position: absolute; top: 3px; left: 3px;
+        width: 14px; height: 14px; border-radius: 50%;
+        background: var(--text-muted);
+        transition: transform var(--transition), background var(--transition);
+      }
+      .toggle-item.is-checked .toggle-knob { background: rgba(0,200,239,0.15); border-color: var(--accent); }
+      .toggle-item.is-checked .toggle-knob::after { transform: translateX(18px); background: var(--accent); box-shadow: 0 0 6px var(--accent); }
+      .toggle-text { flex: 1; }
+      .toggle-label {
+        font-family: var(--font-body); font-size: 13px; font-weight: 600;
+        color: var(--text-primary); margin-bottom: 2px;
+        display: flex; align-items: center; gap: 8px;
+      }
+      .tl-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+      .toggle-desc { font-size: 11px; color: var(--text-secondary); line-height: 1.4; }
+
+      /* ── AVATAR ──────────────────────────────────────────────── */
+      .avatar-wrap { display: flex; align-items: center; gap: 24px; flex-wrap: wrap; }
+      .av-stage { position: relative; display: inline-block; cursor: pointer; flex-shrink: 0; }
+      .av-ring {
+        width: 100px; height: 100px; border-radius: 50%;
+        border: 2px solid var(--border-mid); padding: 3px;
+        background: var(--bg-raised);
+        transition: border-color var(--transition);
+      }
+      .av-ring::before {
+        content: ''; position: absolute; inset: -6px;
+        border-radius: 50%;
+        border: 1px solid rgba(0,200,239,0.15);
+        animation: spin-ring 14s linear infinite;
+      }
+      @keyframes spin-ring { to { transform: rotate(360deg); } }
+      .av-stage:hover .av-ring { border-color: var(--accent); }
+      .av-ring img { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; display: block; }
+      .av-fallback {
+        width: 100%; height: 100%; border-radius: 50%;
+        background: var(--accent-dim);
+        display: flex; align-items: center; justify-content: center;
+        font-family: var(--font-display); font-size: 32px; font-weight: 700;
+        color: var(--accent); text-transform: uppercase;
+      }
+      .av-overlay {
+        position: absolute; inset: 3px; border-radius: 50%;
+        background: transparent;
+        display: flex; flex-direction: column;
+        align-items: center; justify-content: center; gap: 3px;
+        opacity: 0; transition: all var(--transition);
+      }
+      .av-stage:hover .av-overlay { background: rgba(6,13,20,0.72); opacity: 1; }
+      .av-overlay i { font-size: 16px; color: var(--accent); }
+      .av-overlay span { font-family: var(--font-mono); font-size: 8px; letter-spacing: 1.5px; text-transform: uppercase; color: var(--accent); }
+      .av-info { flex: 1; min-width: 180px; }
+      .av-btn {
+        display: inline-flex; align-items: center; gap: 7px;
+        padding: 8px 16px;
+        background: var(--accent-dim); border: 1px solid var(--border-mid);
+        border-radius: var(--radius);
+        font-family: var(--font-mono); font-size: 10px;
+        letter-spacing: 1.5px; text-transform: uppercase;
+        color: var(--accent); cursor: pointer;
+        transition: all var(--transition); margin-bottom: 8px;
+      }
+      .av-btn:hover { background: rgba(0,200,239,0.18); border-color: var(--border-bright); }
+
+      /* ── REVIEW PANEL ────────────────────────────────────────── */
+      .review-grid {
+        display: grid; grid-template-columns: 1fr 1fr; gap: 1px;
+        background: var(--border-dim);
+        border: 1px solid var(--border-dim);
+        border-radius: var(--radius-lg); overflow: hidden;
+        margin-bottom: 20px;
+      }
+      .review-row {
+        background: var(--bg-surface);
+        padding: 13px 16px; display: flex; align-items: center; gap: 12px;
+        transition: background var(--transition);
+      }
+      .review-row:hover { background: var(--bg-hover); }
+      .review-row-full { grid-column: 1 / -1; }
+      .rr-icon {
+        width: 26px; height: 26px; flex-shrink: 0;
+        border-radius: var(--radius);
+        background: var(--accent-dim); border: 1px solid var(--border-dim);
+        display: flex; align-items: center; justify-content: center;
+        color: var(--text-muted); font-size: 10px;
+      }
+      .rr-label { font-family: var(--font-mono); font-size: 9px; letter-spacing: 1.5px; text-transform: uppercase; color: var(--text-muted); min-width: 80px; flex-shrink: 0; }
+      .rr-value { font-size: 13px; color: var(--text-primary); flex: 1; font-weight: 500; }
+      .rr-value.mono { font-family: var(--font-mono); font-size: 12px; }
+      .review-section-label {
+        font-family: var(--font-display); font-size: 11px; font-weight: 600;
+        letter-spacing: 2px; text-transform: uppercase;
+        color: var(--text-secondary); margin: 20px 0 10px;
+        display: flex; align-items: center; gap: 10px;
+      }
+      .review-section-label::after { content: ''; flex: 1; height: 1px; background: var(--border-dim); }
+
+      /* ── WIZARD FOOTER ───────────────────────────────────────── */
+      .wizard-footer {
+        background: var(--bg-raised);
+        border-top: 1px solid var(--border-dim);
+        padding: 16px 28px;
+        display: flex; align-items: center; justify-content: space-between;
+        flex-wrap: wrap; gap: 10px;
+      }
+      .wf-left  { display: flex; align-items: center; gap: 8px; }
+      .wf-right { display: flex; align-items: center; gap: 8px; }
+
+      .step-counter {
+        font-family: var(--font-mono); font-size: 10px;
+        letter-spacing: 1.5px; text-transform: uppercase; color: var(--text-muted);
+      }
+      .step-counter span { color: var(--accent); font-weight: 700; }
+
+      .btn-back {
+        display: inline-flex; align-items: center; gap: 7px;
+        padding: 10px 18px;
+        background: transparent; border: 1px solid var(--border-mid);
+        border-radius: var(--radius);
+        font-family: var(--font-display); font-size: 11px; font-weight: 600;
+        letter-spacing: 1.5px; text-transform: uppercase;
+        color: var(--text-secondary); cursor: pointer;
+        transition: all var(--transition);
+      }
+      .btn-back:hover { background: var(--bg-hover); border-color: var(--border-bright); color: var(--text-primary); }
+      .btn-back:disabled { opacity: .35; cursor: not-allowed; pointer-events: none; }
+
+      .btn-next {
+        display: inline-flex; align-items: center; gap: 7px;
+        padding: 10px 22px;
+        background: var(--bg-raised); border: 1px solid var(--border-mid);
+        border-radius: var(--radius);
+        font-family: var(--font-display); font-size: 11px; font-weight: 600;
+        letter-spacing: 1.5px; text-transform: uppercase;
+        color: var(--text-primary); cursor: pointer;
+        transition: all var(--transition);
+      }
+      .btn-next:hover { background: var(--bg-hover); border-color: var(--accent); color: var(--accent); }
+
+      .btn-finish {
+        display: inline-flex; align-items: center; gap: 7px;
+        padding: 10px 26px;
+        background: var(--accent); border: 1px solid var(--accent);
+        border-radius: var(--radius);
+        font-family: var(--font-display); font-size: 11px; font-weight: 600;
+        letter-spacing: 1.5px; text-transform: uppercase;
+        color: #060d14; cursor: pointer;
+        box-shadow: 0 2px 14px var(--accent-glow);
+        transition: all var(--transition);
+      }
+      .btn-finish:hover { background: #22d9ff; border-color: #22d9ff; box-shadow: 0 4px 20px rgba(0,200,239,0.45); transform: translateY(-1px); }
+      .btn-finish:active { transform: translateY(0); }
+
+      /* ── FOOTER ──────────────────────────────────────────────── */
+      .footer {
+        background: var(--bg-base);
+        border-top: 1px solid var(--border-dim);
+        padding: 14px 28px;
+        font-family: var(--font-mono); font-size: 10px;
+        letter-spacing: 1.5px; text-transform: uppercase; color: var(--text-muted);
+      }
+
+      /* ══════════════════════════════════════════════════════════
+         RESPONSIVE
+      ══════════════════════════════════════════════════════════ */
+      @media (min-width: 1400px) { .container { padding: 0 40px; } .wizard-card { max-width: 920px; } }
+
+      @media (max-width: 1199px) and (min-width: 992px) { .container { padding: 0 20px; } .wizard-card { max-width: 100%; } }
+
+      @media (max-width: 991px) {
+        .container { padding: 0 16px; }
+        .page-inner { padding: 20px 0 36px; }
+        .page-header { flex-wrap: wrap; gap: 10px; }
+        .page-header h3 { font-size: 22px; }
+        .wizard-card { max-width: 100%; }
+        .wizard-body { padding: 24px 22px 20px; }
+        .wizard-header { padding: 18px 22px 0; }
+        .wizard-footer { padding: 14px 22px; }
+        .progress-track { margin: 0 -22px; }
+      }
+
+      @media (max-width: 767px) {
+        .container { padding: 0 12px; }
+        .page-inner { padding: 16px 0 28px; }
+        .page-header { flex-direction: column; align-items: flex-start; gap: 10px; }
+        .page-header h3 { font-size: 20px; letter-spacing: 2px; }
+        .sys-badge { align-self: flex-start; }
+
+        .wizard-header { padding: 16px 16px 0; }
+        .wh-icon { width: 38px; height: 38px; font-size: 15px; }
+        .wh-title { font-size: 14px; }
+
+        .step-item { min-width: 60px; padding: 0 4px; }
+        .step-bubble { width: 30px; height: 30px; font-size: 12px; }
+        .step-item:not(:last-child)::after { top: 14px; left: calc(50% + 16px); width: calc(100% - 32px); }
+        .step-label { font-size: 8px; letter-spacing: 1px; margin-bottom: 10px; }
+
+        .wizard-body { padding: 20px 16px 16px; }
+        .wizard-footer { padding: 12px 16px; gap: 8px; }
+        .progress-track { margin: 0 -16px; }
+
+        .fg-row { grid-template-columns: 1fr; gap: 0; }
+        .fg-row .fg { margin-bottom: 18px; }
+
+        .review-grid { grid-template-columns: 1fr; }
+        .review-row-full { grid-column: unset; }
+
+        .avatar-wrap { flex-direction: column; align-items: flex-start; gap: 16px; }
+        .av-ring { width: 80px; height: 80px; }
+        .av-fallback { font-size: 26px; }
+
+        .wf-left  { order: 2; width: 100%; }
+        .wf-right { order: 1; width: 100%; justify-content: flex-end; }
+        .btn-back, .btn-next, .btn-finish { flex: 1; justify-content: center; }
+
+        .footer { padding: 12px; }
+        .footer .d-flex { flex-direction: column; gap: 4px; align-items: center !important; text-align: center; }
+      }
+
+      @media (max-width: 575px) {
+        .container { padding: 0 10px; }
+        .page-header h3 { font-size: 17px; letter-spacing: 1.5px; }
+        .ph-eyebrow { font-size: 9px; }
+        .sys-badge { font-size: 9px; padding: 4px 10px; }
+
+        .wizard-header { padding: 14px 14px 0; }
+        .wh-top { gap: 10px; margin-bottom: 16px; }
+        .wh-icon { width: 34px; height: 34px; font-size: 13px; }
+        .wh-title { font-size: 12px; letter-spacing: 1.5px; }
+        .wh-subtitle { font-size: 9px; }
+
+        .step-label { display: none; }
+        .step-item { min-width: 44px; }
+        .step-bubble { width: 28px; height: 28px; font-size: 11px; margin-bottom: 10px; }
+        .step-item:not(:last-child)::after { top: 13px; left: calc(50% + 15px); }
+
+        .wizard-body { padding: 16px 14px 14px; }
+        .wizard-footer { padding: 12px 14px; }
+        .progress-track { margin: 0 -14px; }
+
+        .sp-title { font-size: 12px; letter-spacing: 1.5px; }
+        .sp-icon { width: 26px; height: 26px; font-size: 11px; }
+
+        .form-control, .form-select { font-size: 12px; padding: 9px 12px; }
+        .ii-wrap .form-control { padding-left: 32px; }
+        .ii-wrap .ii { font-size: 10px; left: 10px; }
+
+        .btn-back, .btn-next, .btn-finish { font-size: 10px; padding: 9px 12px; letter-spacing: 1px; }
+        .step-counter { font-size: 9px; }
+
+        .toggle-item { padding: 11px 12px; gap: 10px; }
+        .toggle-label { font-size: 12px; }
+        .toggle-desc { font-size: 10px; }
+        .toggle-knob { width: 36px; height: 20px; }
+        .toggle-knob::after { width: 12px; height: 12px; }
+        .toggle-item.is-checked .toggle-knob::after { transform: translateX(16px); }
+
+        .av-ring { width: 72px; height: 72px; }
+      }
+
+      @media (max-width: 430px) {
+        .container { padding: 0 8px; }
+        .page-header h3 { font-size: 15px; letter-spacing: 1px; }
+        .wizard-header { padding: 12px 12px 0; }
+        .wizard-body { padding: 14px 12px 12px; }
+        .wizard-footer { padding: 10px 12px; }
+        .progress-track { margin: 0 -12px; }
+        .btn-back, .btn-next, .btn-finish { font-size: 10px; padding: 8px 10px; }
+      }
+
+      @media (max-width: 360px) {
+        .container { padding: 0 6px; }
+        .page-header h3 { font-size: 14px; }
+        .sys-badge { font-size: 8.5px; padding: 3px 8px; }
+        .step-bubble { width: 24px; height: 24px; font-size: 10px; }
+        .step-item:not(:last-child)::after { top: 11px; left: calc(50% + 13px); }
+      }
+    </style>
   </head>
   <body>
     <div class="wrapper">
-      <!-- Sidebar -->
       {% include 'dashboard/includes/sidebar.html' %}
-      <!-- End Sidebar -->
 
       <div class="main-panel">
-        <div class="main-header">
-          <div class="main-header-logo">
-            <div class="logo-header" data-background-color="dark">
-              <a href="{% url 'dashboard:dashboard' %}" class="logo">
-                <img src="{% static 'kaiadmin-lite-1.2.0/assets/img/kaiadmin/logo_light.svg' %}" alt="navbar brand" class="navbar-brand" height="20" />
-              </a>
-              <div class="nav-toggle">
-                <button class="btn btn-toggle toggle-sidebar">
-                  <i class="gg-menu-right"></i>
-                </button>
-                <button class="btn btn-toggle sidenav-toggler">
-                  <i class="gg-menu-left"></i>
-                </button>
-              </div>
-              <button class="topbar-toggler more">
-                <i class="gg-more-vertical-alt"></i>
-              </button>
-            </div>
-          </div>
-
-          <!-- Navbar Header -->
-          <nav class="navbar navbar-header navbar-header-transparent navbar-expand-lg border-bottom">
-            <div class="container-fluid">
-              <nav class="navbar navbar-header-left navbar-expand-lg navbar-form nav-search p-0 d-none d-lg-flex">
-                <div class="input-group">
-                  <div class="input-group-prepend">
-                    <button type="submit" class="btn btn-search pe-1">
-                      <i class="fa fa-search search-icon"></i>
-                    </button>
-                  </div>
-                  <input type="text" placeholder="Search ..." class="form-control" />
-                </div>
-              </nav>
-
-              <ul class="navbar-nav topbar-nav ms-md-auto align-items-center">
-                <li class="nav-item topbar-icon dropdown hidden-caret">
-                  <a class="nav-link dropdown-toggle" href="#" id="notifDropdown" role="button" data-bs-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
-                    <i class="fa fa-bell"></i>
-                    <span class="notification">0</span>
-                  </a>
-                  <ul class="dropdown-menu notif-box animated fadeIn" aria-labelledby="notifDropdown">
-                    <li>
-                      <div class="dropdown-title">
-                        You have 0 new notifications
-                      </div>
-                    </li>
-                  </ul>
-                </li>
-                <li class="nav-item topbar-user dropdown hidden-caret">
-                  <a class="dropdown-toggle profile-pic" data-bs-toggle="dropdown" href="#" aria-expanded="false">
-                    <div class="avatar-sm">
-                      <img src="{{ user.get_profile_picture_url }}" alt="..." class="avatar-img rounded-circle" />
-                    </div>
-                    <span class="profile-username">
-                      <span class="op-7">Hi,</span>
-                      <span class="fw-bold">{{ user.get_full_name|default:user.username|default:"User" }}</span>
-                    </span>
-                  </a>
-                  <ul class="dropdown-menu dropdown-user animated fadeIn">
-                    <div class="dropdown-user-scroll scrollbar-outer">
-                      <li>
-                        <div class="user-box">
-                          <div class="avatar-lg">
-                            <img src="{{ user.get_profile_picture_url }}" alt="image profile" class="avatar-img rounded" />
-                          </div>
-                          <div class="u-text">
-                            <h4>{{ user.get_full_name|default:user.username }}</h4>
-                            <p class="text-muted">{{ user.email }}</p>
-                            <a href="{% url 'account:profile_settings' %}" class="btn btn-xs btn-secondary btn-sm">View Profile</a>
-                          </div>
-                        </div>
-                      </li>
-                      <li>
-                        <div class="dropdown-divider"></div>
-                        <a class="dropdown-item" href="{% url 'account:profile_settings' %}">My Profile</a>
-                        <a class="dropdown-item" href="{% url 'account:profile_settings' %}">Account Setting</a>
-                        <div class="dropdown-divider"></div>
-                        <a class="dropdown-item" href="{% url 'account:logout' %}">Logout</a>
-                      </li>
-                    </div>
-                  </ul>
-                </li>
-              </ul>
-            </div>
-          </nav>
-          <!-- End Navbar -->
-        </div>
+        {% include 'dashboard/includes/header.html' %}
 
         <div class="container">
           <div class="page-inner">
-            <!-- Page Header -->
+
+            <!-- PAGE HEADER -->
             <div class="page-header">
-              <h3 class="fw-bold mb-3">
-                <i class="fas fa-user me-2"></i>{{ action }} User
-              </h3>
-              <ul class="breadcrumbs mb-3">
-                <li class="nav-home">
-                  <a href="{% url 'dashboard:dashboard' %}">
-                    <i class="icon-home"></i>
-                  </a>
-                </li>
-                <li class="separator">
-                  <i class="icon-arrow-right"></i>
-                </li>
-                <li class="nav-item">
-                  <a href="{% url 'dashboard:users_list' %}">Users</a>
-                </li>
-                <li class="separator">
-                  <i class="icon-arrow-right"></i>
-                </li>
-                <li class="nav-item">
-                  <a href="#">{{ action }}</a>
-                </li>
-              </ul>
+              <div>
+                <div class="ph-eyebrow">KDF GEOINT / Admin / Users</div>
+                <h3>{{ action }} <span>User</span></h3>
+                <ul class="breadcrumbs">
+                  <li class="nav-home"><a href="{% url 'dashboard:dashboard' %}"><i class="icon-home"></i></a></li>
+                  <li class="separator"><i class="icon-arrow-right"></i></li>
+                  <li class="nav-item"><a href="{% url 'dashboard:users_list' %}">Users</a></li>
+                  <li class="separator"><i class="icon-arrow-right"></i></li>
+                  <li class="nav-item"><a href="#">{{ action }}</a></li>
+                </ul>
+              </div>
+              <span class="sys-badge">{% if action == "Add" %}New Record{% else %}Edit Mode{% endif %}</span>
             </div>
 
-            <!-- Messages -->
+            <!-- ALERTS -->
             {% if messages %}
               {% for message in messages %}
                 <div class="alert alert-{{ message.tags }} alert-dismissible fade show" role="alert">
                   {{ message }}
-                  <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                  <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close">
+                    <i class="fa fa-times"></i>
+                  </button>
                 </div>
               {% endfor %}
             {% endif %}
 
-            <!-- User Form -->
-            <div class="row">
-              <div class="col-lg-8 mx-auto">
-                <div class="card shadow-sm">
-                  <div class="card-header bg-primary text-white">
-                    <div class="d-flex align-items-center">
-                      <div class="icon-circle bg-white text-primary me-3" style="width: 45px; height: 45px; border-radius: 50%; display: flex; align-items: center; justify-content: center;">
-                        <i class="fas fa-user-plus fa-lg"></i>
-                      </div>
+            <!-- WIZARD CARD -->
+            <div class="wizard-card">
+
+              <!-- WIZARD HEADER -->
+              <div class="wizard-header">
+                <div class="wh-top">
+                  <div class="wh-icon">
+                    {% if action == "Add" %}<i class="fa fa-user-plus"></i>
+                    {% else %}<i class="fa fa-user-edit"></i>{% endif %}
+                  </div>
+                  <div>
+                    <div class="wh-title">{{ action }} Operator Account</div>
+                    <div class="wh-subtitle">Complete each step to {% if action == "Add" %}register{% else %}update{% endif %} the operator</div>
+                  </div>
+                </div>
+
+                <!-- STEP NAV -->
+                <div class="step-nav" id="stepNav">
+                  <div class="step-item active" data-step="1" onclick="jumpStep(1)">
+                    <div class="step-bubble"><span class="step-num">1</span></div>
+                    <div class="step-label">Credentials</div>
+                  </div>
+                  <div class="step-item" data-step="2" onclick="jumpStep(2)">
+                    <div class="step-bubble"><span class="step-num">2</span></div>
+                    <div class="step-label">Personal</div>
+                  </div>
+                  <div class="step-item" data-step="3" onclick="jumpStep(3)">
+                    <div class="step-bubble"><span class="step-num">3</span></div>
+                    <div class="step-label">Security</div>
+                  </div>
+                  <div class="step-item" data-step="4" onclick="jumpStep(4)">
+                    <div class="step-bubble"><span class="step-num">4</span></div>
+                    <div class="step-label">Role</div>
+                  </div>
+                  <div class="step-item" data-step="5" onclick="jumpStep(5)">
+                    <div class="step-bubble"><span class="step-num">5</span></div>
+                    <div class="step-label">Photo</div>
+                  </div>
+                  <div class="step-item" data-step="6" onclick="jumpStep(6)">
+                    <div class="step-bubble"><span class="step-num">6</span></div>
+                    <div class="step-label">Review</div>
+                  </div>
+                </div>
+
+                <!-- PROGRESS STRIP -->
+                <div class="progress-track">
+                  <div class="progress-fill" id="progressFill" style="width:16.66%;"></div>
+                </div>
+              </div>
+
+              <!-- WIZARD BODY -->
+              <div class="wizard-body">
+                <form method="post" enctype="multipart/form-data" id="userForm">
+                  {% csrf_token %}
+
+                  <!-- ── STEP 1: Credentials ──────────────────── -->
+                  <div class="step-panel active" id="step1">
+                    <div class="sp-header">
+                      <div class="sp-icon"><i class="fa fa-at"></i></div>
                       <div>
-                        <h4 class="card-title mb-0">{{ action }} User Account</h4>
-                        <small class="opacity-75">Complete all required fields marked with *</small>
+                        <div class="sp-title">Account Credentials</div>
+                        <div class="sp-subtitle">Login username and email address</div>
+                      </div>
+                    </div>
+                    <div class="fg-row">
+                      <div class="fg">
+                        <label>Username <span class="req">*</span></label>
+                        <div class="ii-wrap">
+                          <i class="fa fa-at ii"></i>
+                          <input type="text" name="username" id="f_username" class="form-control"
+                                 value="{{ form.username.value|default:'' }}"
+                                 placeholder="johndoe" required />
+                        </div>
+                        {% if form.username.errors %}
+                          <div class="alert alert-danger alert-sm"><i class="fa fa-exclamation-circle"></i> {{ form.username.errors.0 }}</div>
+                        {% endif %}
+                        <div class="f-hint"><i class="fa fa-info-circle"></i> Unique login identifier</div>
+                      </div>
+                      <div class="fg">
+                        <label>Email Address <span class="req">*</span></label>
+                        <div class="ii-wrap">
+                          <i class="fa fa-envelope ii"></i>
+                          <input type="email" name="email" id="f_email" class="form-control"
+                                 value="{{ form.email.value|default:'' }}"
+                                 placeholder="operator@kdf.mil" required />
+                        </div>
+                        {% if form.email.errors %}
+                          <div class="alert alert-danger alert-sm"><i class="fa fa-exclamation-circle"></i> {{ form.email.errors.0 }}</div>
+                        {% endif %}
+                        <div class="f-hint"><i class="fa fa-info-circle"></i> Official contact address</div>
                       </div>
                     </div>
                   </div>
-                  <div class="card-body p-4">
-                    <form method="post" enctype="multipart/form-data" id="userForm">
-                      {% csrf_token %}
-                      
-                      <!-- Account Information Section -->
-                      <div class="mb-4">
-                        <h5 class="border-bottom pb-2 mb-3">
-                          <i class="fas fa-user-circle text-primary me-2"></i>Account Information
-                        </h5>
-                        
-                        <div class="row g-3">
-                          <div class="col-md-6">
-                            <div class="form-group">
-                              <label class="form-label fw-bold">
-                                <i class="fas fa-user text-muted me-1"></i>Username *
-                              </label>
-                              <div class="input-group">
-                                <span class="input-group-text bg-light"><i class="fas fa-at"></i></span>
-                                <input type="text" name="username" class="form-control" value="{{ form.username.value|default:'' }}" placeholder="johndoe" required>
-                              </div>
-                              {% if form.username.errors %}
-                                <div class="alert alert-danger alert-sm mt-2 py-1">
-                                  <i class="fas fa-exclamation-circle me-1"></i>{{ form.username.errors.0 }}
-                                </div>
-                              {% endif %}
-                              <small class="form-text text-muted">Unique identifier for login</small>
-                            </div>
-                          </div>
-                          
-                          <div class="col-md-6">
-                            <div class="form-group">
-                              <label class="form-label fw-bold">
-                                <i class="fas fa-envelope text-muted me-1"></i>Email Address *
-                              </label>
-                              <div class="input-group">
-                                <span class="input-group-text bg-light"><i class="fas fa-envelope"></i></span>
-                                <input type="email" name="email" class="form-control" value="{{ form.email.value|default:'' }}" placeholder="user@kdfgeoint.mil" required>
-                              </div>
-                              {% if form.email.errors %}
-                                <div class="alert alert-danger alert-sm mt-2 py-1">
-                                  <i class="fas fa-exclamation-circle me-1"></i>{{ form.email.errors.0 }}
-                                </div>
-                              {% endif %}
-                              <small class="form-text text-muted">Official contact email</small>
-                            </div>
-                          </div>
-                        </div>
-                      </div>
 
-                      <!-- Personal Information Section -->
-                      <div class="mb-4">
-                        <h5 class="border-bottom pb-2 mb-3">
-                          <i class="fas fa-id-card text-primary me-2"></i>Personal Information
-                        </h5>
-                        
-                        <div class="row g-3">
-                          <div class="col-md-6">
-                            <div class="form-group">
-                              <label class="form-label fw-bold">
-                                <i class="fas fa-signature text-muted me-1"></i>First Name
-                              </label>
-                              <input type="text" name="first_name" class="form-control" value="{{ form.first_name.value|default:'' }}" placeholder="John">
-                              {% if form.first_name.errors %}
-                                <div class="alert alert-danger alert-sm mt-2 py-1">{{ form.first_name.errors.0 }}</div>
-                              {% endif %}
-                            </div>
-                          </div>
-                          
-                          <div class="col-md-6">
-                            <div class="form-group">
-                              <label class="form-label fw-bold">
-                                <i class="fas fa-signature text-muted me-1"></i>Last Name
-                              </label>
-                              <input type="text" name="last_name" class="form-control" value="{{ form.last_name.value|default:'' }}" placeholder="Doe">
-                              {% if form.last_name.errors %}
-                                <div class="alert alert-danger alert-sm mt-2 py-1">{{ form.last_name.errors.0 }}</div>
-                              {% endif %}
-                            </div>
-                          </div>
+                  <!-- ── STEP 2: Personal ────────────────────── -->
+                  <div class="step-panel" id="step2">
+                    <div class="sp-header">
+                      <div class="sp-icon"><i class="fa fa-id-card"></i></div>
+                      <div>
+                        <div class="sp-title">Personal Information</div>
+                        <div class="sp-subtitle">Operator display name</div>
+                      </div>
+                    </div>
+                    <div class="fg-row">
+                      <div class="fg">
+                        <label>First Name</label>
+                        <div class="ii-wrap">
+                          <i class="fa fa-user ii"></i>
+                          <input type="text" name="first_name" id="f_first_name" class="form-control"
+                                 value="{{ form.first_name.value|default:'' }}" placeholder="John" />
                         </div>
+                        {% if form.first_name.errors %}
+                          <div class="alert alert-danger alert-sm">{{ form.first_name.errors.0 }}</div>
+                        {% endif %}
                       </div>
-
-                      <!-- Security Section -->
-                      <div class="mb-4">
-                        <h5 class="border-bottom pb-2 mb-3">
-                          <i class="fas fa-lock text-primary me-2"></i>Security & Password
-                        </h5>
-                        
-                        <div class="row g-3">
-                          <div class="col-md-6">
-                            <div class="form-group">
-                              <label class="form-label fw-bold">
-                                <i class="fas fa-key text-muted me-1"></i>Password{% if action == 'Add' %} *{% endif %}
-                              </label>
-                              <div class="input-group">
-                                <span class="input-group-text bg-light"><i class="fas fa-lock"></i></span>
-                                <input type="password" name="password1" id="password1" class="form-control" placeholder="Enter secure password" {% if action == 'Add' %}required{% endif %}>
-                                <button class="btn btn-outline-secondary" type="button" onclick="togglePassword('password1')">
-                                  <i class="fas fa-eye"></i>
-                                </button>
-                              </div>
-                              {% if form.password1.errors %}
-                                <div class="alert alert-danger alert-sm mt-2 py-1">{{ form.password1.errors.0 }}</div>
-                              {% endif %}
-                              {% if action == 'Edit' %}
-                                <small class="form-text text-muted"><i class="fas fa-info-circle"></i> Leave blank to keep current password</small>
-                              {% else %}
-                                <small class="form-text text-muted"><i class="fas fa-shield-alt"></i> Min 8 characters, mix of letters & numbers</small>
-                              {% endif %}
-                            </div>
-                          </div>
-                          
-                          <div class="col-md-6">
-                            <div class="form-group">
-                              <label class="form-label fw-bold">
-                                <i class="fas fa-check-double text-muted me-1"></i>Confirm Password{% if action == 'Add' %} *{% endif %}
-                              </label>
-                              <div class="input-group">
-                                <span class="input-group-text bg-light"><i class="fas fa-lock"></i></span>
-                                <input type="password" name="password2" id="password2" class="form-control" placeholder="Re-enter password" {% if action == 'Add' %}required{% endif %}>
-                                <button class="btn btn-outline-secondary" type="button" onclick="togglePassword('password2')">
-                                  <i class="fas fa-eye"></i>
-                                </button>
-                              </div>
-                              {% if form.password2.errors %}
-                                <div class="alert alert-danger alert-sm mt-2 py-1">{{ form.password2.errors.0 }}</div>
-                              {% endif %}
-                            </div>
-                          </div>
+                      <div class="fg">
+                        <label>Last Name</label>
+                        <div class="ii-wrap">
+                          <i class="fa fa-user ii"></i>
+                          <input type="text" name="last_name" id="f_last_name" class="form-control"
+                                 value="{{ form.last_name.value|default:'' }}" placeholder="Doe" />
                         </div>
+                        {% if form.last_name.errors %}
+                          <div class="alert alert-danger alert-sm">{{ form.last_name.errors.0 }}</div>
+                        {% endif %}
                       </div>
-
-                      <!-- Role & Permissions Section -->
-                      <div class="mb-4">
-                        <h5 class="border-bottom pb-2 mb-3">
-                          <i class="fas fa-user-shield text-primary me-2"></i>Role & Permissions
-                        </h5>
-                        
-                        <div class="row g-3">
-                          <div class="col-md-6">
-                            <div class="form-group">
-                              <label class="form-label fw-bold">
-                                <i class="fas fa-user-tag text-muted me-1"></i>User Role *
-                              </label>
-                              <select name="role" class="form-select" required>
-                                <option value="">Select role...</option>
-                                <option value="admin" {% if form.role.value == 'admin' %}selected{% endif %}>
-                                  <i class="fas fa-crown"></i> Administrator - Full system access
-                                </option>
-                                <option value="analyst" {% if form.role.value == 'analyst' %}selected{% endif %}>
-                                  <i class="fas fa-chart-line"></i> Analyst - Data analysis & reports
-                                </option>
-                                <option value="operator" {% if form.role.value == 'operator' %}selected{% endif %}>
-                                  <i class="fas fa-tasks"></i> Operator - Daily operations
-                                </option>
-                                <option value="viewer" {% if form.role.value == 'viewer' %}selected{% endif %}>
-                                  <i class="fas fa-eye"></i> Viewer - Read-only access
-                                </option>
-                              </select>
-                              {% if form.role.errors %}
-                                <div class="alert alert-danger alert-sm mt-2 py-1">{{ form.role.errors.0 }}</div>
-                              {% endif %}
-                              <small class="form-text text-muted">Determines access level and permissions</small>
-                            </div>
-                          </div>
-                          
-                          <div class="col-md-6">
-                            <div class="form-group">
-                              <label class="form-label fw-bold mb-3">
-                                <i class="fas fa-cog text-muted me-1"></i>Account Status
-                              </label>
-                              
-                              <div class="form-check form-switch mb-2">
-                                <input type="checkbox" name="is_active" class="form-check-input" id="is_active" {% if form.is_active.value %}checked{% endif %} style="width: 3em; height: 1.5em;">
-                                <label class="form-check-label ms-2" for="is_active">
-                                  <i class="fas fa-toggle-on text-success"></i> <strong>Active Account</strong>
-                                  <br><small class="text-muted">User can log in and access the system</small>
-                                </label>
-                              </div>
-                              
-                              <div class="form-check form-switch">
-                                <input type="checkbox" name="is_staff" class="form-check-input" id="is_staff" {% if form.is_staff.value %}checked{% endif %} style="width: 3em; height: 1.5em;">
-                                <label class="form-check-label ms-2" for="is_staff">
-                                  <i class="fas fa-user-shield text-primary"></i> <strong>Staff Status</strong>
-                                  <br><small class="text-muted">Access to admin panel and advanced features</small>
-                                </label>
-                              </div>
-                            </div>
-                          </div>
-                        </div>
-                      </div>
-
-                      <!-- Profile Picture Section -->
-                      <div class="mb-4">
-                        <h5 class="border-bottom pb-2 mb-3">
-                          <i class="fas fa-image text-primary me-2"></i>Profile Picture
-                        </h5>
-                        
-                        <div class="row align-items-center">
-                          <div class="col-md-6">
-                            <div class="form-group">
-                              <label class="form-label fw-bold">
-                                <i class="fas fa-camera text-muted me-1"></i>Upload Photo
-                              </label>
-                              <input type="file" name="profile_picture" class="form-control" accept="image/*" id="profilePictureInput">
-                              {% if form.profile_picture.errors %}
-                                <div class="alert alert-danger alert-sm mt-2 py-1">{{ form.profile_picture.errors.0 }}</div>
-                              {% endif %}
-                              <small class="form-text text-muted">
-                                <i class="fas fa-info-circle"></i> Supported: JPG, PNG (max 2MB)
-                              </small>
-                            </div>
-                          </div>
-                          
-                          <div class="col-md-6 text-center">
-                            <div class="profile-preview">
-                              {% if user_obj.profile_picture %}
-                                <img src="{{ user_obj.get_profile_picture_url }}" alt="Current Profile" class="rounded-circle border border-3 border-primary shadow" style="width: 120px; height: 120px; object-fit: cover;" id="profilePreview">
-                              {% else %}
-                                <div class="bg-light rounded-circle border border-3 border-secondary d-inline-flex align-items-center justify-content-center" style="width: 120px; height: 120px;" id="profilePreview">
-                                  <i class="fas fa-user fa-3x text-muted"></i>
-                                </div>
-                              {% endif %}
-                              <div class="mt-2">
-                                <small class="text-muted">Profile Preview</small>
-                              </div>
-                            </div>
-                          </div>
-                        </div>
-                      </div>
-
-                      <!-- Action Buttons -->
-                      <div class="d-flex justify-content-between align-items-center pt-3 border-top">
-                        <a href="{% url 'dashboard:users_list' %}" class="btn btn-lg btn-outline-secondary">
-                          <i class="fas fa-arrow-left me-2"></i>Back to Users
-                        </a>
-                        <button type="submit" class="btn btn-lg btn-primary px-5">
-                          <i class="fas fa-save me-2"></i>{{ action }} User
-                        </button>
-                      </div>
-                    </form>
+                    </div>
                   </div>
+
+                  <!-- ── STEP 3: Security ────────────────────── -->
+                  <div class="step-panel" id="step3">
+                    <div class="sp-header">
+                      <div class="sp-icon"><i class="fa fa-lock"></i></div>
+                      <div>
+                        <div class="sp-title">Security &amp; Password</div>
+                        <div class="sp-subtitle">{% if action == "Edit" %}Leave blank to keep current password{% else %}Set a strong password{% endif %}</div>
+                      </div>
+                    </div>
+                    <div class="fg-row">
+                      <div class="fg">
+                        <label>Password{% if action == 'Add' %} <span class="req">*</span>{% endif %}</label>
+                        <div class="pw-wrap">
+                          <input type="password" name="password1" id="password1" class="form-control"
+                                 placeholder="Enter secure password"
+                                 oninput="checkStrength(this.value)"
+                                 {% if action == 'Add' %}required{% endif %} />
+                          <button type="button" class="pw-eye" onclick="togglePw('password1',this)"><i class="fa fa-eye"></i></button>
+                        </div>
+                        <div class="pw-bar-wrap">
+                          <div class="pw-bar"><div class="pw-fill" id="pwFill"></div></div>
+                          <span class="pw-lbl" id="pwLbl">— Enter a password</span>
+                        </div>
+                        {% if form.password1.errors %}
+                          <div class="alert alert-danger alert-sm">{{ form.password1.errors.0 }}</div>
+                        {% endif %}
+                        <div class="f-hint"><i class="fa fa-shield-alt"></i> Min 8 chars, mixed case &amp; numbers</div>
+                      </div>
+                      <div class="fg">
+                        <label>Confirm Password{% if action == 'Add' %} <span class="req">*</span>{% endif %}</label>
+                        <div class="pw-wrap">
+                          <input type="password" name="password2" id="password2" class="form-control"
+                                 placeholder="Re-enter password"
+                                 oninput="checkMatch()"
+                                 {% if action == 'Add' %}required{% endif %} />
+                          <button type="button" class="pw-eye" onclick="togglePw('password2',this)"><i class="fa fa-eye"></i></button>
+                        </div>
+                        {% if form.password2.errors %}
+                          <div class="alert alert-danger alert-sm">{{ form.password2.errors.0 }}</div>
+                        {% endif %}
+                        <div class="mh" id="mhNo" style="color:var(--danger);"><i class="fa fa-times-circle"></i> Passwords do not match</div>
+                        <div class="mh" id="mhYes" style="color:var(--success);"><i class="fa fa-check-circle"></i> Passwords match</div>
+                      </div>
+                    </div>
+                  </div>
+
+                  <!-- ── STEP 4: Role & Status ───────────────── -->
+                  <div class="step-panel" id="step4">
+                    <div class="sp-header">
+                      <div class="sp-icon"><i class="fa fa-shield-alt"></i></div>
+                      <div>
+                        <div class="sp-title">Role &amp; Permissions</div>
+                        <div class="sp-subtitle">Access level and account status</div>
+                      </div>
+                    </div>
+                    <div class="fg-row">
+                      <div class="fg">
+                        <label>User Role <span class="req">*</span></label>
+                        <select name="role" id="f_role" class="form-select" required>
+                          <option value="">— Select role —</option>
+                          <option value="admin"    {% if form.role.value == 'admin'    %}selected{% endif %}>Admin — Full system access</option>
+                          <!-- <option value="analyst"  {% if form.role.value == 'analyst'  %}selected{% endif %}>Analyst — Data &amp; reports</option> -->
+                          <option value="editor" {% if form.role.value == 'editor' %}selected{% endif %}>Editor | FIT — Daily operations</option>
+                          <option value="viewer"   {% if form.role.value == 'viewer'   %}selected{% endif %}>Viewer — Read-only access</option>
+                        </select>
+                        {% if form.role.errors %}
+                          <div class="alert alert-danger alert-sm">{{ form.role.errors.0 }}</div>
+                        {% endif %}
+                        <div class="f-hint"><i class="fa fa-info-circle"></i> Determines access level</div>
+                      </div>
+                      <div class="fg">
+                        <label>Account Status</label>
+                        <div class="toggle-list">
+                          <label class="toggle-item {% if form.is_active.value %}is-checked{% endif %}" id="toggleActive">
+                            <input type="checkbox" name="is_active" id="is_active" {% if form.is_active.value %}checked{% endif %} onchange="syncTgl('toggleActive',this)" />
+                            <div class="toggle-text">
+                              <div class="toggle-label"><span class="tl-dot" style="background:var(--success);"></span>Active Account<div class="toggle-knob"></div></div>
+                              <div class="toggle-desc">User can log in and access the system</div>
+                            </div>
+                          </label>
+                          <label class="toggle-item {% if form.is_staff.value %}is-checked{% endif %}" id="toggleStaff">
+                            <input type="checkbox" name="is_staff" id="is_staff" {% if form.is_staff.value %}checked{% endif %} onchange="syncTgl('toggleStaff',this)" />
+                            <div class="toggle-text">
+                              <div class="toggle-label"><span class="tl-dot" style="background:var(--accent);"></span>Staff Status<div class="toggle-knob"></div></div>
+                              <div class="toggle-desc">Access to admin panel and advanced features</div>
+                            </div>
+                          </label>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
+                  <!-- ── STEP 5: Profile Photo ───────────────── -->
+                  <div class="step-panel" id="step5">
+                    <div class="sp-header">
+                      <div class="sp-icon"><i class="fa fa-camera"></i></div>
+                      <div>
+                        <div class="sp-title">Profile Photo</div>
+                        <div class="sp-subtitle">Optional — operator identification image</div>
+                      </div>
+                    </div>
+                    <div class="avatar-wrap">
+                      <label for="profilePictureInput" style="cursor:pointer; display:contents;">
+                        <div class="av-stage">
+                          <div class="av-ring">
+                            {% if user_obj.profile_picture %}
+                              <img src="{{ user_obj.get_profile_picture_url }}" alt="Profile" id="profilePreview" />
+                            {% else %}
+                              <div class="av-fallback" id="profilePreview">{{ user_obj.username|first|upper|default:"?" }}</div>
+                            {% endif %}
+                          </div>
+                          <div class="av-overlay"><i class="fa fa-camera"></i><span>Change</span></div>
+                        </div>
+                      </label>
+                      <div class="av-info">
+                        <label for="profilePictureInput" class="av-btn"><i class="fa fa-upload"></i> Upload Photo</label>
+                        <input type="file" name="profile_picture" id="profilePictureInput"
+                               accept="image/*" style="display:none;"
+                               onchange="previewAvatar(event)" />
+                        {% if form.profile_picture.errors %}
+                          <div class="alert alert-danger alert-sm" style="margin-top:6px;">{{ form.profile_picture.errors.0 }}</div>
+                        {% endif %}
+                        <div class="f-hint"><i class="fa fa-info-circle"></i> JPG or PNG · Max 2 MB</div>
+                        <div class="f-hint" style="margin-top:4px;"><i class="fa fa-forward"></i> You can skip this step</div>
+                      </div>
+                    </div>
+                  </div>
+
+                  <!-- ── STEP 6: Review ──────────────────────── -->
+                  <div class="step-panel" id="step6">
+                    <div class="sp-header">
+                      <div class="sp-icon"><i class="fa fa-clipboard-check"></i></div>
+                      <div>
+                        <div class="sp-title">Review &amp; Confirm</div>
+                        <div class="sp-subtitle">Verify all details before submitting</div>
+                      </div>
+                    </div>
+
+                    <div class="review-section-label">Account Details</div>
+                    <div class="review-grid">
+                      <div class="review-row">
+                        <div class="rr-icon"><i class="fa fa-at"></i></div>
+                        <span class="rr-label">Username</span>
+                        <span class="rr-value mono" id="rv_username">—</span>
+                      </div>
+                      <div class="review-row">
+                        <div class="rr-icon"><i class="fa fa-envelope"></i></div>
+                        <span class="rr-label">Email</span>
+                        <span class="rr-value mono" id="rv_email">—</span>
+                      </div>
+                      <div class="review-row">
+                        <div class="rr-icon"><i class="fa fa-user"></i></div>
+                        <span class="rr-label">First Name</span>
+                        <span class="rr-value" id="rv_first">—</span>
+                      </div>
+                      <div class="review-row">
+                        <div class="rr-icon"><i class="fa fa-user"></i></div>
+                        <span class="rr-label">Last Name</span>
+                        <span class="rr-value" id="rv_last">—</span>
+                      </div>
+                    </div>
+
+                    <div class="review-section-label">Access &amp; Status</div>
+                    <div class="review-grid">
+                      <div class="review-row">
+                        <div class="rr-icon"><i class="fa fa-shield-alt"></i></div>
+                        <span class="rr-label">Role</span>
+                        <span class="rr-value" id="rv_role">—</span>
+                      </div>
+                      <div class="review-row">
+                        <div class="rr-icon"><i class="fa fa-lock"></i></div>
+                        <span class="rr-label">Password</span>
+                        <span class="rr-value mono" id="rv_pw">—</span>
+                      </div>
+                      <div class="review-row">
+                        <div class="rr-icon"><i class="fa fa-circle"></i></div>
+                        <span class="rr-label">Active</span>
+                        <span class="rr-value" id="rv_active">—</span>
+                      </div>
+                      <div class="review-row">
+                        <div class="rr-icon"><i class="fa fa-user-shield"></i></div>
+                        <span class="rr-label">Staff</span>
+                        <span class="rr-value" id="rv_staff">—</span>
+                      </div>
+                    </div>
+                  </div>
+
+                </form>
+              </div><!-- /wizard-body -->
+
+              <!-- WIZARD FOOTER -->
+              <div class="wizard-footer">
+                <div class="wf-left">
+                  <span class="step-counter">Step <span id="stepNum">1</span> of <span>6</span></span>
+                </div>
+                <div class="wf-right">
+                  <button type="button" class="btn-back" id="btnBack" onclick="goStep(-1)" disabled>
+                    <i class="fa fa-arrow-left"></i> Back
+                  </button>
+                  <button type="button" class="btn-next" id="btnNext" onclick="goStep(1)">
+                    Next <i class="fa fa-arrow-right"></i>
+                  </button>
+                  <button type="submit" class="btn-finish" id="btnFinish" form="userForm" style="display:none;">
+                    <i class="fa fa-check"></i> {{ action }} Operator
+                  </button>
                 </div>
               </div>
-            </div>
+
+            </div><!-- /wizard-card -->
 
           </div>
         </div>
 
         <footer class="footer">
-          <div class="container-fluid d-flex justify-content-between">
-            <div class="copyright">
-              2025, made with <i class="fa fa-heart heart text-danger"></i> by KDF GEOINT
-            </div>
+          <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
+            <span>© 2026 KDF GEOINT Operations Center</span>
+            <span>Restricted — Authorised Personnel Only</span>
           </div>
         </footer>
       </div>
     </div>
 
-    <!-- Core JS Files -->
     <script src="{% static 'kaiadmin-lite-1.2.0/assets/js/core/jquery-3.7.1.min.js' %}"></script>
     <script src="{% static 'kaiadmin-lite-1.2.0/assets/js/core/popper.min.js' %}"></script>
     <script src="{% static 'kaiadmin-lite-1.2.0/assets/js/core/bootstrap.min.js' %}"></script>
-
-    <!-- jQuery Scrollbar -->
     <script src="{% static 'kaiadmin-lite-1.2.0/assets/js/plugin/jquery-scrollbar/jquery.scrollbar.min.js' %}"></script>
-
-    <!-- Kaiadmin JS -->
     <script src="{% static 'kaiadmin-lite-1.2.0/assets/js/kaiadmin.min.js' %}"></script>
 
     <script>
-      // Password visibility toggle
-      function togglePassword(fieldId) {
-        const field = document.getElementById(fieldId);
-        const icon = event.currentTarget.querySelector('i');
-        
-        if (field.type === 'password') {
-          field.type = 'text';
-          icon.classList.remove('fa-eye');
-          icon.classList.add('fa-eye-slash');
-        } else {
-          field.type = 'password';
-          icon.classList.remove('fa-eye-slash');
-          icon.classList.add('fa-eye');
-        }
+      /* ══════════════════════════════════════════════════════════
+         WIZARD STATE
+      ══════════════════════════════════════════════════════════ */
+      var TOTAL   = 6;
+      var current = 1;
+
+      /* ── navigate ────────────────────────────────────────────── */
+      function goStep(dir) {
+        if (dir === 1 && !validateStep(current)) return;
+        var target = current + dir;
+        if (target < 1 || target > TOTAL) return;
+        renderStep(target, dir);
       }
 
-      // Profile picture preview
-      document.getElementById('profilePictureInput')?.addEventListener('change', function(e) {
-        const file = e.target.files[0];
-        if (file) {
-          const reader = new FileReader();
-          reader.onload = function(e) {
-            const preview = document.getElementById('profilePreview');
-            preview.innerHTML = `<img src="${e.target.result}" class="rounded-circle border border-3 border-primary shadow" style="width: 120px; height: 120px; object-fit: cover;">`;
-          };
-          reader.readAsDataURL(file);
-        }
-      });
+      function jumpStep(n) {
+        /* only allow jumping to done steps */
+        if (n >= current) return;
+        renderStep(n, -1);
+      }
 
-      // Form validation
-      document.getElementById('userForm')?.addEventListener('submit', function(e) {
-        const password1 = document.getElementById('password1');
-        const password2 = document.getElementById('password2');
-        
-        if (password1?.value && password2?.value) {
-          if (password1.value !== password2.value) {
-            e.preventDefault();
-            alert('Passwords do not match!');
-            password2.focus();
-            return false;
+      function renderStep(target, dir) {
+        var prev = document.getElementById('step' + current);
+        var next = document.getElementById('step' + target);
+
+        prev.classList.remove('active');
+        next.classList.remove('going-back');
+        if (dir < 0) next.classList.add('going-back');
+        next.classList.add('active');
+
+        /* bubble states */
+        document.querySelectorAll('.step-item').forEach(function(el) {
+          var s = parseInt(el.getAttribute('data-step'));
+          el.classList.remove('active', 'done');
+          if (s === target)  el.classList.add('active');
+          if (s < target)    el.classList.add('done');
+        });
+
+        /* progress fill */
+        document.getElementById('progressFill').style.width =
+          (target / TOTAL * 100).toFixed(2) + '%';
+
+        /* counter */
+        document.getElementById('stepNum').textContent = target;
+
+        /* buttons */
+        document.getElementById('btnBack').disabled = (target === 1);
+        document.getElementById('btnNext').style.display   = (target === TOTAL) ? 'none' : '';
+        document.getElementById('btnFinish').style.display = (target === TOTAL) ? '' : 'none';
+
+        /* populate review on last step */
+        if (target === TOTAL) populateReview();
+
+        current = target;
+
+        /* scroll card into view on mobile */
+        document.querySelector('.wizard-card').scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+
+      /* ── validate current step ───────────────────────────────── */
+      function validateStep(s) {
+        if (s === 1) {
+          var u = document.getElementById('f_username');
+          var e = document.getElementById('f_email');
+          if (!u.value.trim()) { flash(u, 'Username is required'); return false; }
+          if (!e.value.trim() || !e.value.includes('@')) { flash(e, 'Valid email is required'); return false; }
+        }
+        if (s === 3) {
+          var p1 = document.getElementById('password1').value;
+          var p2 = document.getElementById('password2').value;
+          var isAdd = document.getElementById('btnFinish').textContent.trim().startsWith('Add');
+          if (isAdd && !p1) { flash(document.getElementById('password1'), 'Password is required'); return false; }
+          if (p1 && p1 !== p2) { flash(document.getElementById('password2'), 'Passwords do not match'); return false; }
+        }
+        if (s === 4) {
+          var r = document.getElementById('f_role');
+          if (!r.value) { flash(r, 'Please select a role'); return false; }
+        }
+        return true;
+      }
+
+      function flash(el, msg) {
+        el.style.borderColor = 'var(--danger)';
+        el.style.boxShadow   = '0 0 0 3px rgba(255,79,110,0.15)';
+        el.focus();
+        setTimeout(function() {
+          el.style.borderColor = '';
+          el.style.boxShadow   = '';
+        }, 2000);
+      }
+
+      /* ── review panel ────────────────────────────────────────── */
+      function populateReview() {
+        var roleMap = { admin:'Admin', analyst:'Analyst', operator:'Operator', viewer:'Viewer', '':'—' };
+        set('rv_username', document.getElementById('f_username').value || '—');
+        set('rv_email',    document.getElementById('f_email').value    || '—');
+        set('rv_first',    document.getElementById('f_first_name').value || '—');
+        set('rv_last',     document.getElementById('f_last_name').value  || '—');
+        set('rv_role',     roleMap[document.getElementById('f_role').value] || '—');
+        var p1 = document.getElementById('password1').value;
+        set('rv_pw', p1 ? '••••••••' : '(unchanged)');
+        set('rv_active', document.getElementById('is_active').checked
+          ? '<span style="color:var(--success);">● Active</span>'
+          : '<span style="color:var(--text-muted);">○ Inactive</span>');
+        set('rv_staff',  document.getElementById('is_staff').checked
+          ? '<span style="color:var(--accent);">● Enabled</span>'
+          : '<span style="color:var(--text-muted);">○ Disabled</span>');
+      }
+      function set(id, val) {
+        document.getElementById(id).innerHTML = val;
+      }
+
+      /* ── password strength ───────────────────────────────────── */
+      function checkStrength(v) {
+        var fill = document.getElementById('pwFill');
+        var lbl  = document.getElementById('pwLbl');
+        if (!v) { fill.style.width='0%'; lbl.textContent='— Enter a password'; lbl.style.color='var(--text-muted)'; return; }
+        var s=0;
+        if(v.length>=8)s++; if(v.length>=12)s++;
+        if(/[A-Z]/.test(v)&&/[a-z]/.test(v))s++;
+        if(/[0-9]/.test(v))s++;
+        if(/[^A-Za-z0-9]/.test(v))s++;
+        var lvls=[{w:'20%',c:'var(--danger)',t:'Weak'},{w:'40%',c:'var(--danger)',t:'Poor'},{w:'60%',c:'var(--warning)',t:'Fair'},{w:'80%',c:'var(--accent)',t:'Good'},{w:'100%',c:'var(--success)',t:'Strong'}];
+        var l=lvls[Math.min(s-1,4)]||lvls[0];
+        fill.style.width=l.w; fill.style.background=l.c;
+        lbl.textContent=l.t; lbl.style.color=l.c;
+      }
+
+      /* ── password match ──────────────────────────────────────── */
+      function checkMatch() {
+        var p1=document.getElementById('password1').value;
+        var p2=document.getElementById('password2').value;
+        var no=document.getElementById('mhNo'); var yes=document.getElementById('mhYes');
+        if(!p2){no.style.display='none';yes.style.display='none';return;}
+        if(p1===p2){no.style.display='none';yes.style.display='flex';}
+        else{yes.style.display='none';no.style.display='flex';}
+      }
+
+      /* ── password visibility ─────────────────────────────────── */
+      function togglePw(id, btn) {
+        var f=document.getElementById(id); var i=btn.querySelector('i');
+        if(f.type==='password'){f.type='text';i.classList.replace('fa-eye','fa-eye-slash');}
+        else{f.type='password';i.classList.replace('fa-eye-slash','fa-eye');}
+      }
+
+      /* ── toggle sync ─────────────────────────────────────────── */
+      function syncTgl(wrapId, chk) {
+        var w=document.getElementById(wrapId);
+        if(chk.checked) w.classList.add('is-checked'); else w.classList.remove('is-checked');
+      }
+
+      /* ── avatar preview ──────────────────────────────────────── */
+      function previewAvatar(event) {
+        var file=event.target.files[0]; if(!file) return;
+        var reader=new FileReader();
+        reader.onload=function(e){
+          var prev=document.getElementById('profilePreview');
+          if(prev.tagName==='IMG'){prev.src=e.target.result;}
+          else{
+            var img=document.createElement('img');
+            img.src=e.target.result;
+            img.style.cssText='width:100%;height:100%;border-radius:50%;object-fit:cover;display:block;';
+            img.id='profilePreview';
+            prev.replaceWith(img);
           }
-        }
-      });
-
-      // Password strength indicator
-      document.getElementById('password1')?.addEventListener('input', function(e) {
-        const password = e.target.value;
-        const strength = getPasswordStrength(password);
-        // You can add visual feedback here
-      });
-
-      function getPasswordStrength(password) {
-        let strength = 0;
-        if (password.length >= 8) strength++;
-        if (password.match(/[a-z]/)) strength++;
-        if (password.match(/[A-Z]/)) strength++;
-        if (password.match(/[0-9]/)) strength++;
-        if (password.match(/[^a-zA-Z0-9]/)) strength++;
-        return strength;
+        };
+        reader.readAsDataURL(file);
       }
     </script>
   </body>

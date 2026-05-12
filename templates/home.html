@@ -9,6 +9,10 @@
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <link href="https://unpkg.com/aos@2.3.1/dist/aos.css" rel="stylesheet">
+    
+      <!-- AOS CSS (optional, for fade-up effect) -->
+    <link href="https://cdn.jsdelivr.net/npm/aos@2.3.4/dist/aos.css" rel="stylesheet">
+
     <style>
         * {
             margin: 0;
@@ -137,7 +141,7 @@
             left: 0;
             right: 0;
             bottom: 0;
-            background: url('{% static "assets/img/hero-bg.gif" %}') center center;
+            background: url('{% static "assets/img/about-geoint-hero-video.gif" %}') center center;
             background-size: cover;
             z-index: 0;
             animation: zoomIn 3s ease-in-out;
@@ -513,7 +517,7 @@
     <nav class="navbar navbar-expand-lg">
         <div class="container">
             <a class="navbar-brand" href="{% url 'geoint:home' %}">
-                <img src="{% static 'assets/img/logo.png' %}" alt="KDF Logo" style="height: 40px; width: auto; margin-right: 10px;">KDF GeoInt
+                <img src="{% static 'assets/img/logo.png' %}" alt="KDF Logo" style="height: 40px; width: auto; margin-right: 10px;">KDF GeoInt (Geospatial Intelligence)
             </a>
             <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
                 <span class="navbar-toggler-icon"></span>
@@ -547,7 +551,9 @@
         <div class="container hero-content">
             <div class="row align-items-center">
                 <div class="col-lg-8 mx-auto text-center">
-                    <h1 data-aos="fade-up">Kenya Defence Forces<br>Geospatial Intelligence</h1>
+                    <!-- <h1 data-aos="fade-up">KDF GeoInt: Kenya Defence Forces Geospatial Intelligence</h1> -->
+                      <h1 id="typing-heading"></h1>
+                    <hr>
                     <p data-aos="fade-up" data-aos-delay="100">
                         Advanced geospatial analysis and intelligence operations. Collect, Analyze, Interpret, Identify & Defend with cutting-edge GIS technology.
                     </p>
@@ -557,7 +563,7 @@
                         </a>
                     </div>
                     
-                    <div class="hero-stats" data-aos="fade-up" data-aos-delay="300">
+                    <!-- <div class="hero-stats" data-aos="fade-up" data-aos-delay="300" style="background: transparent;">
                         <div class="stat-item">
                             <i class="fas fa-map-marked-alt"></i>
                             <span class="stat-number">50+</span>
@@ -573,7 +579,7 @@
                             <span class="stat-number">1000+</span>
                             <span class="stat-label">Datasets</span>
                         </div>
-                    </div>
+                    </div> -->
                 </div>
             </div>
         </div>
@@ -716,7 +722,7 @@
     </section>
 
     <!-- CTA Section -->
-    <section class="cta">
+    <section class="cta" style="background: url('{% static 'assets/img/homepage-geioint-banner-bg.jpg' %}') center center/cover no-repeat, linear-gradient(135deg, #667eea 0%, #764ba2 100%);">
         <div class="container">
             <div data-aos="fade-up">
                 <h2>Ready to Get Started?</h2>
@@ -755,7 +761,7 @@
                     <h5>Contact Info</h5>
                     <p><i class="fas fa-map-marker-alt"></i> Kenya Defence Forces HQ<br>Nairobi, Kenya</p>
                     <p><i class="fas fa-phone"></i> +254 XXX XXX XXX</p>
-                    <p><i class="fas fa-envelope"></i> geoint@kdf.go.ke</p>
+                    <p><i class="fas fa-envelope"></i> geoint@mod.go.ke</p>
                 </div>
             </div>
             
@@ -795,6 +801,57 @@
                     });
                 }
             });
+        });
+    </script>
+    <!-- AOS JS -->
+    <script src="https://cdn.jsdelivr.net/npm/aos@2.3.4/dist/aos.js"></script>
+    <!-- Typing animation script -->
+    <script>
+        // Initialize AOS
+        AOS.init();
+
+        const text = "KDF GeoInt: Kenya Defence Forces Geospatial Intelligence";
+        const headingElement = document.getElementById('typing-heading');
+        let index = 0;
+        let isDeleting = false;
+        let typingSpeed = 100; // milliseconds per character
+        let pauseAfterFull = 1500; // pause when fully typed
+        let pauseAfterEmpty = 500; // pause before retyping
+
+        function typeEffect() {
+            const currentText = text.substring(0, index);
+            headingElement.textContent = currentText;
+            
+            // Add blinking cursor effect (only on larger screens where border-right works)
+            if (window.innerWidth > 768) {
+                headingElement.style.borderRight = '3px solid #64ffda';
+            }
+
+            if (!isDeleting && index < text.length) {
+                // Typing forward
+                index++;
+                setTimeout(typeEffect, typingSpeed);
+            } 
+            else if (isDeleting && index > 0) {
+                // Deleting backward
+                index--;
+                setTimeout(typeEffect, typingSpeed / 2); // delete faster
+            }
+            else if (!isDeleting && index === text.length) {
+                // Fully typed: pause then start deleting
+                isDeleting = true;
+                setTimeout(typeEffect, pauseAfterFull);
+            }
+            else if (isDeleting && index === 0) {
+                // Fully deleted: pause then start typing again
+                isDeleting = false;
+                setTimeout(typeEffect, pauseAfterEmpty);
+            }
+        }
+
+        // Start the typing animation when page loads
+        window.addEventListener('DOMContentLoaded', () => {
+            typeEffect();
         });
     </script>
 </body>

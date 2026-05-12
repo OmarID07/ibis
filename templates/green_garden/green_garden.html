@@ -1,0 +1,612 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta http-equiv="X-UA-Compatible" content="IE=edge" />
+    <title>Green Garden TV and Radio</title>
+    <meta content="width=device-width, initial-scale=1.0, shrink-to-fit=no" name="viewport" />
+    <link rel="icon" href="{% static 'assets/img/logo.png' %}" type="image/png" />
+
+    <script src="{% static 'kaiadmin-lite-1.2.0/assets/js/plugin/webfont/webfont.min.js' %}"></script>
+    <script>
+      WebFont.load({
+        google: { families: ["Public Sans:300,400,500,600,700"] },
+        custom: {
+          families: ["Font Awesome 5 Solid", "Font Awesome 5 Regular", "Font Awesome 5 Brands", "simple-line-icons"],
+          urls: ["{% static 'kaiadmin-lite-1.2.0/assets/css/fonts.min.css' %}"],
+        },
+        active: function () { sessionStorage.fonts = true; },
+      });
+    </script>
+
+    <link rel="stylesheet" href="{% static 'kaiadmin-lite-1.2.0/assets/css/bootstrap.min.css' %}" />
+    <link rel="stylesheet" href="{% static 'kaiadmin-lite-1.2.0/assets/css/plugins.min.css' %}" />
+    <link rel="stylesheet" href="{% static 'kaiadmin-lite-1.2.0/assets/css/kaiadmin.min.css' %}" />
+
+    <!-- Leaflet for global radio map -->
+    <link
+      rel="stylesheet"
+      href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+      integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY="
+      crossorigin=""
+    />
+
+    <style>
+      .media-hero {
+        background: linear-gradient(135deg, #0b3d2e 0%, #0f6a4a 100%);
+        color: #fff;
+        border-radius: 18px;
+        padding: 32px;
+      }
+      .media-hero .subtitle { color: rgba(255, 255, 255, 0.8); }
+      .stream-card {
+        border: 1px solid #e9ecef;
+        border-radius: 14px;
+        overflow: hidden;
+      }
+      .stream-poster {
+        background: #0b3d2e;
+        color: #fff;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        height: 160px;
+        font-size: 24px;
+        font-weight: 600;
+      }
+      .tag-pill {
+        display: inline-block;
+        padding: 4px 10px;
+        border-radius: 999px;
+        background: #e8f5e9;
+        color: #1b5e20;
+        font-size: 12px;
+        font-weight: 600;
+      }
+      .section-title {
+        font-size: 18px;
+        font-weight: 700;
+      }
+      .card-soft {
+        border-radius: 14px;
+        border: 1px solid #eef1f4;
+      }
+
+      /* Radio.garden-style globe container */
+      #radioGlobe {
+        width: 100%;
+        height: 600px;
+        border-radius: 24px;
+        overflow: hidden;
+      }
+
+      .now-playing-overlay {
+        position: absolute;
+        left: 24px;
+        bottom: 24px;
+        background: rgba(15, 23, 42, 0.85);
+        color: #e5e7eb;
+        padding: 14px 18px;
+        border-radius: 999px;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        backdrop-filter: blur(12px);
+        box-shadow: 0 18px 45px rgba(15, 23, 42, 0.65);
+        z-index: 1000;
+      }
+
+      .now-playing-overlay .dot-pulse {
+        width: 12px;
+        height: 12px;
+        border-radius: 999px;
+        background: #22c55e;
+        box-shadow: 0 0 0 0 rgba(34, 197, 94, 0.8);
+        animation: pulse 1.6s infinite;
+      }
+
+      @keyframes pulse {
+        0% {
+          transform: scale(0.9);
+          box-shadow: 0 0 0 0 rgba(34, 197, 94, 0.8);
+        }
+        70% {
+          transform: scale(1);
+          box-shadow: 0 0 0 12px rgba(34, 197, 94, 0);
+        }
+        100% {
+          transform: scale(0.9);
+          box-shadow: 0 0 0 0 rgba(34, 197, 94, 0);
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="wrapper">
+      {% include 'dashboard/includes/sidebar.html' %}
+
+      <div class="main-panel">
+        {% include 'dashboard/includes/header.html' %}
+
+        <div class="container">
+          <div class="page-inner">
+            {% if messages %}
+            <div class="mb-3">
+              {% for message in messages %}
+                <div class="alert alert-{{ message.tags|default:'info' }} alert-dismissible fade show" role="alert">
+                  {{ message }}
+                  <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                </div>
+              {% endfor %}
+            </div>
+            {% endif %}
+            <!-- Global Radio Globe (Radio.garden style) -->
+            <div class="card mb-4" style="border-radius: 24px; overflow: hidden; position: relative;">
+              <div class="card-body p-0" style="position: relative;">
+                <div id="radioGlobe"></div>
+                <div
+                  id="mapLoading"
+                  style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(15,23,42,.6);color:#e5e7eb;font-size:14px;z-index:900;"
+                >
+                  Loading global stations...
+                </div>
+                <div class="now-playing-overlay" id="nowPlayingBar" style="display: none;">
+                  <div class="dot-pulse"></div>
+                  <div>
+                    <div style="font-size: 11px; text-transform: uppercase; letter-spacing: 0.08em; opacity: 0.7;">
+                      Now playing
+                    </div>
+                    <div id="nowPlayingTitle" style="font-weight: 600; font-size: 13px;"></div>
+                    <div id="nowPlayingMeta" style="font-size: 11px; opacity: 0.8;"></div>
+                  </div>
+                  <button
+                    id="playPauseBtn"
+                    class="btn btn-sm btn-outline-light ms-3"
+                    type="button"
+                    style="border-radius: 999px; padding: 4px 14px; font-size: 11px;"
+                  >
+                    Pause
+                  </button>
+                </div>
+              </div>
+            </div>
+            <div class="media-hero mb-4">
+              <h2 class="mb-2">Global Radio & TV Directory</h2>
+              <p class="subtitle mb-3">Discover live radio and TV stations from around the world, searchable by country, region, and type.</p>
+              <div class="d-flex flex-wrap gap-2">
+                <span class="tag-pill">Worldwide Radio</span>
+                <span class="tag-pill">Global TV</span>
+                <span class="tag-pill">News</span>
+                <span class="tag-pill">Music</span>
+                <span class="tag-pill">Talk & Sports</span>
+              </div>
+            </div>
+
+            <form method="get" class="card card-soft mb-4 p-3">
+              <div class="row g-2 align-items-end">
+                <div class="col-md-3">
+                  <label class="form-label">Keyword</label>
+                  <input type="text" name="q" value="{{ active_filters.q }}" class="form-control" placeholder="Station name, genre..." />
+                </div>
+                <div class="col-md-2">
+                  <label class="form-label">Type</label>
+                  <select name="type" class="form-select">
+                    <option value="">All</option>
+                    <option value="radio" {% if active_filters.type == 'radio' %}selected{% endif %}>Radio</option>
+                    <option value="tv" {% if active_filters.type == 'tv' %}selected{% endif %}>TV</option>
+                  </select>
+                </div>
+                <div class="col-md-3">
+                  <label class="form-label">Country</label>
+                  <input type="text" name="country" value="{{ active_filters.country }}" class="form-control" placeholder="e.g. Kenya, USA" />
+                </div>
+                <div class="col-md-2">
+                  <label class="form-label">Region</label>
+                  <select name="region" class="form-select">
+                    <option value="">All</option>
+                    <option value="africa" {% if active_filters.region == 'africa' %}selected{% endif %}>Africa</option>
+                    <option value="europe" {% if active_filters.region == 'europe' %}selected{% endif %}>Europe</option>
+                    <option value="asia" {% if active_filters.region == 'asia' %}selected{% endif %}>Asia</option>
+                    <option value="north_america" {% if active_filters.region == 'north_america' %}selected{% endif %}>North America</option>
+                    <option value="south_america" {% if active_filters.region == 'south_america' %}selected{% endif %}>South America</option>
+                    <option value="oceania" {% if active_filters.region == 'oceania' %}selected{% endif %}>Oceania</option>
+                    <option value="middle_east" {% if active_filters.region == 'middle_east' %}selected{% endif %}>Middle East</option>
+                  </select>
+                </div>
+                <div class="col-md-2 d-grid">
+                  <button type="submit" class="btn btn-primary btn-round">Filter</button>
+                </div>
+              </div>
+            </form>
+
+            <div class="row">
+              {% for stream in streams %}
+              <div class="col-md-6">
+                <div class="card stream-card mb-4">
+                  {% if stream.poster_image %}
+                    <img src="{{ stream.poster_image.url }}" alt="{{ stream.name }}" class="img-fluid" />
+                  {% else %}
+                    <div class="stream-poster">
+                      {{ stream.name }}
+                    </div>
+                  {% endif %}
+                  <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center mb-1">
+                      <h4 class="mb-0">{{ stream.name }}</h4>
+                      {% if stream.country %}
+                        <span class="badge badge-light">{{ stream.country }}</span>
+                      {% endif %}
+                    </div>
+                    <p class="text-muted mb-2">{{ stream.description|default:"Global station. Description coming soon." }}</p>
+                    <div class="mb-2 small text-muted">
+                      {% if stream.city %}{{ stream.city }}, {% endif %}{{ stream.country }} · {{ stream.language|default:"Language N/A" }} · {{ stream.genre|default:"Genre N/A" }}
+                    </div>
+                    <div class="d-flex align-items-center justify-content-between">
+                      <span class="badge badge-success text-uppercase">{{ stream.stream_type }}</span>
+                      <a href="{{ stream.stream_url }}" class="btn btn-primary btn-round" target="_blank" rel="noopener">
+                        Watch or Listen
+                      </a>
+                    </div>
+                  </div>
+                </div>
+              </div>
+              {% endfor %}
+            </div>
+
+            <div class="row">
+              <div class="col-lg-7">
+                <div class="card card-soft mb-4">
+                  <div class="card-header">
+                    <div class="card-title section-title">Program Schedule</div>
+                  </div>
+                  <div class="card-body">
+                    {% if schedule %}
+                    <div class="table-responsive">
+                      <table class="table table-hover table-striped">
+                        <thead>
+                          <tr>
+                            <th>Day</th>
+                            <th>Time</th>
+                            <th>Show</th>
+                            <th>Notes</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {% for slot in schedule %}
+                          <tr>
+                            <td>{{ slot.get_day_of_week_display }}</td>
+                            <td>{{ slot.start_time }} - {{ slot.end_time }}</td>
+                            <td>{{ slot.show.title }}</td>
+                            <td>{{ slot.notes|default:"-" }}</td>
+                          </tr>
+                          {% endfor %}
+                        </tbody>
+                      </table>
+                    </div>
+                    {% else %}
+                      <p class="text-muted mb-0">No schedule yet. Add entries in the admin panel.</p>
+                    {% endif %}
+                  </div>
+                </div>
+              </div>
+              <div class="col-lg-5">
+                <div class="card card-soft mb-4">
+                  <div class="card-header">
+                    <div class="card-title section-title">Contact Requests</div>
+                  </div>
+                  <div class="card-body">
+                    <form method="post" action="{% url 'green_garden:contact' %}">
+                      {% csrf_token %}
+                      <div class="mb-3">
+                        <label class="form-label">Name</label>
+                        {{ form.name }}
+                      </div>
+                      <div class="mb-3">
+                        <label class="form-label">Email</label>
+                        {{ form.email }}
+                      </div>
+                      <div class="mb-3">
+                        <label class="form-label">Phone (optional)</label>
+                        {{ form.phone }}
+                      </div>
+                      <div class="mb-3">
+                        <label class="form-label">Message</label>
+                        {{ form.message }}
+                      </div>
+                      <button type="submit" class="btn btn-success btn-round w-100">Send Request</button>
+                    </form>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="row">
+              <div class="col-md-12">
+                <div class="card card-soft mb-4">
+                  <div class="card-header">
+                    <div class="card-title section-title">Shows</div>
+                  </div>
+                  <div class="card-body">
+                    {% if shows %}
+                    <div class="row">
+                      {% for show in shows %}
+                      <div class="col-md-4">
+                        <div class="card mb-3">
+                          {% if show.cover_image %}
+                            <img src="{{ show.cover_image.url }}" class="img-fluid" alt="{{ show.title }}" />
+                          {% endif %}
+                          <div class="card-body">
+                            <h5 class="mb-1">{{ show.title }}</h5>
+                            <p class="text-muted">{{ show.summary|default:"Show details coming soon." }}</p>
+                            <div class="d-flex justify-content-between">
+                              <span class="badge badge-info">{{ show.category|default:"General" }}</span>
+                              {% if show.host %}
+                                <span class="badge badge-secondary">{{ show.host.name }}</span>
+                              {% endif %}
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+                      {% endfor %}
+                    </div>
+                    {% else %}
+                      <p class="text-muted mb-0">No shows yet. Add shows in the admin panel.</p>
+                    {% endif %}
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="row">
+              <div class="col-md-12">
+                <div class="card card-soft">
+                  <div class="card-header">
+                    <div class="card-title section-title">Hosts and Presenters</div>
+                  </div>
+                  <div class="card-body">
+                    {% if hosts %}
+                    <div class="row">
+                      {% for host in hosts %}
+                      <div class="col-md-3">
+                        <div class="card mb-3">
+                          {% if host.photo %}
+                            <img src="{{ host.photo.url }}" class="img-fluid" alt="{{ host.name }}" />
+                          {% endif %}
+                          <div class="card-body">
+                            <h6 class="mb-1">{{ host.name }}</h6>
+                            <p class="text-muted mb-2">{{ host.role|default:"Presenter" }}</p>
+                            <div class="d-flex flex-wrap gap-2">
+                              {% if host.facebook_url %}
+                                <a href="{{ host.facebook_url }}" target="_blank" rel="noopener" class="btn btn-sm btn-outline-secondary">Facebook</a>
+                              {% endif %}
+                              {% if host.instagram_url %}
+                                <a href="{{ host.instagram_url }}" target="_blank" rel="noopener" class="btn btn-sm btn-outline-secondary">Instagram</a>
+                              {% endif %}
+                              {% if host.twitter_url %}
+                                <a href="{{ host.twitter_url }}" target="_blank" rel="noopener" class="btn btn-sm btn-outline-secondary">Twitter</a>
+                              {% endif %}
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+                      {% endfor %}
+                    </div>
+                    {% else %}
+                      <p class="text-muted mb-0">No hosts added yet. Add hosts in the admin panel.</p>
+                    {% endif %}
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <!-- Core JS Files -->
+    <script src="{% static 'kaiadmin-lite-1.2.0/assets/js/core/jquery-3.7.1.min.js' %}"></script>
+    <script src="{% static 'kaiadmin-lite-1.2.0/assets/js/core/bootstrap.min.js' %}"></script>
+    <script src="{% static 'kaiadmin-lite-1.2.0/assets/js/plugin/jquery-scrollbar/jquery.scrollbar.min.js' %}"></script>
+    <script src="{% static 'kaiadmin-lite-1.2.0/assets/js/kaiadmin.min.js' %}"></script>
+
+    <!-- 3D Globe.js (Globe.gl + Three.js) for global radio map -->
+    <script src="https://unpkg.com/three@0.157.0/build/three.min.js"></script>
+    <script src="https://unpkg.com/globe.gl"></script>
+
+    <script>
+      (function () {
+        const globeElement = document.getElementById('radioGlobe');
+        if (!globeElement || typeof Globe === 'undefined') {
+          return;
+        }
+
+        const nowBar = document.getElementById('nowPlayingBar');
+        const nowTitle = document.getElementById('nowPlayingTitle');
+        const nowMeta = document.getElementById('nowPlayingMeta');
+        const playPauseBtn = document.getElementById('playPauseBtn');
+
+        const mapLoading = document.getElementById('mapLoading');
+
+        // Fallback stations in case external API fails or returns nothing
+        const fallbackStations = [
+          {
+            name: 'BBC World Service',
+            country: 'United Kingdom',
+            language: 'English',
+            bitrate: 128,
+            lat: 51.5074,
+            lng: -0.1278,
+            stream_url: 'https://stream.live.vc.bbcmedia.co.uk/bbc_world_service',
+          },
+          {
+            name: 'Capital FM Nairobi',
+            country: 'Kenya',
+            language: 'English',
+            bitrate: 128,
+            lat: -1.286389,
+            lng: 36.817223,
+            stream_url: 'https://streamingv2.shoutcast.com/CapitalFM-KE',
+          },
+          {
+            name: 'Kiss FM Lagos',
+            country: 'Nigeria',
+            language: 'English',
+            bitrate: 128,
+            lat: 6.5244,
+            lng: 3.3792,
+            stream_url: 'https://ample.revma.ihrhls.com/zc1857',
+          },
+          {
+            name: 'Radio France Internationale Afrique',
+            country: 'France',
+            language: 'French',
+            bitrate: 128,
+            lat: 48.8566,
+            lng: 2.3522,
+            stream_url: 'https://live02.rfi.fr/rfiafrique-64.mp3',
+          },
+          {
+            name: 'Metro FM Johannesburg',
+            country: 'South Africa',
+            language: 'English',
+            bitrate: 128,
+            lat: -26.2041,
+            lng: 28.0473,
+            stream_url: 'https://edge.iono.fm/xice/13_medium.aac',
+          },
+          {
+            name: 'Cairo Radio',
+            country: 'Egypt',
+            language: 'Arabic',
+            bitrate: 64,
+            lat: 30.0444,
+            lng: 31.2357,
+            stream_url: 'https://uk7.internet-radio.com/proxy/cairoradio?mp=/stream',
+          },
+          {
+            name: 'New York Jazz Radio',
+            country: 'United States',
+            language: 'English',
+            bitrate: 128,
+            lat: 40.7128,
+            lng: -74.006,
+            stream_url: 'https://ais-sa2.cdnstream1.com/1984_128.mp3',
+          },
+          {
+            name: 'Tokyo FM',
+            country: 'Japan',
+            language: 'Japanese',
+            bitrate: 128,
+            lat: 35.6762,
+            lng: 139.6503,
+            stream_url: 'https://shoutcast.tokyofm.co.jp:8000/tfm',
+          },
+        ];
+
+        let audio = null;
+        let isPlaying = false;
+
+        function setNowPlaying(station) {
+          if (!station || !station.stream_url) return;
+
+          if (!audio) {
+            audio = new Audio();
+          }
+
+          audio.src = station.stream_url;
+          audio.play().catch(function () {
+            // Autoplay might be blocked; user can press Play
+          });
+
+          isPlaying = true;
+          playPauseBtn.textContent = 'Pause';
+
+          if (nowTitle) {
+            nowTitle.textContent = station.name || 'Unknown Station';
+          }
+          if (nowMeta) {
+            const country = station.country || '';
+            const language = station.language || '';
+            const bitrate = station.bitrate ? station.bitrate + ' kbps' : '';
+            nowMeta.textContent = [country, language, bitrate].filter(Boolean).join(' · ');
+          }
+          if (nowBar) {
+            nowBar.style.display = 'flex';
+          }
+        }
+
+        if (playPauseBtn) {
+          playPauseBtn.addEventListener('click', function () {
+            if (!audio) return;
+            if (isPlaying) {
+              audio.pause();
+              isPlaying = false;
+              playPauseBtn.textContent = 'Play';
+            } else {
+              audio.play().catch(function () {});
+              isPlaying = true;
+              playPauseBtn.textContent = 'Pause';
+            }
+          });
+        }
+
+        function initGlobe(stations) {
+          const validStations = (Array.isArray(stations) ? stations : []).filter(function (s) {
+            const lat = parseFloat(s.lat);
+            const lng = parseFloat(s.lng);
+            return !isNaN(lat) && !isNaN(lng);
+          });
+
+          const world = Globe()(globeElement)
+            .backgroundColor('#020617')
+            .showAtmosphere(true)
+            .atmosphereColor('#4ade80')
+            .atmosphereAltitude(0.18)
+            .pointOfView({ lat: 10, lng: 0, altitude: 2 })
+            // Use a standard Earth texture so the basemap is visible
+            .globeImageUrl('https://unpkg.com/three-globe/example/img/earth-dark.jpg')
+            .bumpImageUrl('https://unpkg.com/three-globe/example/img/earth-topology.png')
+            .pointsData(validStations)
+            .pointLat(function (d) { return d.lat; })
+            .pointLng(function (d) { return d.lng; })
+            .pointColor(function () { return '#22c55e'; })
+            .pointAltitude(0.01)
+            .pointRadius(0.6)
+            .onPointClick(function (d) {
+              setNowPlaying(d);
+            });
+
+          // Optional: slow auto-rotation like radio.garden
+          world.controls().autoRotate = true;
+          world.controls().autoRotateSpeed = 0.45;
+        }
+
+        function loadStations() {
+          fetch('{% url "green_garden:stations_api" %}?limit=300')
+            .then(function (res) { return res.json(); })
+            .then(function (data) {
+              let source = null;
+              if (data && !data.error && Array.isArray(data) && data.length) {
+                source = data;
+              } else {
+                source = fallbackStations;
+              }
+
+              initGlobe(source);
+              if (mapLoading) {
+                mapLoading.style.display = 'none';
+              }
+            })
+            .catch(function () {
+              // On any error, fall back to built-in demo stations
+              initGlobe(fallbackStations);
+              if (mapLoading) {
+                mapLoading.style.display = 'none';
+              }
+            });
+        }
+
+        loadStations();
+      })();
+    </script>
+  </body>
+</html>

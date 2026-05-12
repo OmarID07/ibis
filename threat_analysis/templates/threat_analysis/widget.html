@@ -1,0 +1,113 @@
+<!-- Threat Analysis Widget for Main Dashboard -->
+<!-- Include this in templates/dashboard/admin_dashboard.html -->
+
+<div class="row mb-4">
+  <div class="col-lg-12">
+    <div class="card card-stats card-round" style="background: #0f1e2e; border: 1px solid #1a3a52;">
+      <div class="card-body">
+        <h4 class="card-title" style="color: #e8f4fd; margin-bottom: 20px;">
+          <i class="fas fa-shield-alt" style="color: #00d4ff;"></i> Threat Analysis Overview
+        </h4>
+        
+        <div class="row">
+          <!-- Critical Threats -->
+          <div class="col-md-3">
+            <div style="padding: 15px; background: rgba(255,77,106,0.1); border-left: 3px solid #ff4d6a; border-radius: 5px; margin-bottom: 15px;">
+              <h6 style="color: #7ba8c4; font-size: 11px; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 8px;">Critical Threats</h6>
+              <h3 id="threat_critical_count" style="color: #ff4d6a; margin: 0; font-size: 32px;">0</h3>
+              <small style="color: #7ba8c4;">Require immediate action</small>
+            </div>
+          </div>
+          
+          <!-- Anomalies -->
+          <div class="col-md-3">
+            <div style="padding: 15px; background: rgba(0,212,255,0.1); border-left: 3px solid #00d4ff; border-radius: 5px; margin-bottom: 15px;">
+              <h6 style="color: #7ba8c4; font-size: 11px; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 8px;">Anomalies (24h)</h6>
+              <h3 id="threat_anomaly_count" style="color: #00d4ff; margin: 0; font-size: 32px;">0</h3>
+              <small style="color: #7ba8c4;">Detected patterns</small>
+            </div>
+          </div>
+          
+          <!-- Behavioral Changes -->
+          <div class="col-md-3">
+            <div style="padding: 15px; background: rgba(0,255,159,0.1); border-left: 3px solid #00ff9f; border-radius: 5px; margin-bottom: 15px;">
+              <h6 style="color: #7ba8c4; font-size: 11px; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 8px;">Behavioral Changes</h6>
+              <h3 id="threat_behavior_count" style="color: #00ff9f; margin: 0; font-size: 32px;">0</h3>
+              <small style="color: #7ba8c4;">Pattern deviations</small>
+            </div>
+          </div>
+          
+          <!-- Risk Level -->
+          <div class="col-md-3">
+            <div style="padding: 15px; background: rgba(255,170,0,0.1); border-left: 3px solid #ffaa00; border-radius: 5px; margin-bottom: 15px;">
+              <h6 style="color: #7ba8c4; font-size: 11px; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 8px;">Risk Level</h6>
+              <h3 id="threat_risk_level" style="color: #ffaa00; margin: 0; font-size: 32px;">LOW</h3>
+              <small style="color: #7ba8c4;">System status</small>
+            </div>
+          </div>
+        </div>
+        
+        <!-- Action Buttons -->
+        <div style="margin-top: 20px; padding-top: 20px; border-top: 1px solid #1a3a52;">
+          <a href="{% url 'threat_analysis:dashboard' %}" class="btn btn-sm btn-info" style="background: #00d4ff; border-color: #00d4ff; color: #000; margin-right: 10px;">
+            <i class="fas fa-chart-line"></i> View Full Dashboard
+          </a>
+          <button class="btn btn-sm btn-label-info" onclick="loadThreatWidgetData()" style="background: transparent; border: 1px solid #1a3a52; color: #00d4ff;">
+            <i class="fas fa-sync-alt"></i> Refresh
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Threat Analysis Widget Script -->
+<script>
+async function loadThreatWidgetData() {
+  try {
+    // Load anomalies
+    const anomalyResponse = await fetch('/api/threat-analysis/anomalies/', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]')?.value || ''
+      }
+    });
+    const anomalyData = await anomalyResponse.json();
+    document.getElementById('threat_anomaly_count').textContent = anomalyData.anomalies_detected || 0;
+    document.getElementById('threat_critical_count').textContent = (anomalyData.anomalies || []).filter(a => a.severity === 'critical').length;
+    
+    // Load behavioral patterns
+    const behaviorResponse = await fetch('/api/threat-analysis/behavior/', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken']?.value || ''
+      },
+      body: JSON.stringify({ time_window_days: 30 })
+    });
+    const behaviorData = await behaviorResponse.json();
+    document.getElementById('threat_behavior_count').textContent = behaviorData.patterns_detected || 0;
+    
+    // Update risk level
+    const criticalCount = parseInt(document.getElementById('threat_critical_count').textContent);
+    const riskElement = document.getElementById('threat_risk_level');
+    if (criticalCount > 5) {
+      riskElement.textContent = 'CRITICAL';
+      riskElement.style.color = '#ff4d6a';
+    } else if (criticalCount > 2) {
+      riskElement.textContent = 'HIGH';
+      riskElement.style.color = '#ffaa00';
+    } else {
+      riskElement.textContent = 'LOW';
+      riskElement.style.color = '#00ff9f';
+    }
+    
+  } catch (error) {
+    console.error('Error loading threat widget data:', error);
+  }
+}
+
+// Load data on page load
+document.addEventListener('DOMContentLoaded', loadThreatWidgetData);
+</script>

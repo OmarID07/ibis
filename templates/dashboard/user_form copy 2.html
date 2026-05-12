@@ -1,0 +1,1037 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta http-equiv="X-UA-Compatible" content="IE=edge" />
+    <title>{{ action }} User — KDF GEOINT</title>
+    <meta content="width=device-width, initial-scale=1.0, shrink-to-fit=no" name="viewport" />
+    <link rel="icon" href="{% static 'assets/img/logo.png' %}" type="image/png" />
+
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@400;500;600;700&family=Inter:wght@300;400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+
+    <script src="{% static 'kaiadmin-lite-1.2.0/assets/js/plugin/webfont/webfont.min.js' %}"></script>
+    <script>
+      WebFont.load({
+        google: { families: ["Public Sans:300,400,500,600,700"] },
+        custom: {
+          families: ["Font Awesome 5 Solid","Font Awesome 5 Regular","Font Awesome 5 Brands","simple-line-icons"],
+          urls: ["{% static 'kaiadmin-lite-1.2.0/assets/css/fonts.min.css' %}"],
+        },
+        active: function () { sessionStorage.fonts = true; },
+      });
+    </script>
+
+    <link rel="stylesheet" href="{% static 'kaiadmin-lite-1.2.0/assets/css/bootstrap.min.css' %}" />
+    <link rel="stylesheet" href="{% static 'kaiadmin-lite-1.2.0/assets/css/plugins.min.css' %}" />
+    <link rel="stylesheet" href="{% static 'kaiadmin-lite-1.2.0/assets/css/kaiadmin.min.css' %}" />
+
+    <style>
+      /* ══════════════════════════════════════════════════════════
+         DESIGN TOKENS
+      ══════════════════════════════════════════════════════════ */
+      :root {
+        --bg-root:        #060d14;
+        --bg-base:        #08111a;
+        --bg-surface:     #0c1923;
+        --bg-raised:      #0f2030;
+        --bg-hover:       #122535;
+        --border-dim:     rgba(0,180,220,0.10);
+        --border-mid:     rgba(0,180,220,0.22);
+        --border-bright:  rgba(0,180,220,0.45);
+        --accent:         #00c8ef;
+        --accent-dim:     rgba(0,200,239,0.10);
+        --accent-glow:    rgba(0,200,239,0.25);
+        --success:        #00e5a0;
+        --success-dim:    rgba(0,229,160,0.10);
+        --danger:         #ff4f6e;
+        --danger-dim:     rgba(255,79,110,0.10);
+        --warning:        #f5a623;
+        --warning-dim:    rgba(245,166,35,0.10);
+        --text-primary:   #ddeef8;
+        --text-secondary: #6a97b5;
+        --text-muted:     #2e5570;
+        --font-display:   'Rajdhani', sans-serif;
+        --font-body:      'Inter', sans-serif;
+        --font-mono:      'JetBrains Mono', monospace;
+        --radius-sm:      4px;
+        --radius:         6px;
+        --radius-lg:      10px;
+        --radius-xl:      14px;
+        --transition:     160ms ease;
+        --shadow-card:    0 4px 24px rgba(0,0,0,0.3), inset 0 1px 0 rgba(255,255,255,0.03);
+      }
+
+      *, *::before, *::after { box-sizing: border-box; }
+
+      body {
+        background: var(--bg-root);
+        color: var(--text-primary);
+        font-family: var(--font-body);
+        font-size: 14px; line-height: 1.6;
+        -webkit-font-smoothing: antialiased;
+      }
+      body::before {
+        content: ''; position: fixed; inset: 0;
+        background: repeating-linear-gradient(
+          0deg, transparent, transparent 3px,
+          rgba(0,200,239,0.011) 3px, rgba(0,200,239,0.011) 4px
+        );
+        pointer-events: none; z-index: 9998;
+      }
+
+      /* ── LAYOUT ─────────────────────────────────────────────── */
+      .main-panel { background: var(--bg-root); }
+      .container  { max-width: 100% !important; padding: 0 28px; }
+      .page-inner { padding: 28px 0 48px; }
+
+      /* ── PAGE HEADER ─────────────────────────────────────────── */
+      .page-header {
+        display: flex; align-items: flex-end; justify-content: space-between;
+        flex-wrap: wrap; gap: 14px;
+        padding-bottom: 22px; margin-bottom: 30px;
+        border-bottom: 1px solid var(--border-dim);
+        position: relative;
+      }
+      .page-header::after {
+        content: ''; position: absolute; left: 0; bottom: -1px;
+        width: 90px; height: 2px;
+        background: linear-gradient(90deg, var(--accent), transparent);
+        border-radius: 2px;
+      }
+      .ph-eyebrow {
+        font-family: var(--font-mono); font-size: 10px;
+        letter-spacing: 2.5px; text-transform: uppercase;
+        color: var(--accent); opacity: .65; margin-bottom: 7px;
+      }
+      .page-header h3 {
+        font-family: var(--font-display); font-size: 26px; font-weight: 700;
+        letter-spacing: 2.5px; text-transform: uppercase;
+        color: var(--text-primary); margin: 0; line-height: 1;
+      }
+      .page-header h3 span { color: var(--accent); }
+      .breadcrumbs {
+        display: flex; align-items: center; gap: 6px;
+        list-style: none; padding: 0; margin: 10px 0 0; flex-wrap: wrap;
+      }
+      .breadcrumbs .nav-item a, .breadcrumbs .nav-home a {
+        color: var(--text-secondary); text-decoration: none;
+        font-size: 12px; transition: color var(--transition);
+      }
+      .breadcrumbs .nav-item a:hover,
+      .breadcrumbs .nav-home a:hover { color: var(--accent); }
+      .breadcrumbs .separator { color: var(--text-muted); font-size: 10px; }
+      .sys-badge {
+        display: inline-flex; align-items: center; gap: 7px;
+        background: var(--accent-dim); border: 1px solid var(--border-mid);
+        border-radius: var(--radius); padding: 6px 14px;
+        font-family: var(--font-mono); font-size: 10px;
+        letter-spacing: 1.5px; text-transform: uppercase; color: var(--accent);
+        white-space: nowrap; flex-shrink: 0;
+      }
+      .sys-badge::before {
+        content: ''; width: 6px; height: 6px; border-radius: 50%;
+        background: var(--accent); box-shadow: 0 0 8px var(--accent);
+        animation: blink 2s infinite;
+      }
+      @keyframes blink { 0%,100%{opacity:1} 50%{opacity:.3} }
+      @keyframes fadeUp { from{opacity:0;transform:translateY(12px)} to{opacity:1;transform:translateY(0)} }
+
+      /* ── ALERTS ──────────────────────────────────────────────── */
+      .alert {
+        display: flex; align-items: flex-start; gap: 12px;
+        padding: 13px 16px; border-radius: var(--radius-lg);
+        border: 1px solid; margin-bottom: 20px; font-size: 13px; position: relative;
+      }
+      .alert-success { background: var(--success-dim); border-color: rgba(0,229,160,0.3); color: var(--success); }
+      .alert-danger, .alert-error { background: var(--danger-dim); border-color: rgba(255,79,110,0.3); color: var(--danger); }
+      .alert-info { background: var(--accent-dim); border-color: var(--border-mid); color: var(--accent); }
+      .alert-sm { padding: 8px 12px; font-size: 11px; border-radius: var(--radius); margin-top: 6px; margin-bottom: 0; }
+      .alert .btn-close {
+        position: absolute; top: 13px; right: 14px;
+        background: none; border: none; cursor: pointer;
+        opacity: .5; color: inherit; font-size: 12px; transition: opacity var(--transition);
+      }
+      .alert .btn-close:hover { opacity: 1; }
+
+      /* ── MAIN FORM CARD ──────────────────────────────────────── */
+      .form-card {
+        background: var(--bg-surface);
+        border: 1px solid var(--border-dim);
+        border-radius: var(--radius-xl);
+        box-shadow: var(--shadow-card);
+        overflow: hidden;
+        max-width: 860px;
+        margin: 0 auto;
+        animation: fadeUp .35s ease both;
+      }
+      .form-card-header {
+        background: var(--bg-raised);
+        border-bottom: 1px solid var(--border-dim);
+        padding: 18px 26px;
+        display: flex; align-items: center; gap: 16px;
+      }
+      .fch-icon {
+        width: 44px; height: 44px; border-radius: var(--radius-lg); flex-shrink: 0;
+        background: var(--accent-dim); border: 1px solid var(--border-mid);
+        display: flex; align-items: center; justify-content: center;
+        color: var(--accent); font-size: 17px;
+      }
+      .fch-title {
+        font-family: var(--font-display); font-size: 16px; font-weight: 700;
+        letter-spacing: 2px; text-transform: uppercase;
+        color: var(--text-primary); margin: 0; line-height: 1;
+      }
+      .fch-subtitle {
+        font-family: var(--font-mono); font-size: 10px;
+        color: var(--text-secondary); letter-spacing: 1px; margin-top: 4px;
+      }
+      .form-card-body { padding: 28px 26px; }
+
+      /* ── FORM SECTIONS ───────────────────────────────────────── */
+      .f-section { margin-bottom: 30px; }
+      .f-section:last-of-type { margin-bottom: 0; }
+      .f-section-header {
+        display: flex; align-items: center; gap: 10px;
+        margin-bottom: 18px; padding-bottom: 12px;
+        border-bottom: 1px solid var(--border-dim);
+        position: relative;
+      }
+      .f-section-header::after {
+        content: ''; position: absolute; left: 0; bottom: -1px;
+        height: 2px; width: 40px;
+        background: var(--accent); border-radius: 2px;
+      }
+      .f-section-icon {
+        width: 28px; height: 28px; border-radius: var(--radius);
+        background: var(--accent-dim); border: 1px solid var(--border-mid);
+        display: flex; align-items: center; justify-content: center;
+        color: var(--accent); font-size: 11px; flex-shrink: 0;
+      }
+      .f-section-title {
+        font-family: var(--font-display); font-size: 13px; font-weight: 600;
+        letter-spacing: 2px; text-transform: uppercase;
+        color: var(--text-primary); margin: 0;
+      }
+
+      /* ── FORM GROUPS ─────────────────────────────────────────── */
+      .fg { margin-bottom: 18px; }
+      .fg:last-child { margin-bottom: 0; }
+      .fg label {
+        display: block;
+        font-family: var(--font-body); font-size: 11px; font-weight: 600;
+        letter-spacing: 0.8px; text-transform: uppercase;
+        color: var(--text-secondary); margin-bottom: 7px;
+      }
+      .fg label .req { color: var(--danger); margin-left: 2px; }
+
+      /* ── FORM CONTROLS ───────────────────────────────────────── */
+      .form-control, .form-select {
+        width: 100%;
+        background: var(--bg-raised);
+        color: var(--text-primary);
+        border: 1px solid var(--border-mid);
+        border-radius: var(--radius);
+        padding: 10px 14px;
+        font-family: var(--font-body); font-size: 13px; line-height: 1.5;
+        outline: none; -webkit-appearance: none;
+        transition: border-color var(--transition), box-shadow var(--transition), background var(--transition);
+      }
+      .form-select {
+        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%236a97b5' stroke-width='1.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");
+        background-repeat: no-repeat; background-position: right 14px center;
+        padding-right: 38px; cursor: pointer;
+      }
+      .form-control:focus, .form-select:focus {
+        border-color: var(--accent);
+        box-shadow: 0 0 0 3px rgba(0,200,239,0.12);
+        background: var(--bg-hover);
+        color: var(--text-primary);
+      }
+      .form-control::placeholder { color: var(--text-muted); }
+      .form-select option { background: #0f2030; color: #ddeef8; }
+      .form-control:disabled, .form-control[readonly] {
+        background: rgba(0,0,0,0.2); border-color: var(--border-dim);
+        color: var(--text-secondary); cursor: not-allowed; opacity: .6;
+      }
+
+      /* input with left icon */
+      .input-icon-wrap { position: relative; }
+      .input-icon-wrap .ii {
+        position: absolute; top: 50%; left: 13px;
+        transform: translateY(-50%);
+        color: var(--text-muted); font-size: 11px; pointer-events: none;
+      }
+      .input-icon-wrap .form-control { padding-left: 36px; }
+
+      /* input with right toggle button */
+      .input-pw-wrap { position: relative; }
+      .input-pw-wrap .form-control { padding-right: 42px; }
+      .pw-eye {
+        position: absolute; top: 50%; right: 12px;
+        transform: translateY(-50%);
+        background: none; border: none; cursor: pointer;
+        color: var(--text-muted); font-size: 12px; padding: 0;
+        transition: color var(--transition);
+      }
+      .pw-eye:hover { color: var(--accent); }
+
+      /* file input */
+      input[type="file"].form-control { padding: 8px 12px; cursor: pointer; }
+      input[type="file"].form-control::-webkit-file-upload-button {
+        background: var(--accent-dim); border: 1px solid var(--border-mid);
+        border-radius: var(--radius-sm); color: var(--accent);
+        font-family: var(--font-body); font-size: 11px; font-weight: 600;
+        letter-spacing: 0.5px; padding: 4px 10px; cursor: pointer;
+        margin-right: 10px; transition: background var(--transition);
+      }
+      input[type="file"].form-control::-webkit-file-upload-button:hover {
+        background: rgba(0,200,239,0.18);
+      }
+
+      .f-hint {
+        font-size: 11px; color: var(--text-muted); margin-top: 5px;
+        display: flex; align-items: center; gap: 5px;
+      }
+      .f-hint i { font-size: 10px; }
+
+      /* password strength bar */
+      .pw-strength-wrap { margin-top: 8px; }
+      .pw-bar {
+        height: 3px; border-radius: 2px;
+        background: var(--border-dim); overflow: hidden; margin-bottom: 4px;
+      }
+      .pw-fill {
+        height: 100%; width: 0%; border-radius: 2px;
+        transition: width .3s ease, background .3s ease;
+      }
+      .pw-label {
+        font-family: var(--font-mono); font-size: 9px;
+        letter-spacing: 1px; text-transform: uppercase; color: var(--text-muted);
+      }
+
+      /* password match hint */
+      .match-hint {
+        display: none; align-items: center; gap: 5px;
+        font-size: 11px; margin-top: 5px;
+      }
+
+      /* grid rows */
+      .fg-row {
+        display: grid; grid-template-columns: 1fr 1fr; gap: 16px;
+      }
+
+      /* ── TOGGLES ─────────────────────────────────────────────── */
+      .toggle-list { display: flex; flex-direction: column; gap: 12px; }
+      .toggle-item {
+        display: flex; align-items: flex-start; gap: 14px;
+        background: var(--bg-raised); border: 1px solid var(--border-dim);
+        border-radius: var(--radius-lg); padding: 14px 16px;
+        cursor: pointer; transition: border-color var(--transition), background var(--transition);
+      }
+      .toggle-item:hover { border-color: var(--border-mid); background: var(--bg-hover); }
+      .toggle-item input[type="checkbox"] { display: none; }
+      .toggle-knob {
+        width: 40px; height: 22px; flex-shrink: 0; border-radius: 11px;
+        background: var(--bg-root); border: 1px solid var(--border-mid);
+        position: relative; transition: background var(--transition), border-color var(--transition);
+        margin-top: 2px;
+      }
+      .toggle-knob::after {
+        content: ''; position: absolute; top: 3px; left: 3px;
+        width: 14px; height: 14px; border-radius: 50%;
+        background: var(--text-muted);
+        transition: transform var(--transition), background var(--transition);
+      }
+      .toggle-item input:checked ~ .toggle-text .toggle-knob,
+      .toggle-item.is-checked .toggle-knob {
+        background: rgba(0,200,239,0.15); border-color: var(--accent);
+      }
+      .toggle-item input:checked ~ .toggle-text .toggle-knob::after,
+      .toggle-item.is-checked .toggle-knob::after {
+        transform: translateX(18px); background: var(--accent);
+        box-shadow: 0 0 6px var(--accent);
+      }
+      .toggle-text { flex: 1; }
+      .toggle-label {
+        font-family: var(--font-body); font-size: 13px; font-weight: 600;
+        color: var(--text-primary); margin-bottom: 2px;
+        display: flex; align-items: center; gap: 8px;
+      }
+      .toggle-label .tl-dot {
+        width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0;
+      }
+      .toggle-desc {
+        font-size: 11px; color: var(--text-secondary); line-height: 1.4;
+      }
+
+      /* ── AVATAR UPLOAD ───────────────────────────────────────── */
+      .avatar-upload-section {
+        display: flex; align-items: center; gap: 28px; flex-wrap: wrap;
+      }
+      .avatar-stage {
+        position: relative; display: inline-block;
+        cursor: pointer; flex-shrink: 0;
+      }
+      .avatar-ring {
+        width: 100px; height: 100px; border-radius: 50%;
+        border: 2px solid var(--border-mid); padding: 3px;
+        background: var(--bg-raised);
+        transition: border-color var(--transition);
+      }
+      .avatar-ring::before {
+        content: ''; position: absolute; inset: -6px;
+        border-radius: 50%;
+        border: 1px solid rgba(0,200,239,0.15);
+        animation: spin-ring 14s linear infinite;
+      }
+      @keyframes spin-ring { to { transform: rotate(360deg); } }
+      .avatar-stage:hover .avatar-ring { border-color: var(--accent); }
+      .avatar-ring img {
+        width: 100%; height: 100%; border-radius: 50%; object-fit: cover; display: block;
+      }
+      .avatar-fallback {
+        width: 100%; height: 100%; border-radius: 50%;
+        background: var(--accent-dim);
+        display: flex; align-items: center; justify-content: center;
+        font-family: var(--font-display); font-size: 32px; font-weight: 700;
+        color: var(--accent); text-transform: uppercase;
+      }
+      .avatar-overlay {
+        position: absolute; inset: 3px; border-radius: 50%;
+        background: transparent;
+        display: flex; flex-direction: column;
+        align-items: center; justify-content: center; gap: 3px;
+        opacity: 0; transition: all var(--transition);
+      }
+      .avatar-stage:hover .avatar-overlay {
+        background: rgba(6,13,20,0.72); opacity: 1;
+      }
+      .avatar-overlay i { font-size: 16px; color: var(--accent); }
+      .avatar-overlay span {
+        font-family: var(--font-mono); font-size: 8px;
+        letter-spacing: 1.5px; text-transform: uppercase; color: var(--accent);
+      }
+      .avatar-upload-info { flex: 1; min-width: 180px; }
+      .avatar-upload-btn {
+        display: inline-flex; align-items: center; gap: 7px;
+        padding: 8px 16px;
+        background: var(--accent-dim); border: 1px solid var(--border-mid);
+        border-radius: var(--radius);
+        font-family: var(--font-mono); font-size: 10px;
+        letter-spacing: 1.5px; text-transform: uppercase;
+        color: var(--accent); cursor: pointer;
+        transition: all var(--transition); margin-bottom: 8px; display: inline-flex;
+      }
+      .avatar-upload-btn:hover {
+        background: rgba(0,200,239,0.18); border-color: var(--border-bright);
+      }
+
+      /* ── FORM DIVIDER ────────────────────────────────────────── */
+      .f-divider { border: none; border-top: 1px solid var(--border-dim); margin: 26px 0; }
+
+      /* ── FORM ACTIONS ────────────────────────────────────────── */
+      .form-actions {
+        display: flex; align-items: center; justify-content: space-between;
+        flex-wrap: wrap; gap: 10px;
+        padding-top: 24px; border-top: 1px solid var(--border-dim);
+        margin-top: 28px;
+      }
+      .btn-back {
+        display: inline-flex; align-items: center; gap: 8px;
+        padding: 10px 20px;
+        background: transparent; border: 1px solid var(--border-mid);
+        border-radius: var(--radius);
+        font-family: var(--font-display); font-size: 12px; font-weight: 600;
+        letter-spacing: 1.5px; text-transform: uppercase;
+        color: var(--text-secondary); text-decoration: none; cursor: pointer;
+        transition: all var(--transition);
+      }
+      .btn-back:hover {
+        background: var(--bg-hover); border-color: var(--border-bright); color: var(--text-primary);
+      }
+      .btn-submit {
+        display: inline-flex; align-items: center; gap: 8px;
+        padding: 11px 32px;
+        background: var(--accent); border: 1px solid var(--accent);
+        border-radius: var(--radius);
+        font-family: var(--font-display); font-size: 12px; font-weight: 600;
+        letter-spacing: 1.5px; text-transform: uppercase;
+        color: #060d14; cursor: pointer;
+        box-shadow: 0 2px 14px var(--accent-glow);
+        transition: all var(--transition);
+      }
+      .btn-submit:hover {
+        background: #22d9ff; border-color: #22d9ff;
+        box-shadow: 0 4px 20px rgba(0,200,239,0.45); transform: translateY(-1px);
+      }
+      .btn-submit:active { transform: translateY(0); }
+
+      /* ── FOOTER ──────────────────────────────────────────────── */
+      .footer {
+        background: var(--bg-base);
+        border-top: 1px solid var(--border-dim);
+        padding: 14px 28px;
+        font-family: var(--font-mono); font-size: 10px;
+        letter-spacing: 1.5px; text-transform: uppercase; color: var(--text-muted);
+      }
+
+      /* ══════════════════════════════════════════════════════════
+         RESPONSIVE BREAKPOINTS
+      ══════════════════════════════════════════════════════════ */
+
+      /* ── ≥1400px ──────────────────────────────────────────────── */
+      @media (min-width: 1400px) {
+        .container { padding: 0 40px; }
+        .form-card { max-width: 920px; }
+      }
+
+      /* ── 992–1199px (tablet landscape) ──────────────────────── */
+      @media (max-width: 1199px) and (min-width: 992px) {
+        .container { padding: 0 20px; }
+        .form-card { max-width: 100%; }
+      }
+
+      /* ── 768–991px (tablet portrait) ────────────────────────── */
+      @media (max-width: 991px) {
+        .container { padding: 0 16px; }
+        .page-inner { padding: 20px 0 36px; }
+        .page-header h3 { font-size: 22px; }
+        .page-header { flex-wrap: wrap; gap: 10px; }
+        .form-card { max-width: 100%; }
+        .form-card-body { padding: 22px 20px; }
+        .form-card-header { padding: 16px 20px; }
+      }
+
+      /* ── 576–767px (large phones) ────────────────────────────── */
+      @media (max-width: 767px) {
+        .container { padding: 0 12px; }
+        .page-inner { padding: 16px 0 28px; }
+
+        .page-header { flex-direction: column; align-items: flex-start; gap: 10px; }
+        .page-header h3 { font-size: 20px; letter-spacing: 2px; }
+        .sys-badge { align-self: flex-start; }
+        .breadcrumbs { flex-wrap: wrap; }
+
+        .form-card-body { padding: 18px 16px; }
+        .form-card-header { padding: 14px 16px; gap: 12px; }
+        .fch-icon { width: 38px; height: 38px; font-size: 15px; }
+        .fch-title { font-size: 14px; letter-spacing: 1.5px; }
+
+        /* All row grids go single-column */
+        .fg-row { grid-template-columns: 1fr; gap: 0; }
+        .fg-row .fg { margin-bottom: 18px; }
+
+        .f-section { margin-bottom: 24px; }
+
+        /* Avatar stacks vertically */
+        .avatar-upload-section { flex-direction: column; align-items: flex-start; gap: 16px; }
+        .avatar-ring { width: 80px; height: 80px; }
+        .avatar-ring::before { inset: -5px; }
+        .avatar-fallback { font-size: 26px; }
+
+        /* Form actions stack */
+        .form-actions { flex-direction: column-reverse; align-items: stretch; }
+        .btn-back, .btn-submit { width: 100%; justify-content: center; }
+
+        .footer { padding: 12px 12px; }
+        .footer .d-flex { flex-direction: column; gap: 4px; align-items: center !important; text-align: center; }
+      }
+
+      /* ── up to 575px (small phones) ─────────────────────────── */
+      @media (max-width: 575px) {
+        .container { padding: 0 10px; }
+        .page-inner { padding: 14px 0 24px; }
+
+        .page-header h3 { font-size: 17px; letter-spacing: 1.5px; }
+        .ph-eyebrow { font-size: 9px; }
+        .sys-badge { font-size: 9px; padding: 4px 10px; }
+        .breadcrumbs .nav-item a,
+        .breadcrumbs .nav-home a { font-size: 11px; }
+
+        .form-card-body { padding: 14px 12px; }
+        .form-card-header { padding: 12px 14px; gap: 10px; }
+        .fch-icon { width: 34px; height: 34px; font-size: 13px; }
+        .fch-title { font-size: 12px; letter-spacing: 1.5px; }
+        .fch-subtitle { font-size: 9px; }
+
+        .f-section-title { font-size: 11px; letter-spacing: 1.5px; }
+        .f-section-icon { width: 24px; height: 24px; font-size: 10px; }
+        .f-section { margin-bottom: 20px; }
+        .f-section-header { margin-bottom: 14px; padding-bottom: 10px; }
+
+        .fg label { font-size: 10px; }
+        .form-control, .form-select { font-size: 12px; padding: 9px 12px; }
+        .input-icon-wrap .form-control { padding-left: 32px; }
+        .input-icon-wrap .ii { font-size: 10px; left: 10px; }
+        .input-pw-wrap .form-control { padding-right: 38px; }
+        .f-hint { font-size: 10px; }
+
+        .toggle-item { padding: 12px 12px; }
+        .toggle-knob { width: 36px; height: 20px; border-radius: 10px; }
+        .toggle-knob::after { width: 12px; height: 12px; }
+        .toggle-item input:checked ~ .toggle-text .toggle-knob::after,
+        .toggle-item.is-checked .toggle-knob::after { transform: translateX(16px); }
+        .toggle-label { font-size: 12px; }
+        .toggle-desc { font-size: 10px; }
+
+        .avatar-ring { width: 72px; height: 72px; }
+        .avatar-fallback { font-size: 22px; }
+        .avatar-upload-btn { font-size: 9px; padding: 6px 12px; }
+
+        .btn-back, .btn-submit { font-size: 11px; padding: 9px 16px; }
+        .pw-label { font-size: 8px; }
+      }
+
+      /* ── up to 430px ──────────────────────────────────────────── */
+      @media (max-width: 430px) {
+        .container { padding: 0 8px; }
+        .page-header h3 { font-size: 15px; letter-spacing: 1px; }
+        .form-card-body { padding: 12px 10px; }
+        .form-card-header { padding: 11px 12px; }
+        .fch-title { font-size: 11px; }
+        .f-section-title { font-size: 10px; }
+      }
+
+      /* ── up to 360px (very narrow) ───────────────────────────── */
+      @media (max-width: 360px) {
+        .container { padding: 0 6px; }
+        .page-header h3 { font-size: 14px; }
+        .sys-badge { font-size: 8.5px; padding: 3px 8px; }
+        .form-control, .form-select { font-size: 12px; padding: 8px 10px; }
+        .btn-back, .btn-submit { font-size: 10px; padding: 8px 12px; letter-spacing: 1px; }
+        .toggle-item { padding: 10px; gap: 10px; }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="wrapper">
+      {% include 'dashboard/includes/sidebar.html' %}
+
+      <div class="main-panel">
+        {% include 'dashboard/includes/header.html' %}
+
+        <div class="container">
+          <div class="page-inner">
+
+            <!-- ── PAGE HEADER ─────────────────────────────────── -->
+            <div class="page-header">
+              <div>
+                <div class="ph-eyebrow">KDF GEOINT / Admin / Users</div>
+                <h3>{{ action }} <span>User</span></h3>
+                <ul class="breadcrumbs">
+                  <li class="nav-home"><a href="{% url 'dashboard:dashboard' %}"><i class="icon-home"></i></a></li>
+                  <li class="separator"><i class="icon-arrow-right"></i></li>
+                  <li class="nav-item"><a href="{% url 'dashboard:users_list' %}">Users</a></li>
+                  <li class="separator"><i class="icon-arrow-right"></i></li>
+                  <li class="nav-item"><a href="#">{{ action }}</a></li>
+                </ul>
+              </div>
+              <span class="sys-badge">
+                {% if action == "Add" %}New Record{% else %}Edit Mode{% endif %}
+              </span>
+            </div>
+
+            <!-- ── ALERTS ─────────────────────────────────────── -->
+            {% if messages %}
+              {% for message in messages %}
+                <div class="alert alert-{{ message.tags }} alert-dismissible fade show" role="alert">
+                  {{ message }}
+                  <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close">
+                    <i class="fa fa-times"></i>
+                  </button>
+                </div>
+              {% endfor %}
+            {% endif %}
+
+            <!-- ── FORM CARD ───────────────────────────────────── -->
+            <div class="form-card">
+              <div class="form-card-header">
+                <div class="fch-icon">
+                  {% if action == "Add" %}<i class="fa fa-user-plus"></i>
+                  {% else %}<i class="fa fa-user-edit"></i>{% endif %}
+                </div>
+                <div>
+                  <div class="fch-title">{{ action }} Operator Account</div>
+                  <div class="fch-subtitle">Fields marked <span style="color:var(--danger);">*</span> are required</div>
+                </div>
+              </div>
+
+              <div class="form-card-body">
+                <form method="post" enctype="multipart/form-data" id="userForm">
+                  {% csrf_token %}
+
+                  <!-- ── SECTION 1: Account ──────────────────── -->
+                  <div class="f-section">
+                    <div class="f-section-header">
+                      <div class="f-section-icon"><i class="fa fa-at"></i></div>
+                      <span class="f-section-title">Account Credentials</span>
+                    </div>
+                    <div class="fg-row">
+                      <div class="fg">
+                        <label>Username <span class="req">*</span></label>
+                        <div class="input-icon-wrap">
+                          <i class="fa fa-at ii"></i>
+                          <input type="text" name="username" class="form-control"
+                                 value="{{ form.username.value|default:'' }}"
+                                 placeholder="johndoe" required />
+                        </div>
+                        {% if form.username.errors %}
+                          <div class="alert alert-danger alert-sm">
+                            <i class="fa fa-exclamation-circle"></i> {{ form.username.errors.0 }}
+                          </div>
+                        {% endif %}
+                        <div class="f-hint"><i class="fa fa-info-circle"></i> Unique login identifier</div>
+                      </div>
+                      <div class="fg">
+                        <label>Email Address <span class="req">*</span></label>
+                        <div class="input-icon-wrap">
+                          <i class="fa fa-envelope ii"></i>
+                          <input type="email" name="email" class="form-control"
+                                 value="{{ form.email.value|default:'' }}"
+                                 placeholder="operator@kdf.mil" required />
+                        </div>
+                        {% if form.email.errors %}
+                          <div class="alert alert-danger alert-sm">
+                            <i class="fa fa-exclamation-circle"></i> {{ form.email.errors.0 }}
+                          </div>
+                        {% endif %}
+                        <div class="f-hint"><i class="fa fa-info-circle"></i> Official contact address</div>
+                      </div>
+                    </div>
+                  </div>
+
+                  <hr class="f-divider" />
+
+                  <!-- ── SECTION 2: Personal ─────────────────── -->
+                  <div class="f-section">
+                    <div class="f-section-header">
+                      <div class="f-section-icon"><i class="fa fa-id-card"></i></div>
+                      <span class="f-section-title">Personal Information</span>
+                    </div>
+                    <div class="fg-row">
+                      <div class="fg">
+                        <label>First Name</label>
+                        <div class="input-icon-wrap">
+                          <i class="fa fa-user ii"></i>
+                          <input type="text" name="first_name" class="form-control"
+                                 value="{{ form.first_name.value|default:'' }}"
+                                 placeholder="John" />
+                        </div>
+                        {% if form.first_name.errors %}
+                          <div class="alert alert-danger alert-sm">{{ form.first_name.errors.0 }}</div>
+                        {% endif %}
+                      </div>
+                      <div class="fg">
+                        <label>Last Name</label>
+                        <div class="input-icon-wrap">
+                          <i class="fa fa-user ii"></i>
+                          <input type="text" name="last_name" class="form-control"
+                                 value="{{ form.last_name.value|default:'' }}"
+                                 placeholder="Doe" />
+                        </div>
+                        {% if form.last_name.errors %}
+                          <div class="alert alert-danger alert-sm">{{ form.last_name.errors.0 }}</div>
+                        {% endif %}
+                      </div>
+                    </div>
+                  </div>
+
+                  <hr class="f-divider" />
+
+                  <!-- ── SECTION 3: Security ─────────────────── -->
+                  <div class="f-section">
+                    <div class="f-section-header">
+                      <div class="f-section-icon"><i class="fa fa-lock"></i></div>
+                      <span class="f-section-title">Security &amp; Password</span>
+                    </div>
+                    <div class="fg-row">
+                      <div class="fg">
+                        <label>
+                          Password{% if action == 'Add' %} <span class="req">*</span>{% endif %}
+                        </label>
+                        <div class="input-pw-wrap">
+                          <input type="password" name="password1" id="password1" class="form-control"
+                                 placeholder="Enter secure password"
+                                 oninput="checkStrength(this.value)"
+                                 {% if action == 'Add' %}required{% endif %} />
+                          <button type="button" class="pw-eye" onclick="togglePw('password1', this)">
+                            <i class="fa fa-eye"></i>
+                          </button>
+                        </div>
+                        <div class="pw-strength-wrap">
+                          <div class="pw-bar"><div class="pw-fill" id="pwFill"></div></div>
+                          <span class="pw-label" id="pwLabel">— Enter a password</span>
+                        </div>
+                        {% if form.password1.errors %}
+                          <div class="alert alert-danger alert-sm">{{ form.password1.errors.0 }}</div>
+                        {% endif %}
+                        {% if action == 'Edit' %}
+                          <div class="f-hint"><i class="fa fa-info-circle"></i> Leave blank to keep current password</div>
+                        {% else %}
+                          <div class="f-hint"><i class="fa fa-shield-alt"></i> Min 8 characters, mixed case &amp; numbers</div>
+                        {% endif %}
+                      </div>
+                      <div class="fg">
+                        <label>
+                          Confirm Password{% if action == 'Add' %} <span class="req">*</span>{% endif %}
+                        </label>
+                        <div class="input-pw-wrap">
+                          <input type="password" name="password2" id="password2" class="form-control"
+                                 placeholder="Re-enter password"
+                                 oninput="checkMatch()"
+                                 {% if action == 'Add' %}required{% endif %} />
+                          <button type="button" class="pw-eye" onclick="togglePw('password2', this)">
+                            <i class="fa fa-eye"></i>
+                          </button>
+                        </div>
+                        {% if form.password2.errors %}
+                          <div class="alert alert-danger alert-sm">{{ form.password2.errors.0 }}</div>
+                        {% endif %}
+                        <div class="match-hint" id="matchNo" style="color:var(--danger);">
+                          <i class="fa fa-times-circle"></i> Passwords do not match
+                        </div>
+                        <div class="match-hint" id="matchYes" style="color:var(--success);">
+                          <i class="fa fa-check-circle"></i> Passwords match
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
+                  <hr class="f-divider" />
+
+                  <!-- ── SECTION 4: Role & Status ────────────── -->
+                  <div class="f-section">
+                    <div class="f-section-header">
+                      <div class="f-section-icon"><i class="fa fa-shield-alt"></i></div>
+                      <span class="f-section-title">Role &amp; Permissions</span>
+                    </div>
+                    <div class="fg-row">
+                      <div class="fg">
+                        <label>User Role <span class="req">*</span></label>
+                        <select name="role" class="form-select" required>
+                          <option value="">— Select role —</option>
+                          <option value="admin"    {% if form.role.value == 'admin'    %}selected{% endif %}>Admin — Full system access</option>
+                          <!-- <option value="analyst"  {% if form.role.value == 'analyst'  %}selected{% endif %}>Analyst — Data &amp; reports</option> -->
+                          <option value="editor" {% if form.role.value == 'editor' %}selected{% endif %}>FIT — Daily Repoter</option>
+                          <option value="viewer"   {% if form.role.value == 'viewer'   %}selected{% endif %}>Viewer — Read-only access</option>
+                        </select>
+                        {% if form.role.errors %}
+                          <div class="alert alert-danger alert-sm">{{ form.role.errors.0 }}</div>
+                        {% endif %}
+                        <div class="f-hint"><i class="fa fa-info-circle"></i> Determines access level</div>
+                      </div>
+                      <div class="fg">
+                        <label>Account Status</label>
+                        <div class="toggle-list">
+                          <label class="toggle-item" id="toggleActive">
+                            <input type="checkbox" name="is_active" id="is_active"
+                                   {% if form.is_active.value %}checked{% endif %}
+                                   onchange="syncToggle('toggleActive', this)" />
+                            <div class="toggle-text">
+                              <div class="toggle-label">
+                                <span class="tl-dot" style="background:var(--success);"></span>
+                                Active Account
+                                <div class="toggle-knob"></div>
+                              </div>
+                              <div class="toggle-desc">User can log in and access the system</div>
+                            </div>
+                          </label>
+                          <label class="toggle-item" id="toggleStaff">
+                            <input type="checkbox" name="is_staff" id="is_staff"
+                                   {% if form.is_staff.value %}checked{% endif %}
+                                   onchange="syncToggle('toggleStaff', this)" />
+                            <div class="toggle-text">
+                              <div class="toggle-label">
+                                <span class="tl-dot" style="background:var(--accent);"></span>
+                                Staff Status
+                                <div class="toggle-knob"></div>
+                              </div>
+                              <div class="toggle-desc">Access to admin panel and advanced features</div>
+                            </div>
+                          </label>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
+                  <hr class="f-divider" />
+
+                  <!-- ── SECTION 5: Profile Picture ──────────── -->
+                  <div class="f-section">
+                    <div class="f-section-header">
+                      <div class="f-section-icon"><i class="fa fa-camera"></i></div>
+                      <span class="f-section-title">Profile Photo</span>
+                    </div>
+                    <div class="avatar-upload-section">
+                      <label for="profilePictureInput" style="cursor:pointer; display:contents;">
+                        <div class="avatar-stage">
+                          <div class="avatar-ring">
+                            {% if user_obj.profile_picture %}
+                              <img src="{{ user_obj.get_profile_picture_url }}" alt="Profile" id="profilePreview" />
+                            {% else %}
+                              <div class="avatar-fallback" id="profilePreview">
+                                {{ user_obj.username|first|upper|default:"?" }}
+                              </div>
+                            {% endif %}
+                          </div>
+                          <div class="avatar-overlay">
+                            <i class="fa fa-camera"></i>
+                            <span>Change</span>
+                          </div>
+                        </div>
+                      </label>
+                      <div class="avatar-upload-info">
+                        <label for="profilePictureInput" class="avatar-upload-btn">
+                          <i class="fa fa-upload"></i> Upload Photo
+                        </label>
+                        <input type="file" name="profile_picture" id="profilePictureInput"
+                               accept="image/*" style="display:none;"
+                               onchange="previewAvatar(event)" />
+                        {% if form.profile_picture.errors %}
+                          <div class="alert alert-danger alert-sm" style="margin-top:6px;">
+                            {{ form.profile_picture.errors.0 }}
+                          </div>
+                        {% endif %}
+                        <div class="f-hint"><i class="fa fa-info-circle"></i> JPG or PNG · Max 2 MB</div>
+                      </div>
+                    </div>
+                  </div>
+
+                  <!-- ── FORM ACTIONS ────────────────────────── -->
+                  <div class="form-actions">
+                    <a href="{% url 'dashboard:users_list' %}" class="btn-back">
+                      <i class="fa fa-arrow-left"></i> Back to Users
+                    </a>
+                    <button type="submit" class="btn-submit">
+                      <i class="fa fa-save"></i> {{ action }} Operator
+                    </button>
+                  </div>
+
+                </form>
+              </div>
+            </div>
+
+          </div>
+        </div>
+
+        <footer class="footer">
+          <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
+            <span>© 2026 KDF GEOINT Operations Center</span>
+            <span>Restricted — Authorised Personnel Only</span>
+          </div>
+        </footer>
+      </div>
+    </div>
+
+    <script src="{% static 'kaiadmin-lite-1.2.0/assets/js/core/jquery-3.7.1.min.js' %}"></script>
+    <script src="{% static 'kaiadmin-lite-1.2.0/assets/js/core/popper.min.js' %}"></script>
+    <script src="{% static 'kaiadmin-lite-1.2.0/assets/js/core/bootstrap.min.js' %}"></script>
+    <script src="{% static 'kaiadmin-lite-1.2.0/assets/js/plugin/jquery-scrollbar/jquery.scrollbar.min.js' %}"></script>
+    <script src="{% static 'kaiadmin-lite-1.2.0/assets/js/kaiadmin.min.js' %}"></script>
+
+    <script>
+      /* ── Password toggle ─────────────────────────────────── */
+      function togglePw(id, btn) {
+        var f = document.getElementById(id);
+        var i = btn.querySelector('i');
+        if (f.type === 'password') {
+          f.type = 'text';
+          i.classList.replace('fa-eye', 'fa-eye-slash');
+        } else {
+          f.type = 'password';
+          i.classList.replace('fa-eye-slash', 'fa-eye');
+        }
+      }
+
+      /* ── Password strength ───────────────────────────────── */
+      function checkStrength(v) {
+        var fill = document.getElementById('pwFill');
+        var lbl  = document.getElementById('pwLabel');
+        if (!v) {
+          fill.style.width = '0%';
+          lbl.textContent  = '— Enter a password';
+          lbl.style.color  = 'var(--text-muted)';
+          return;
+        }
+        var s = 0;
+        if (v.length >= 8)  s++;
+        if (v.length >= 12) s++;
+        if (/[A-Z]/.test(v) && /[a-z]/.test(v)) s++;
+        if (/[0-9]/.test(v)) s++;
+        if (/[^A-Za-z0-9]/.test(v)) s++;
+        var lvls = [
+          {w:'20%',c:'var(--danger)',  t:'Weak'},
+          {w:'40%',c:'var(--danger)',  t:'Poor'},
+          {w:'60%',c:'var(--warning)', t:'Fair'},
+          {w:'80%',c:'var(--accent)',  t:'Good'},
+          {w:'100%',c:'var(--success)',t:'Strong'},
+        ];
+        var l = lvls[Math.min(s - 1, 4)] || lvls[0];
+        fill.style.width      = l.w;
+        fill.style.background = l.c;
+        lbl.textContent       = l.t;
+        lbl.style.color       = l.c;
+      }
+
+      /* ── Password match ──────────────────────────────────── */
+      function checkMatch() {
+        var p1  = document.getElementById('password1').value;
+        var p2  = document.getElementById('password2').value;
+        var no  = document.getElementById('matchNo');
+        var yes = document.getElementById('matchYes');
+        if (!p2) { no.style.display = 'none'; yes.style.display = 'none'; return; }
+        if (p1 === p2) { no.style.display = 'none'; yes.style.display = 'flex'; }
+        else           { yes.style.display = 'none'; no.style.display = 'flex'; }
+      }
+
+      /* ── Toggle sync (visual only) ───────────────────────── */
+      function syncToggle(wrapId, chk) {
+        var wrap = document.getElementById(wrapId);
+        if (chk.checked) wrap.classList.add('is-checked');
+        else wrap.classList.remove('is-checked');
+      }
+
+      /* ── Init toggle state on load ───────────────────────── */
+      document.addEventListener('DOMContentLoaded', function() {
+        ['is_active', 'is_staff'].forEach(function(id) {
+          var chk  = document.getElementById(id);
+          var wrap = document.getElementById('toggle' + id.charAt(3).toUpperCase() + id.slice(4));
+          if (chk && chk.checked && wrap) wrap.classList.add('is-checked');
+        });
+      });
+
+      /* ── Avatar preview ──────────────────────────────────── */
+      function previewAvatar(event) {
+        var file = event.target.files[0];
+        if (!file) return;
+        var reader = new FileReader();
+        reader.onload = function(e) {
+          var prev = document.getElementById('profilePreview');
+          var img  = document.createElement('img');
+          img.src  = e.target.result;
+          img.style.cssText = 'width:100%;height:100%;border-radius:50%;object-fit:cover;display:block;';
+          if (prev.tagName === 'IMG') {
+            prev.src = e.target.result;
+          } else {
+            prev.replaceWith(img);
+            img.id = 'profilePreview';
+          }
+        };
+        reader.readAsDataURL(file);
+      }
+
+      /* ── Form submit validation ───────────────────────────── */
+      document.getElementById('userForm').addEventListener('submit', function(e) {
+        var p1 = document.getElementById('password1').value;
+        var p2 = document.getElementById('password2').value;
+        if (p1 && p2 && p1 !== p2) {
+          e.preventDefault();
+          document.getElementById('matchNo').style.display = 'flex';
+          document.getElementById('password2').focus();
+        }
+      });
+    </script>
+  </body>
+</html>

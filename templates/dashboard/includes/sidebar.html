@@ -1,11 +1,23 @@
 {% load static %}
-<!-- Sidebar -->
-<div class="sidebar" data-background-color="dark">
+<!-- Sidebar - KDF GEOINT | Ultra Dark + Vivid Glow + Entrance Animation -->
+<div class="sidebar" data-background-color="dark" id="mainSidebar">
+
+  <!-- Logo Header -->
   <div class="sidebar-logo">
     <div class="logo-header" data-background-color="dark">
       <a href="{% url 'dashboard:dashboard' %}" class="logo">
-        <img src="{% static 'assets/img/logo.png' %}" alt="KDF GEOINT" class="navbar-brand" height="44" />
+        <img src="{% static 'assets/img/logo.png' %}" alt="KDF GEOINT" class="navbar-brand" height="36" />
       </a>
+      <!-- Role Badge - Professional & Compact -->
+      <div class="role-badge-wrapper">
+        {% if user.role == 'admin' %}
+          <span class="role-badge role-admin"><i class="fas fa-shield-alt"></i> {{ user.get_role_display }}</span>
+        {% elif user.role == 'editor' %}
+          <span class="role-badge role-editor"><i class="fas fa-pen-alt"></i> {{ user.get_role_display }}</span>
+        {% else %}
+          <span class="role-badge role-viewer"><i class="fas fa-eye"></i> {{ user.get_role_display }}</span>
+        {% endif %}
+      </div>
       <div class="nav-toggle">
         <button class="btn btn-toggle toggle-sidebar"><i class="gg-menu-right"></i></button>
         <button class="btn btn-toggle sidenav-toggler"><i class="gg-menu-left"></i></button>
@@ -13,13 +25,28 @@
       <button class="topbar-toggler more"><i class="gg-more-vertical-alt"></i></button>
     </div>
   </div>
+
   <div class="sidebar-wrapper scrollbar scrollbar-inner">
     <div class="sidebar-content">
       <ul class="nav nav-secondary">
-        <li class="nav-item"><a href="{% url 'dashboard:dashboard' %}"><i class="fas fa-home"></i><p>Dashboard</p></a></li>
-        <li class="nav-section"><span class="sidebar-mini-icon"><i class="fa fa-ellipsis-h"></i></span><h4 class="text-section">GEOINT Operations</h4></li>
-        <li class="nav-item">
-          <a data-bs-toggle="collapse" href="#incidents"><i class="fas fa-exclamation-triangle"></i><p>Incidents</p><span class="caret"></span></a>
+
+        <!-- Dashboard -->
+        <li class="nav-item" data-tooltip="Dashboard">
+          <a href="{% url 'dashboard:dashboard' %}">
+            <i class="fas fa-home"></i><p>Dashboard</p>
+          </a>
+        </li>
+
+        <!-- ── GEOINT Operations ─────────────────────────── -->
+        <li class="nav-section">
+          <span class="sidebar-mini-icon"><i class="fa fa-ellipsis-h"></i></span>
+          <h4 class="text-section">GEOINT Operations</h4>
+        </li>
+
+        <li class="nav-item" data-tooltip="Incident Management">
+          <a data-bs-toggle="collapse" href="#incidents">
+            <i class="fas fa-exclamation-triangle"></i><p>Incidents</p><span class="caret"></span>
+          </a>
           <div class="collapse" id="incidents">
             <ul class="nav nav-collapse">
               <li><a href="{% url 'dashboard:incidents_list' %}"><span class="sub-item">All Incidents</span></a></li>
@@ -27,8 +54,11 @@
             </ul>
           </div>
         </li>
-        <li class="nav-item">
-          <a data-bs-toggle="collapse" href="#locations"><i class="fas fa-map-marker-alt"></i><p>Locations</p><span class="caret"></span></a>
+
+        <li class="nav-item" data-tooltip="Location Tracking">
+          <a data-bs-toggle="collapse" href="#locations">
+            <i class="fas fa-map-marker-alt"></i><p>Locations</p><span class="caret"></span>
+          </a>
           <div class="collapse" id="locations">
             <ul class="nav nav-collapse">
               <li><a href="{% url 'dashboard:locations_list' %}"><span class="sub-item">All Locations</span></a></li>
@@ -36,8 +66,11 @@
             </ul>
           </div>
         </li>
-        <li class="nav-item">
-          <a data-bs-toggle="collapse" href="#eventtypes"><i class="fas fa-list"></i><p>Event Types</p><span class="caret"></span></a>
+
+        <li class="nav-item" data-tooltip="Event Classification">
+          <a data-bs-toggle="collapse" href="#eventtypes">
+            <i class="fas fa-list"></i><p>Event Types</p><span class="caret"></span>
+          </a>
           <div class="collapse" id="eventtypes">
             <ul class="nav nav-collapse">
               <li><a href="{% url 'dashboard:event_types_list' %}"><span class="sub-item">All Event Types</span></a></li>
@@ -45,23 +78,554 @@
             </ul>
           </div>
         </li>
-        <li class="nav-item"><a href="{% url 'dashboard:fits_list' %}"><i class="fas fa-users"></i><p>FITs</p></a></li>
-        <li class="nav-item"><a href="{% url 'dashboard:countries_list' %}"><i class="fas fa-flag"></i><p>Countries</p></a></li>
-        <li class="nav-section"><span class="sidebar-mini-icon"><i class="fa fa-ellipsis-h"></i></span><h4 class="text-section">Intelligence Tools</h4></li>
-        <li class="nav-item"><a href="{% url 'osint:dashboard' %}"><i class="fas fa-user-secret"></i><p>OSINT</p></a></li>
-        <li class="nav-item"><a href="{% url 'audio_recognition_home' %}"><i class="fas fa-music"></i><p>Audio Recognition</p></a></li>
-        <li class="nav-item"><a href="{% url 'dashboard:photo_finder' %}"><i class="fas fa-camera-retro"></i><p>Photo Finder</p></a></li>
-        <li class="nav-item"><a href="{% url 'dashboard:fmv' %}"><i class="fas fa-video"></i><p>FMV Analysis</p></a></li>
-        <li class="nav-item"><a href="{% url 'dashboard:oriented_imagery' %}"><i class="fas fa-camera"></i><p>Oriented Imagery</p></a></li>
-        <li class="nav-item"><a href="{% url 'dashboard:phone_tracker' %}"><i class="fas fa-mobile-alt"></i><p>Phone Tracker</p></a></li>
-        <li class="nav-item"><a href="{% url 'dashboard:map_3d' %}"><i class="fas fa-cube"></i><p>3D Map Viewer</p></a></li>
-        <li class="nav-section"><span class="sidebar-mini-icon"><i class="fa fa-ellipsis-h"></i></span><h4 class="text-section">Reports & Analysis</h4></li>
-        <li class="nav-item"><a href="{% url 'dashboard:analytics' %}"><i class="fas fa-chart-bar"></i><p>Analytics</p></a></li>
-        <li class="nav-item"><a href="{% url 'dashboard:export_data' %}"><i class="fas fa-file-export"></i><p>Export Data</p></a></li>
-        <li class="nav-section"><span class="sidebar-mini-icon"><i class="fa fa-ellipsis-h"></i></span><h4 class="text-section">System</h4></li>
-        <li class="nav-item"><a href="{% url 'account:profile_settings' %}"><i class="fas fa-cog"></i><p>Settings</p></a></li>
-        <li class="nav-item"><a href="{% url 'dashboard:users_list' %}"><i class="fas fa-user-shield"></i><p>User Management</p></a></li>
+
+        <li class="nav-item" data-tooltip="Field Intelligence Teams">
+          <a href="{% url 'dashboard:fits_list' %}">
+            <i class="fas fa-users"></i><p>FITs</p>
+          </a>
+        </li>
+
+        <li class="nav-item" data-tooltip="Country Database">
+          <a href="{% url 'dashboard:countries_list' %}">
+            <i class="fas fa-flag"></i><p>Countries</p>
+          </a>
+        </li>
+
+        <!-- ── Intelligence Tools ───────────────────────── -->
+        <li class="nav-section">
+          <span class="sidebar-mini-icon"><i class="fa fa-ellipsis-h"></i></span>
+          <h4 class="text-section">Intelligence Tools</h4>
+        </li>
+
+        <li class="nav-item" data-tooltip="Open Source Intelligence">
+          <a href="{% url 'osint:dashboard' %}">
+            <i class="fas fa-user-secret"></i><p>OSINT</p>
+          </a>
+        </li>
+        <li class="nav-item" data-tooltip="Audio Recognition System">
+          <a href="{% url 'audio_recognition_home' %}">
+            <i class="fas fa-music"></i><p>Audio Recognition</p>
+          </a>
+        </li>
+
+        <li class="nav-item" data-tooltip="Photo Intelligence Finder">
+          <a href="{% url 'dashboard:photo_finder' %}">
+            <i class="fas fa-camera-retro"></i><p>Photo Finder</p>
+          </a>
+        </li>
+
+        <li class="nav-item" data-tooltip="Full Motion Video Analysis">
+          <a href="{% url 'dashboard:fmv' %}">
+            <i class="fas fa-video"></i><p>FMV Analysis</p>
+          </a>
+        </li>
+
+        <li class="nav-item" data-tooltip="Oriented Imagery Viewer">
+          <a href="{% url 'dashboard:oriented_imagery' %}">
+            <i class="fas fa-camera"></i><p>Oriented Imagery</p>
+          </a>
+        </li>
+
+        <li class="nav-item" data-tooltip="Mobile Device Tracker">
+          <a href="{% url 'dashboard:phone_tracker' %}">
+            <i class="fas fa-mobile-alt"></i><p>Phone Tracker</p>
+          </a>
+        </li>
+
+        <li class="nav-item" data-tooltip="Green Garden Broadcast Monitoring">
+          <a href="{% url 'green_garden:home' %}">
+            <i class="fas fa-broadcast-tower"></i><p>Green Garden TV &amp; Radio</p>
+          </a>
+        </li>
+
+
+        <!-- ── Reports & Analysis ───────────────────────── -->
+
+        <li class="nav-section">
+          <span class="sidebar-mini-icon"><i class="fa fa-ellipsis-h"></i></span>
+          <h4 class="text-section">Reports &amp; Analysis</h4>
+        </li>
+
+         <li class="nav-item" data-tooltip="3D Terrain Visualization">
+          <a href="{% url 'dashboard:map_3d' %}">
+            <i class="fas fa-cube"></i><p>3D Map | Terrain Analysis</p>
+          </a>
+        </li>
+
+        <li class="nav-item" data-tooltip="Analytics Dashboard">
+          <a href="{% url 'dashboard:analytics' %}">
+            <i class="fas fa-chart-bar"></i><p>Analytics</p>
+          </a>
+        </li>
+
+        <li class="nav-item" data-tooltip="Threat Analysis & Detection">
+          <a href="{% url 'threat_analysis:dashboard' %}">
+            <i class="fas fa-shield-alt"></i><p>Threat Analysis</p>
+          </a>
+        </li>
+
+        <li class="nav-item" data-tooltip="Export Intelligence Data">
+          <a href="{% url 'dashboard:export_data' %}">
+            <i class="fas fa-file-export"></i><p>Export Data</p>
+          </a>
+        </li>
+
+        <!-- ── System ──────────────────────────────────── -->
+        <li class="nav-section">
+          <span class="sidebar-mini-icon"><i class="fa fa-ellipsis-h"></i></span>
+          <h4 class="text-section">System</h4>
+        </li>
+
+        <li class="nav-item" data-tooltip="System Settings">
+          <a href="{% url 'account:profile_settings' %}">
+            <i class="fas fa-cog"></i><p>Settings</p>
+          </a>
+        </li>
+
+        <li class="nav-item" data-tooltip="User Access Control">
+          <a href="{% url 'dashboard:users_list' %}">
+            <i class="fas fa-user-shield"></i><p>User Management</p>
+          </a>
+        </li>
+        
+        <!-- Satellite imagery Section -->
+        <li class="nav-section">
+          <span class="sidebar-mini-icon"><i class="fa fa-ellipsis-h"></i></span>
+          <h4 class="text-section">Satellite Imagery</h4>
+        </li>
+        <li class="nav-item" data-tooltip="High-Resolution Satellite Map">
+          <a href="{% url 'geoint_map:map' %}">
+            <i class="fas fa-satellite"></i><p>Satellite Map</p>
+          </a>
+        </li>
       </ul>
     </div>
   </div>
 </div>
+<!-- End Sidebar -->
+
+<style>
+/* ══════════════════════════════════════════════════════════
+   KDF GEOINT — ULTRA DARK SIDEBAR | VIVID CYAN GLOW | SAFE SLIDE-IN
+   Preserves all original toggle/minimize functionality
+══════════════════════════════════════════════════════════ */
+
+/* ── TOKENS (Darker, More Intense) ───────────────────── */
+:root {
+  --sb-bg:           #01060c;
+  --sb-bg-hover:     #07121f;
+  --sb-bg-active:    #0a1828;
+  --sb-border:       rgba(0, 230, 255, 0.18);
+  --sb-accent:       #00f0ff;
+  --sb-accent-dim:   rgba(0, 240, 255, 0.2);
+  --sb-accent-glow:  0 0 18px rgba(0, 240, 255, 0.7);
+  --sb-accent-glow-strong: 0 0 32px rgba(0, 240, 255, 0.95);
+  --sb-text:         #8aaec0;
+  --sb-text-hover:   #f0fcff;
+  --sb-text-section: #1e6a85;
+  --sb-icon:         #3c7f9c;
+  --sb-icon-hover:   #00f0ff;
+  --sb-icon-glow:    0 0 18px rgba(0, 240, 255, 0.8);
+  --sb-font-body:    'Inter', 'Public Sans', sans-serif;
+  --sb-font-mono:    'JetBrains Mono', monospace;
+  --sb-transition:   0.25s cubic-bezier(0.2, 0.9, 0.4, 1.1);
+  --sb-width:        260px;
+}
+
+/* ── SIDEBAR SHELL (Always visible, no hidden transform) ─ */
+.sidebar {
+  background: var(--sb-bg) !important;
+  border-right: 1px solid var(--sb-border);
+  width: var(--sb-width) !important;
+  box-shadow: 6px 0 35px rgba(0, 0, 0, 0.8), inset -1px 0 0 rgba(0, 240, 255, 0.08);
+  font-family: var(--sb-font-body);
+  backdrop-filter: blur(2px);
+  /* Slide-in animation only on page load (no initial hidden state) */
+  animation: sidebarSlideIn 0.55s cubic-bezier(0.2, 0.9, 0.3, 1.1);
+}
+
+@keyframes sidebarSlideIn {
+  0% {
+    transform: translateX(-100%);
+    opacity: 0;
+  }
+  100% {
+    transform: translateX(0);
+    opacity: 1;
+  }
+}
+
+/* Scanline texture overlay */
+.sidebar::before {
+  content: '';
+  position: fixed;
+  top: 0; left: 0;
+  width: var(--sb-width);
+  height: 100%;
+  background: repeating-linear-gradient(
+    0deg, transparent, transparent 3px,
+    rgba(0, 240, 255, 0.03) 3px, rgba(0, 240, 255, 0.03) 4px
+  );
+  pointer-events: none;
+  z-index: 0;
+  animation: scanMove 18s linear infinite;
+}
+
+@keyframes scanMove {
+  0% { background-position: 0 0; }
+  100% { background-position: 0 20px; }
+}
+
+/* ── TOOLTIP (Vivid Glow) ────────────────────────────── */
+.nav-item {
+  position: relative;
+}
+
+.nav-item[data-tooltip]::before {
+  content: attr(data-tooltip);
+  position: absolute;
+  left: 100%;
+  top: 50%;
+  transform: translateY(-50%);
+  background: linear-gradient(135deg, #071221, #01060c);
+  color: var(--sb-accent);
+  padding: 6px 14px;
+  border-radius: 8px;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+  z-index: 1000;
+  opacity: 0;
+  visibility: hidden;
+  transition: all 0.3s ease;
+  margin-left: 12px;
+  border: 1px solid rgba(0, 240, 255, 0.5);
+  box-shadow: 0 0 18px rgba(0, 240, 255, 0.4);
+  letter-spacing: 0.5px;
+  backdrop-filter: blur(12px);
+  font-family: var(--sb-font-mono);
+  pointer-events: none;
+  text-shadow: 0 0 5px rgba(0, 240, 255, 0.6);
+}
+
+.nav-item[data-tooltip]::after {
+  content: '';
+  position: absolute;
+  left: 100%;
+  top: 50%;
+  transform: translateY(-50%);
+  border: 6px solid transparent;
+  border-right-color: rgba(0, 240, 255, 0.8);
+  opacity: 0;
+  visibility: hidden;
+  transition: all 0.3s ease;
+  margin-left: 0px;
+  pointer-events: none;
+  filter: drop-shadow(0 0 4px cyan);
+}
+
+.nav-item[data-tooltip]:hover::before,
+.nav-item[data-tooltip]:hover::after {
+  opacity: 1;
+  visibility: visible;
+  transform: translateY(-50%) translateX(6px);
+}
+
+/* ── LOGO HEADER (Darker) ────────────────────────────── */
+.sidebar .logo-header,
+.sidebar .sidebar-logo .logo-header {
+  background: #01050a !important;
+  border-bottom: 1px solid var(--sb-border);
+  padding: 0 18px;
+  height: 64px;
+  display: flex; 
+  align-items: center; 
+  justify-content: space-between;
+  position: relative;
+  overflow: hidden;
+}
+
+.sidebar .logo-header::after {
+  content: '';
+  position: absolute; 
+  left: 0; 
+  bottom: 0;
+  width: 100%;
+  height: 2px;
+  background: linear-gradient(90deg, var(--sb-accent), rgba(0, 240, 255, 0.5), transparent);
+  transform: translateX(-100%);
+  animation: slideIn 1.4s ease-out forwards;
+}
+
+@keyframes slideIn {
+  0% { transform: translateX(-100%); }
+  100% { transform: translateX(0); }
+}
+
+.sidebar .logo-header::before {
+  content: '';
+  position: absolute;
+  right: 20px;
+  top: 50%;
+  width: 7px;
+  height: 7px;
+  background: var(--sb-accent);
+  border-radius: 50%;
+  transform: translateY(-50%);
+  animation: pulseVivid 1.8s infinite;
+  box-shadow: 0 0 12px var(--sb-accent);
+}
+
+@keyframes pulseVivid {
+  0%, 100% { opacity: 1; transform: translateY(-50%) scale(1); box-shadow: 0 0 8px var(--sb-accent); }
+  50% { opacity: 0.5; transform: translateY(-50%) scale(0.85); box-shadow: 0 0 24px var(--sb-accent); }
+}
+
+/* Role badge styling */
+.role-badge-wrapper {
+  margin-left: auto;
+  margin-right: 12px;
+}
+.role-badge {
+  font-size: 23px;
+  font-weight: 600;
+  padding: 4px 56px;
+  border-radius: 40px;
+  letter-spacing: 0.3px;
+  /* background: rgba(0, 20, 30, 0.8); */
+  backdrop-filter: blur(4px);
+  /* border: 1px solid rgba(0, 240, 255, 0.3); */
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  transition: all 0.2s;
+}
+.role-admin { color: #00f0ff; text-shadow: 0 0 6px cyan; border-color: #00f0ff; }
+.role-editor { color: #5bc0ff; border-color: #5bc0ff; }
+.role-viewer { color: #88c0ff; border-color: #88c0ff; }
+.role-badge i { font-size: 10px; }
+
+/* ── NAVIGATION SECTIONS & ITEMS (Vivid Glow) ────────── */
+.sidebar .nav-section {
+  padding: 22px 20px 8px;
+  display: flex; 
+  align-items: center; 
+  gap: 8px;
+  margin-top: 4px;
+  position: relative;
+}
+
+.sidebar .nav-section .text-section {
+  font-family: var(--sb-font-mono);
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 3px;
+  text-transform: uppercase;
+  color: var(--sb-text-section);
+  margin: 0;
+  white-space: nowrap;
+  text-shadow: 0 0 4px rgba(0, 240, 255, 0.3);
+}
+
+.sidebar .nav-section::before {
+  content: '';
+  display: block;
+  position: absolute;
+  left: 16px; 
+  right: 16px;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--sb-border), var(--sb-accent-dim), var(--sb-border), transparent);
+  margin-top: -12px;
+}
+
+.sidebar .nav.nav-secondary {
+  padding: 0 10px;
+  position: relative;
+}
+
+.sidebar .nav.nav-secondary > .nav-item > a {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding: 9px 12px;
+  border-radius: 8px;
+  color: var(--sb-text) !important;
+  font-size: 13px;
+  font-weight: 500;
+  text-decoration: none;
+  transition: all var(--sb-transition);
+  position: relative;
+  margin-bottom: 3px;
+  border: 1px solid transparent;
+  overflow: hidden;
+}
+
+/* Shine sweep */
+.sidebar .nav.nav-secondary > .nav-item > a::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: -100%;
+  width: 100%;
+  height: 100%;
+  background: linear-gradient(90deg, transparent, rgba(0, 240, 255, 0.2), transparent);
+  transition: left 0.55s ease;
+  z-index: -1;
+}
+
+.sidebar .nav.nav-secondary > .nav-item > a:hover::before {
+  left: 100%;
+}
+
+.sidebar .nav.nav-secondary > .nav-item > a:hover {
+  background: var(--sb-bg-hover) !important;
+  color: var(--sb-text-hover) !important;
+  border-color: var(--sb-border);
+  transform: translateX(5px);
+  box-shadow: 0 0 12px rgba(0, 240, 255, 0.3);
+}
+
+/* Active state - Super glow */
+.sidebar .nav.nav-secondary > .nav-item > a.active,
+.sidebar .nav.nav-secondary > .nav-item.active > a {
+  background: linear-gradient(135deg, #0a1828, #0d1f33) !important;
+  color: var(--sb-accent) !important;
+  border-color: rgba(0, 240, 255, 0.7);
+  box-shadow: inset 4px 0 0 var(--sb-accent), var(--sb-accent-glow-strong);
+  animation: activePulse 1.8s infinite;
+}
+
+@keyframes activePulse {
+  0%, 100% { box-shadow: inset 4px 0 0 var(--sb-accent), 0 0 18px rgba(0, 240, 255, 0.7); }
+  50% { box-shadow: inset 4px 0 0 var(--sb-accent), 0 0 38px rgba(0, 240, 255, 1); }
+}
+
+/* Icons */
+.sidebar .nav.nav-secondary > .nav-item > a i {
+  font-size: 15px;
+  width: 20px;
+  text-align: center;
+  color: var(--sb-icon);
+  flex-shrink: 0;
+  transition: all 0.25s ease;
+}
+
+.sidebar .nav.nav-secondary > .nav-item > a:hover i {
+  color: var(--sb-icon-hover);
+  text-shadow: var(--sb-icon-glow);
+  transform: scale(1.25);
+}
+
+.sidebar .nav.nav-secondary > .nav-item.active > a i {
+  color: var(--sb-accent) !important;
+  text-shadow: 0 0 20px cyan;
+  animation: iconGlowPulse 1.4s infinite;
+}
+
+@keyframes iconGlowPulse {
+  0%, 100% { text-shadow: 0 0 8px rgba(0, 240, 255, 0.7); }
+  50% { text-shadow: 0 0 26px rgba(0, 240, 255, 1); }
+}
+
+/* Sub-menu */
+.sidebar .nav.nav-collapse {
+  padding: 6px 0 6px 14px;
+  margin-left: 30px;
+  border-left: 1px solid rgba(0, 240, 255, 0.25);
+  list-style: none;
+  position: relative;
+}
+
+.sidebar .nav.nav-collapse li a {
+  display: flex; 
+  align-items: center;
+  padding: 7px 10px;
+  border-radius: 8px;
+  text-decoration: none;
+  transition: all var(--sb-transition);
+  color: var(--sb-text) !important;
+  margin-bottom: 2px;
+  position: relative;
+}
+
+.sidebar .nav.nav-collapse li a:hover {
+  background: var(--sb-bg-hover);
+  color: var(--sb-text-hover) !important;
+  transform: translateX(5px);
+}
+
+.sidebar .nav.nav-collapse li a.active,
+.sidebar .nav.nav-collapse li.active a {
+  color: var(--sb-accent) !important;
+  background: var(--sb-bg-active);
+  text-shadow: 0 0 8px cyan;
+  box-shadow: inset 2px 0 0 var(--sb-accent);
+}
+
+.sidebar .nav.nav-collapse .sub-item::before {
+  content: '';
+  position: absolute;
+  left: 2px; 
+  top: 50%;
+  transform: translateY(-50%);
+  width: 5px; 
+  height: 5px;
+  border-radius: 50%;
+  background: var(--sb-text-section);
+  transition: all 0.2s;
+}
+.sidebar .nav.nav-collapse li a:hover .sub-item::before,
+.sidebar .nav.nav-collapse li.active .sub-item::before {
+  background: var(--sb-accent);
+  box-shadow: 0 0 12px var(--sb-accent);
+  transform: translateY(-50%) scale(1.6);
+}
+
+/* Scrollbar */
+.sidebar .sidebar-wrapper::-webkit-scrollbar {
+  width: 4px;
+}
+.sidebar .sidebar-wrapper::-webkit-scrollbar-thumb {
+  background: rgba(0, 240, 255, 0.4);
+  border-radius: 4px;
+}
+.sidebar .sidebar-wrapper::-webkit-scrollbar-thumb:hover {
+  background: rgba(0, 240, 255, 0.9);
+  box-shadow: 0 0 12px cyan;
+}
+
+/* Mini sidebar (collapsed) – keeps toggle functionality */
+.sidebar_minimize .sidebar {
+  width: 75px !important;
+}
+.sidebar_minimize .sidebar .nav-section .text-section,
+.sidebar_minimize .sidebar .nav.nav-secondary > .nav-item > a p,
+.sidebar_minimize .sidebar .nav.nav-secondary > .nav-item > a .caret {
+  display: none;
+}
+.sidebar_minimize .sidebar .nav.nav-secondary > .nav-item > a {
+  justify-content: center;
+  padding: 12px;
+}
+.sidebar_minimize .sidebar .nav.nav-secondary > .nav-item > a i {
+  font-size: 20px;
+}
+.sidebar_minimize .sidebar .nav.nav-collapse {
+  display: none !important;
+}
+
+/* Mobile */
+@media (max-width: 991px) {
+  .sidebar {
+    position: fixed !important;
+    z-index: 1050;
+    transform: translateX(-100%);
+    transition: transform 0.35s cubic-bezier(0.2, 0.9, 0.4, 1.1);
+    animation: none; /* no slide-in on mobile */
+  }
+  .sidebar.sidebar-open,
+  .nav_open .sidebar {
+    transform: translateX(0);
+  }
+}
+</style>

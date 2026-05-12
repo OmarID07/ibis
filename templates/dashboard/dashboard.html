@@ -6,9 +6,125 @@
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-    <style>
-        #map { height: 500px; margin: 20px 0; }
-    </style>
+        <style>
+            :root {
+                --bg-deep:    #050a0f;
+                --bg-panel:   #0b1520;
+                --bg-card:    #0f1e2e;
+                --bg-card2:   #112030;
+                --border:     #1a3a52;
+                --border-glow:#1e5f8a;
+                --accent:     #00d4ff;
+                --accent2:    #00ff9f;
+                --accent3:    #ff4d6a;
+                --accent4:    #ffaa00;
+                --text-pri:   #e8f4fd;
+                --text-sec:   #7ba8c4;
+                --text-dim:   #3d6b88;
+                --font-head:  'Rajdhani', sans-serif;
+                --font-mono:  'Share Tech Mono', monospace;
+                --radius:     4px;
+                --radius-lg:  8px;
+                --glow:       0 0 20px rgba(0, 212, 255, 0.15);
+                --glow-strong:0 0 30px rgba(0, 212, 255, 0.3);
+            }
+            body {
+                background: var(--bg-deep);
+                color: var(--text-pri);
+                font-family: var(--font-head);
+            }
+            body::before {
+                content: '';
+                position: fixed;
+                top: 0; left: 0;
+                width: 100%; height: 100%;
+                background: repeating-linear-gradient(
+                    0deg,
+                    transparent,
+                    transparent 2px,
+                    rgba(0, 212, 255, 0.015) 2px,
+                    rgba(0, 212, 255, 0.015) 4px
+                );
+                pointer-events: none;
+                z-index: 9999;
+            }
+            .row, .col-md, .col-md-6 {
+                background: none;
+            }
+            h2, h3, h4, h5, h6 {
+                color: var(--accent);
+                font-family: var(--font-head);
+                text-shadow: 0 0 20px rgba(0,212,255,0.2);
+            }
+            select.form-select {
+                background: var(--bg-panel);
+                color: var(--text-pri);
+                border: 1px solid var(--border);
+                border-radius: var(--radius);
+            }
+            select.form-select:focus {
+                border-color: var(--accent);
+                box-shadow: 0 0 0 2px rgba(0,212,255,0.15);
+            }
+            #map {
+                height: 500px;
+                margin: 20px 0;
+                border-radius: var(--radius-lg);
+                border: 1px solid var(--border-glow);
+                box-shadow: inset 0 0 20px rgba(0,212,255,0.05);
+            }
+            .leaflet-container { background: #060e18; }
+            .leaflet-control-layers,
+            .leaflet-control-zoom {
+                background: var(--bg-card) !important;
+                border: 1px solid var(--border) !important;
+            }
+            .leaflet-control-zoom a {
+                background: var(--bg-card) !important;
+                color: var(--accent) !important;
+                border-color: var(--border) !important;
+                font-family: var(--font-mono);
+                font-size: 16px;
+            }
+            .leaflet-control-zoom a:hover { background: var(--bg-card2) !important; }
+            .leaflet-control-layers-base label,
+            .leaflet-control-layers-overlays label { color: var(--text-pri); font-family: var(--font-mono); font-size: 12px; }
+            .leaflet-control-layers { color: var(--text-pri); }
+            .leaflet-control-scale-line {
+                background: rgba(5,10,15,0.7) !important;
+                color: var(--accent) !important;
+                border-color: var(--accent) !important;
+                font-family: var(--font-mono);
+                font-size: 10px;
+            }
+            .leaflet-popup-content-wrapper {
+                background: var(--bg-card) !important;
+                border: 1px solid var(--border-glow) !important;
+                border-radius: var(--radius-lg) !important;
+                box-shadow: var(--glow-strong) !important;
+                color: var(--text-pri) !important;
+            }
+            .leaflet-popup-tip { background: var(--bg-card) !important; }
+            .leaflet-popup-content strong { color: var(--accent); font-family: var(--font-head); letter-spacing: 1px; }
+            .leaflet-popup-content td { color: var(--text-sec); font-family: var(--font-mono); font-size: 12px; padding: 2px 6px; }
+            .leaflet-popup-content strong { color: var(--text-pri); }
+            .leaflet-tooltip {
+                background: rgba(5,10,15,0.9) !important;
+                border: 1px solid var(--accent) !important;
+                color: var(--accent) !important;
+                font-family: var(--font-mono);
+                font-size: 11px;
+                border-radius: 2px;
+            }
+            .leaflet-tooltip::before { display: none; }
+            canvas {
+                background: var(--bg-card);
+                border-radius: var(--radius-lg);
+                box-shadow: var(--glow);
+                border: 1px solid var(--border);
+                margin-bottom: 20px;
+            }
+        </style>
 </head>
 <body>
     <div class="row">

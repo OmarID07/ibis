@@ -1,0 +1,153 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta http-equiv="X-UA-Compatible" content="IE=edge" />
+    <title>All Incidents - KDF GEOINT</title>
+    <meta content="width=device-width, initial-scale=1.0, shrink-to-fit=no" name="viewport" />
+    <link rel="icon" href="{% static 'assets/img/logo.png' %}" type="image/png" />
+    
+    <script src="{% static 'kaiadmin-lite-1.2.0/assets/js/plugin/webfont/webfont.min.js' %}"></script>
+    <script>
+      WebFont.load({
+        google: { families: ["Public Sans:300,400,500,600,700"] },
+        custom: {
+          families: ["Font Awesome 5 Solid", "Font Awesome 5 Regular", "Font Awesome 5 Brands", "simple-line-icons"],
+          urls: ["{% static 'kaiadmin-lite-1.2.0/assets/css/fonts.min.css' %}"],
+        },
+        active: function () { sessionStorage.fonts = true; },
+      });
+    </script>
+
+    <link rel="stylesheet" href="{% static 'kaiadmin-lite-1.2.0/assets/css/bootstrap.min.css' %}" />
+    <link rel="stylesheet" href="{% static 'kaiadmin-lite-1.2.0/assets/css/plugins.min.css' %}" />
+    <link rel="stylesheet" href="{% static 'kaiadmin-lite-1.2.0/assets/css/kaiadmin.min.css' %}" />
+    <link rel="stylesheet" href="{% static 'kaiadmin-lite-1.2.0/assets/css/demo.css' %}" />
+  </head>
+  <body>
+    <div class="wrapper">
+      {% include 'dashboard/includes/sidebar.html' %}
+
+      <div class="main-panel">
+        {% include 'dashboard/includes/header.html' %}
+
+        <div class="container">
+          <div class="page-inner">
+            <div class="page-header">
+              <h3 class="fw-bold mb-3">Incidents Management</h3>
+              <ul class="breadcrumbs mb-3">
+                <li class="nav-home">
+                  <a href="{% url 'dashboard:dashboard' %}"><i class="icon-home"></i></a>
+                </li>
+                <li class="separator"><i class="icon-arrow-right"></i></li>
+                <li class="nav-item"><a href="#">Incidents</a></li>
+                <li class="separator"><i class="icon-arrow-right"></i></li>
+                <li class="nav-item"><a href="#">All Incidents</a></li>
+              </ul>
+            </div>
+
+            <div class="row">
+              <div class="col-md-12">
+                <div class="card">
+                  <div class="card-header">
+                    <div class="d-flex align-items-center">
+                      <h4 class="card-title">All Incidents</h4>
+                      <a href="{% url 'dashboard:incident_add' %}" class="btn btn-primary btn-round ms-auto">
+                        <i class="fa fa-plus"></i> Add Incident
+                      </a>
+                    </div>
+                  </div>
+                  <div class="card-body">
+                    <div class="table-responsive">
+                      <table id="incidents-table" class="display table table-striped table-hover">
+                        <thead>
+                          <tr>
+                            <th>ID</th>
+                            <th>Date</th>
+                            <th>Event Type</th>
+                            <th>Location</th>
+                            <th>FIT</th>
+                            <th>Priority</th>
+                            <th>Status</th>
+                            <th>Actions</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {% for incident in incidents %}
+                          <tr>
+                            <td>{{ incident.id }}</td>
+                            <td>{{ incident.date|date:"Y-m-d" }}</td>
+                            <td><span class="badge badge-info">{{ incident.event_type.name }}</span></td>
+                            <td>{{ incident.location.name }}</td>
+                            <td>{{ incident.fit.name }}</td>
+                            <td>
+                              {% if incident.priority == 'urgent' %}
+                                <span class="badge badge-danger">Urgent</span>
+                              {% elif incident.priority == 'high' %}
+                                <span class="badge badge-warning">High</span>
+                              {% elif incident.priority == 'medium' %}
+                                <span class="badge badge-info">Medium</span>
+                              {% else %}
+                                <span class="badge badge-secondary">Low</span>
+                              {% endif %}
+                            </td>
+                            <td>
+                              {% if incident.status == 'resolved' %}
+                                <span class="badge badge-success">{{ incident.get_status_display }}</span>
+                              {% elif incident.status == 'investigating' %}
+                                <span class="badge badge-warning">{{ incident.get_status_display }}</span>
+                              {% else %}
+                                <span class="badge badge-secondary">{{ incident.get_status_display }}</span>
+                              {% endif %}
+                            </td>
+                            <td>
+                              <div class="form-button-action">
+                                <a href="{% url 'dashboard:incident_edit' incident.id %}" class="btn btn-link btn-primary btn-lg" title="Edit">
+                                  <i class="fa fa-edit"></i>
+                                </a>
+                                <button onclick="deleteIncident({{ incident.id }})" class="btn btn-link btn-danger" title="Delete">
+                                  <i class="fa fa-times"></i>
+                                </button>
+                              </div>
+                            </td>
+                          </tr>
+                          {% empty %}
+                          <tr>
+                            <td colspan="8" class="text-center">No incidents found</td>
+                          </tr>
+                          {% endfor %}
+                        </tbody>
+                      </table>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <footer class="footer">
+          <div class="container-fluid d-flex justify-content-between">
+            <div class="copyright">2026, KDF GEOINT Operations Center</div>
+          </div>
+        </footer>
+      </div>
+    </div>
+
+    <script src="{% static 'kaiadmin-lite-1.2.0/assets/js/core/jquery-3.7.1.min.js' %}"></script>
+    <script src="{% static 'kaiadmin-lite-1.2.0/assets/js/core/popper.min.js' %}"></script>
+    <script src="{% static 'kaiadmin-lite-1.2.0/assets/js/core/bootstrap.min.js' %}"></script>
+    <script src="{% static 'kaiadmin-lite-1.2.0/assets/js/plugin/jquery-scrollbar/jquery.scrollbar.min.js' %}"></script>
+    <script src="{% static 'kaiadmin-lite-1.2.0/assets/js/plugin/datatables/datatables.min.js' %}"></script>
+    <script src="{% static 'kaiadmin-lite-1.2.0/assets/js/kaiadmin.min.js' %}"></script>
+    
+    <script>
+      $(document).ready(function () {
+        $("#incidents-table").DataTable({
+          pageLength: 10,
+          order: [[1, 'desc']],
+        });
+      });
+    </script>
+  </body>
+</html>

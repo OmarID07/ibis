@@ -1,0 +1,20 @@
+[
+  {
+    "alias": "Omar",
+    "avg_speed": 18.84,
+    "max_speed": 18.84,
+    "movement_state": "driving",
+    "location_updates": 738,
+    "current_lat": 4.463502962950447,
+    "current_lng": 41.34550987198904
+  },
+  {
+    "alias": "Langat",
+    "avg_speed": 1.7,
+    "max_speed": 1.7,
+    "movement_state": "walking",
+    "location_updates": 392,
+    "current_lat": 4.053664316494549,
+    "current_lng": 40.35624260110992
+  }
+]

@@ -27,6 +27,98 @@
     <div class="wrapper">
       {% include 'dashboard/includes/sidebar.html' %}
 
+      <!-- Floating Trending Worldwide & News Div -->
+      <div id="floating-trending-news" style="position:fixed;bottom:30px;right:30px;z-index:1050;width:410px;max-width:95vw;box-shadow:0 8px 32px rgba(0,0,0,0.25);border-radius:18px;background:#fff;border:1px solid #e3e3e3;overflow:hidden;">
+        <div style="background:linear-gradient(90deg,#007bff 0,#00c6ff 100%);color:#fff;padding:14px 18px;display:flex;align-items:center;justify-content:space-between;">
+          <span style="font-weight:600;font-size:1.1rem;"><i class="fas fa-globe-americas me-2"></i>Trending Worldwide & News</span>
+          <button onclick="document.getElementById('floating-trending-news').style.display='none'" style="background:none;border:none;color:#fff;font-size:1.2rem;cursor:pointer;">&times;</button>
+        </div>
+        <div id="trending-news-content" style="padding:0;">
+          <div class="text-center text-muted py-4"><i class="fas fa-spinner fa-spin"></i> Loading trending topics and news...</div>
+        </div>
+      </div>
+      <script>
+      async function fetchTrendingNewsCarousel() {
+        const content = document.getElementById('trending-news-content');
+        // Placeholder demo data; replace with real API fetch for production
+        const demoItems = [
+          {
+            type: 'image',
+            title: 'Massive Storm Hits Europe',
+            url: 'https://www.bbc.com/news/world-europe-123456',
+            media: 'https://ichef.bbci.co.uk/news/1024/branded_news/12345.jpg',
+            source: 'BBC News',
+            tag: 'International'
+          },
+          {
+            type: 'video',
+            title: 'Viral TikTok Dance Challenge',
+            url: 'https://www.tiktok.com/@viraluser/video/123456789',
+            media: 'https://img.youtube.com/vi/dQw4w9WgXcQ/hqdefault.jpg',
+            source: 'TikTok',
+            tag: 'Trending'
+          },
+          {
+            type: 'image',
+            title: 'Local Elections Results Announced',
+            url: 'https://www.nation.co.ke/news/politics/123456',
+            media: 'https://nation.africa/resource/image/123456/landscape_ratio16x9/800/450/123456.jpg',
+            source: 'Nation Africa',
+            tag: 'Local'
+          },
+          {
+            type: 'video',
+            title: 'YouTube: New Tech Review',
+            url: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ',
+            media: 'https://img.youtube.com/vi/dQw4w9WgXcQ/hqdefault.jpg',
+            source: 'YouTube',
+            tag: 'Tech'
+          },
+          {
+            type: 'image',
+            title: 'Instagram: Trending Fashion',
+            url: 'https://www.instagram.com/p/ABC123/',
+            media: 'https://images.unsplash.com/photo-1517841905240-472988babdf9?auto=format&fit=crop&w=400&q=80',
+            source: 'Instagram',
+            tag: 'Fashion'
+          }
+        ];
+        let html = '';
+        html += `<div id="trendingCarousel" class="carousel slide" data-bs-ride="carousel">
+          <div class="carousel-inner">`;
+        demoItems.forEach((item, idx) => {
+          html += `<div class="carousel-item${idx===0?' active':''}">
+            <div class="card border-0 rounded-0" style="height:320px;">
+              <a href="${item.url}" target="_blank" style="text-decoration:none;">
+                <div class="position-relative" style="height:180px;overflow:hidden;">
+                  <img src="${item.media}" class="d-block w-100" style="object-fit:cover;height:180px;" alt="${item.title}">
+                  ${item.type==='video'?'<span style="position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);font-size:3rem;color:#fff;"><i class=\'fas fa-play-circle\'></i></span>':''}
+                  <span class="badge bg-primary position-absolute top-0 end-0 m-2">${item.tag}</span>
+                </div>
+                <div class="card-body py-2 px-3">
+                  <h6 class="fw-bold mb-1" style="font-size:1.05rem;">${item.title}</h6>
+                  <div class="text-muted small mb-1"><i class="fas fa-link me-1"></i>${item.source}</div>
+                  <span class="badge bg-secondary">${item.type==='video'?'Video':'Image'}</span>
+                </div>
+              </a>
+            </div>
+          </div>`;
+        });
+        html += `</div>
+          <button class="carousel-control-prev" type="button" data-bs-target="#trendingCarousel" data-bs-slide="prev">
+            <span class="carousel-control-prev-icon" aria-hidden="true"></span>
+            <span class="visually-hidden">Previous</span>
+          </button>
+          <button class="carousel-control-next" type="button" data-bs-target="#trendingCarousel" data-bs-slide="next">
+            <span class="carousel-control-next-icon" aria-hidden="true"></span>
+            <span class="visually-hidden">Next</span>
+          </button>
+        </div>`;
+        content.innerHTML = html;
+      }
+      fetchTrendingNewsCarousel();
+      </script>
+
       <div class="main-panel">
         {% include 'dashboard/includes/header.html' %}
 
