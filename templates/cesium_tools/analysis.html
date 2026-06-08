@@ -1,0 +1,980 @@
+<!--
+  ═══════════════════════════════════════════════════════════════════════════
+  KDFGEOINT — DOM Analysis · Line of Sight · Weather & Lighting System
+  ═══════════════════════════════════════════════════════════════════════════
+  DROP-IN: Paste this block INSIDE your geo-shell div, just before
+  the closing </div> of geo-shell. Also paste the <script> section
+  before your closing </script> tag.
+  ═══════════════════════════════════════════════════════════════════════════
+-->
+
+<!-- ══════════════════════════════════════════════
+     ENVIRONMENT PANEL  (left panel add-on card)
+     ══════════════════════════════════════════════ -->
+<div class="pc" id="env-card" style="order:99">
+  <div class="pc-head">
+    <span class="pc-title">🌦 Environment</span>
+    <button class="pc-toggle" onclick="toggleCard(this)">−</button>
+  </div>
+  <div class="pc-body" style="display:flex;flex-direction:column;gap:3px">
+
+    <!-- WEATHER presets -->
+    <div class="ana-group-label">WEATHER CONDITION</div>
+    <div id="weather-grid" style="display:grid;grid-template-columns:1fr 1fr;gap:3px;margin-bottom:4px">
+      <button class="wx-btn active" id="wx-clear"   onclick="setWeather('clear')">   ☀ Clear</button>
+      <button class="wx-btn"        id="wx-overcast" onclick="setWeather('overcast')">☁ Overcast</button>
+      <button class="wx-btn"        id="wx-rain"     onclick="setWeather('rain')">    🌧 Rain</button>
+      <button class="wx-btn"        id="wx-fog"      onclick="setWeather('fog')">     🌫 Fog</button>
+      <button class="wx-btn"        id="wx-snow"     onclick="setWeather('snow')">    🌨 Snow</button>
+      <button class="wx-btn"        id="wx-dust"     onclick="setWeather('dust')">    🟤 Dust</button>
+      <button class="wx-btn"        id="wx-night"    onclick="setWeather('night')">   🌙 Night</button>
+      <button class="wx-btn"        id="wx-storm"    onclick="setWeather('storm')">   ⛈ Storm</button>
+    </div>
+
+    <!-- Visibility slider -->
+    <div class="sl-row"><label>Visibility</label>
+      <input type="range" min="0.1" max="1" step="0.05" value="1" id="vis-slider"
+             oninput="setVisibility(+this.value);document.getElementById('vis-val').textContent=Math.round(this.value*100)+'%'">
+      <span id="vis-val">100%</span>
+    </div>
+
+    <!-- Time of day -->
+    <div class="sl-row"><label>Time of day</label>
+      <input type="range" min="0" max="23.99" step="0.25" value="12" id="tod-slider"
+             oninput="setTimeOfDay(+this.value)">
+      <span id="tod-val">12:00</span>
+    </div>
+
+    <div class="sep-h"></div>
+
+    <!-- LIGHTING toggles -->
+    <div class="ana-group-label">LIGHTING</div>
+    <div class="tg-row"><input type="checkbox" id="tog-sun"   checked onchange="toggleSun(this.checked)"><span>Sun / Moon lighting</span></div>
+    <div class="tg-row"><input type="checkbox" id="tog-shad"  onchange="viewer.shadows=this.checked"><span>Terrain shadows</span></div>
+    <div class="tg-row"><input type="checkbox" id="tog-atmo"  checked onchange="viewer.scene.skyAtmosphere.show=this.checked"><span>Atmosphere</span></div>
+    <div class="tg-row"><input type="checkbox" id="tog-stars" checked onchange="viewer.scene.skyBox.show=this.checked"><span>Starfield</span></div>
+
+    <div class="sep-h"></div>
+
+    <!-- DOM + LOS tools -->
+    <div class="ana-group-label">OBSERVATION ANALYSIS</div>
+    <button class="tool-btn" id="tool-los"  onclick="activateTool('los')">  <div class="tb-dot" style="background:#f59e0b"></div>Line of Sight</button>
+    <button class="tool-btn" id="tool-dom"  onclick="activateTool('dom')">  <div class="tb-dot" style="background:#8b5cf6"></div>DOM Analysis</button>
+    <button class="tool-btn" id="tool-vs"   onclick="activateTool('viewshed')"><div class="tb-dot" style="background:#ef4444"></div>360° Viewshed</button>
+    <button class="tool-btn" id="tool-weff" onclick="showWeatherEffect()">  <div class="tb-dot" style="background:#06b6d4"></div>Weather Effect Report</button>
+
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════
+     WEATHER HUD  (top-right corner overlay)
+     ══════════════════════════════════════════════ -->
+<div id="wx-hud" style="
+  position:absolute;top:52px;right:260px;z-index:190;
+  background:var(--bg-card);border:1px solid var(--border);
+  border-radius:var(--r);padding:6px 12px;
+  display:flex;align-items:center;gap:10px;font-size:10px;
+  pointer-events:none;
+">
+  <span id="wx-hud-icon" style="font-size:16px">☀</span>
+  <div>
+    <div style="color:var(--sky);font-weight:700;letter-spacing:.8px" id="wx-hud-label">CLEAR</div>
+    <div style="color:var(--text-3);font-size:9px" id="wx-hud-vis">Visibility: 100%</div>
+  </div>
+  <div class="sep-v"></div>
+  <div style="text-align:center">
+    <div style="color:var(--text-2)" id="wx-hud-time">12:00</div>
+    <div style="color:var(--text-3);font-size:9px" id="wx-hud-phase">DAY</div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════
+     WEATHER PARTICLE CANVAS  (rain / snow / dust)
+     ══════════════════════════════════════════════ -->
+<canvas id="wx-particles" style="
+  position:absolute;top:44px;left:0;right:0;
+  bottom:var(--tl-h);pointer-events:none;
+  z-index:180;opacity:0;transition:opacity .8s;
+"></canvas>
+
+<style>
+/* Weather preset buttons */
+.wx-btn {
+  background:transparent;border:1px solid var(--border);
+  border-radius:var(--r);padding:5px 4px;font-size:9px;
+  font-family:var(--font);color:var(--text-2);cursor:pointer;
+  transition:all .15s;letter-spacing:.3px;text-align:center;
+}
+.wx-btn:hover { background:var(--sky-dim);border-color:var(--sky);color:var(--text-1); }
+.wx-btn.active { background:var(--sky-dim);border-color:var(--sky);color:var(--sky); }
+
+/* LOS result lines */
+.los-visible   { color:var(--green); }
+.los-blocked   { color:var(--red); }
+.los-partial   { color:var(--amber); }
+
+/* DOM grid */
+.dom-grid {
+  display:grid;grid-template-columns:repeat(5,1fr);
+  gap:2px;margin-top:6px;
+}
+.dom-cell {
+  height:18px;border-radius:2px;cursor:pointer;
+  transition:opacity .1s;
+}
+.dom-cell:hover { opacity:.7; }
+</style>
+
+<script>
+/* ═══════════════════════════════════════════════════════════════════════
+   WEATHER & LIGHTING SYSTEM
+   ═══════════════════════════════════════════════════════════════════════ */
+
+let _currentWeather = 'clear';
+let _wxParticleAnim = null;
+let _wxParticles    = [];
+
+/* Weather preset definitions */
+const WEATHER_PRESETS = {
+  clear: {
+    icon:'☀', label:'CLEAR', visPct:100,
+    fogDensity:0.00002,
+    skyBrightness:1.0, skyContrast:1.0,
+    atmosphereHue:0.0, atmosphereSat:0.0, atmosphereBright:0.0,
+    ambientLight: 1.0,
+    particles: null,
+    militaryEffect: 'Optimal conditions — full sensor capability, max visual range',
+    sensorDeg: 0,
+  },
+  overcast: {
+    icon:'☁', label:'OVERCAST', visPct:80,
+    fogDensity:0.00008,
+    skyBrightness:0.75, skyContrast:0.85,
+    atmosphereHue:0.0, atmosphereSat:0.0, atmosphereBright:0.0,
+    ambientLight: 0.75,
+    particles: null,
+    militaryEffect: 'Degraded optical — UAV/air operations limited. No solar glare advantage',
+    sensorDeg: 15,
+  },
+  rain: {
+    icon:'🌧', label:'RAIN', visPct:45,
+    fogDensity:0.0005,
+    skyBrightness:0.55, skyContrast:0.75,
+    atmosphereHue:0.0, atmosphereSat:0.0, atmosphereBright:0.0,
+    ambientLight: 0.5,
+    particles: 'rain',
+    militaryEffect: 'Significant visibility degradation — IR sensors partially effective, radar unaffected',
+    sensorDeg: 35,
+  },
+  fog: {
+    icon:'🌫', label:'FOG', visPct:15,
+    fogDensity:0.004,
+    skyBrightness:0.65, skyContrast:0.7,
+    atmosphereHue:0.0, atmosphereSat:0.0, atmosphereBright:0.0,
+    ambientLight: 0.55,
+    particles: 'fog',
+    militaryEffect: 'Severely limited optical range. Thermal/radar advantage. Cover for movement',
+    sensorDeg: 70,
+  },
+  snow: {
+    icon:'🌨', label:'SNOW', visPct:30,
+    fogDensity:0.0008,
+    skyBrightness:0.8, skyContrast:0.65,
+    atmosphereHue:0.0, atmosphereSat:0.0, atmosphereBright:0.0,
+    ambientLight: 0.7,
+    particles: 'snow',
+    militaryEffect: 'Ground signatures masked. Thermal degraded. Vehicle tracks visible. Cold ops protocols',
+    sensorDeg: 50,
+  },
+  dust: {
+    icon:'🟤', label:'DUST/SAND', visPct:20,
+    fogDensity:0.002,
+    skyBrightness:0.7, skyContrast:0.7,
+    atmosphereHue:0.05, atmosphereSat:0.3, atmosphereBright:0.1,
+    ambientLight: 0.6,
+    particles: 'dust',
+    militaryEffect: 'All optical severely degraded. Thermal partial. Respiratory hazard. Comms affected',
+    sensorDeg: 65,
+  },
+  night: {
+    icon:'🌙', label:'NIGHT', visPct:5,
+    fogDensity:0.00003,
+    skyBrightness:0.05, skyContrast:1.1,
+    atmosphereHue:0.0, atmosphereSat:0.0, atmosphereBright:0.0,
+    ambientLight: 0.05,
+    particles: null,
+    militaryEffect: 'Optical severely limited — NVG/thermal dominant. Concealment advantage for ground forces',
+    sensorDeg: 80,
+  },
+  storm: {
+    icon:'⛈', label:'STORM', visPct:10,
+    fogDensity:0.002,
+    skyBrightness:0.35, skyContrast:0.65,
+    atmosphereHue:0.0, atmosphereSat:0.0, atmosphereBright:0.0,
+    ambientLight: 0.3,
+    particles: 'rain',
+    militaryEffect: 'All operations severely degraded — lightning hazard, zero air ops, flooding risk',
+    sensorDeg: 85,
+  },
+};
+
+/* ── Apply a weather preset ── */
+function setWeather(name) {
+  const wx = WEATHER_PRESETS[name];
+  if (!wx) return;
+  _currentWeather = name;
+
+  // Update button states
+  document.querySelectorAll('.wx-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('wx-' + name)?.classList.add('active');
+
+  // Cesium fog
+  viewer.scene.fog.enabled  = true;
+  viewer.scene.fog.density  = wx.fogDensity;
+
+  // Imagery brightness / contrast
+  if (activeImageryLayer) {
+    activeImageryLayer.brightness = wx.skyBrightness;
+    activeImageryLayer.contrast   = wx.skyContrast;
+    activeImageryLayer.hue        = wx.atmosphereHue;
+    activeImageryLayer.saturation = wx.atmosphereSat > 0 ? 1 + wx.atmosphereSat : 1.0;
+  }
+
+  // Atmosphere
+  viewer.scene.skyAtmosphere.show = name !== 'night';
+
+  // Globe lighting (sun position drives day/night naturally)
+  viewer.scene.globe.enableLighting = true;
+
+  // Night: push clock to midnight, day: push to noon
+  if (name === 'night') {
+    setTimeOfDay(0);
+    document.getElementById('tod-slider').value = 0;
+  } else if (name === 'clear') {
+    setTimeOfDay(12);
+    document.getElementById('tod-slider').value = 12;
+  }
+
+  // Particle effect
+  stopParticles();
+  if (wx.particles) startParticles(wx.particles, wx.visPct);
+
+  // Visibility slider sync
+  document.getElementById('vis-slider').value = wx.visPct / 100;
+  document.getElementById('vis-val').textContent = wx.visPct + '%';
+
+  // HUD update
+  document.getElementById('wx-hud-icon').textContent  = wx.icon;
+  document.getElementById('wx-hud-label').textContent = wx.label;
+  document.getElementById('wx-hud-vis').textContent   = 'Visibility: ' + wx.visPct + '%';
+
+  updateDayNightHUD();
+}
+
+/* ── Manual visibility slider ── */
+function setVisibility(v) {
+  const density = (1 - v) * 0.004;
+  viewer.scene.fog.density = density;
+  if (activeImageryLayer) activeImageryLayer.brightness = 0.4 + v * 0.6;
+  document.getElementById('wx-hud-vis').textContent = 'Visibility: ' + Math.round(v*100) + '%';
+}
+
+/* ── Time of day (drives sun position via Cesium clock) ── */
+function setTimeOfDay(hours) {
+  const date = julianToDate(viewer.clock.currentTime);
+  date.setUTCHours(Math.floor(hours), Math.round((hours % 1) * 60), 0, 0);
+  viewer.clock.currentTime = dateToJulian(date);
+
+  const hh = Math.floor(hours).toString().padStart(2,'0');
+  const mm = Math.round((hours % 1) * 60).toString().padStart(2,'0');
+  document.getElementById('tod-val').textContent = hh + ':' + mm;
+  updateDayNightHUD();
+}
+
+function updateDayNightHUD() {
+  const d = julianToDate(viewer.clock.currentTime);
+  const h = d.getUTCHours() + d.getUTCMinutes()/60;
+  document.getElementById('wx-hud-time').textContent =
+    d.getUTCHours().toString().padStart(2,'0') + ':' + d.getUTCMinutes().toString().padStart(2,'0');
+  let phase = 'DAY';
+  if (h < 6 || h > 20) phase = 'NIGHT';
+  else if (h < 8 || h > 18) phase = 'TWILIGHT';
+  document.getElementById('wx-hud-phase').textContent = phase;
+}
+
+function toggleSun(v) {
+  viewer.scene.globe.enableLighting = v;
+}
+
+/* ═══════════════════════════════════════════════════════════════════════
+   PARTICLE SYSTEM  (rain · snow · dust · fog)
+   ═══════════════════════════════════════════════════════════════════════ */
+
+function startParticles(type, visPct) {
+  const canvas = document.getElementById('wx-particles');
+  const shell  = document.getElementById('geo-shell');
+  canvas.width  = shell.offsetWidth;
+  canvas.height = shell.offsetHeight;
+  canvas.style.opacity = type === 'fog' ? '0.55' : '0.7';
+
+  const ctx = canvas.getContext('2d');
+  const count = type === 'fog' ? 60 : type === 'dust' ? 120 : 200;
+
+  // Initialise particles
+  _wxParticles = Array.from({ length: count }, () => ({
+    x: Math.random() * canvas.width,
+    y: Math.random() * canvas.height,
+    vx: type === 'dust' ? (Math.random() - 0.3) * 3 : type === 'rain' ? (Math.random() - 0.5) * 1.5 : (Math.random() - 0.5) * 0.3,
+    vy: type === 'rain' ? 8 + Math.random() * 6 :
+        type === 'snow' ? 1 + Math.random() * 1.5 :
+        type === 'dust' ? -0.5 + Math.random() * 1 :
+        0.2 + Math.random() * 0.3,
+    size: type === 'rain' ? 1 + Math.random() :
+          type === 'snow' ? 2 + Math.random() * 3 :
+          type === 'dust' ? 1 + Math.random() * 2 :
+          20 + Math.random() * 40,
+    alpha: type === 'fog' ? 0.03 + Math.random() * 0.05 :
+           type === 'snow' ? 0.6 + Math.random() * 0.4 :
+           type === 'dust' ? 0.15 + Math.random() * 0.2 :
+           0.3 + Math.random() * 0.4,
+    wobble: Math.random() * Math.PI * 2,
+  }));
+
+  function draw() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+    _wxParticles.forEach(p => {
+      p.wobble += 0.02;
+      p.x += p.vx + (type === 'snow' ? Math.sin(p.wobble) * 0.4 : 0);
+      p.y += p.vy;
+
+      // Wrap
+      if (p.y > canvas.height) { p.y = -p.size; p.x = Math.random() * canvas.width; }
+      if (p.x > canvas.width)  p.x = 0;
+      if (p.x < 0)             p.x = canvas.width;
+
+      ctx.globalAlpha = p.alpha;
+
+      if (type === 'rain') {
+        ctx.strokeStyle = '#a8d8f0';
+        ctx.lineWidth   = p.size;
+        ctx.beginPath();
+        ctx.moveTo(p.x, p.y);
+        ctx.lineTo(p.x + p.vx * 2, p.y + p.vy * 2);
+        ctx.stroke();
+      } else if (type === 'snow') {
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.size, 0, Math.PI*2);
+        ctx.fill();
+      } else if (type === 'dust') {
+        ctx.fillStyle = '#c8a060';
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.size, 0, Math.PI*2);
+        ctx.fill();
+      } else if (type === 'fog') {
+        const grad = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, p.size);
+        grad.addColorStop(0, 'rgba(200,210,220,0.15)');
+        grad.addColorStop(1, 'rgba(200,210,220,0)');
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.size, 0, Math.PI*2);
+        ctx.fill();
+      }
+    });
+
+    ctx.globalAlpha = 1;
+    _wxParticleAnim = requestAnimationFrame(draw);
+  }
+
+  draw();
+}
+
+function stopParticles() {
+  if (_wxParticleAnim) { cancelAnimationFrame(_wxParticleAnim); _wxParticleAnim = null; }
+  const canvas = document.getElementById('wx-particles');
+  canvas.style.opacity = '0';
+  const ctx = canvas.getContext('2d');
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  _wxParticles = [];
+}
+
+// Resize particle canvas when window resizes
+window.addEventListener('resize', () => {
+  const canvas = document.getElementById('wx-particles');
+  const shell  = document.getElementById('geo-shell');
+  canvas.width  = shell.offsetWidth;
+  canvas.height = shell.offsetHeight;
+});
+
+/* ═══════════════════════════════════════════════════════════════════════
+   LINE OF SIGHT  (LOS)
+   ═══════════════════════════════════════════════════════════════════════
+   Uses Cesium's sampleTerrainMostDetailed to check intermediate points
+   between observer and target for terrain blockage.
+   ═══════════════════════════════════════════════════════════════════════ */
+
+const LOS_DS = new Cesium.CustomDataSource('los');
+viewer.dataSources.add(LOS_DS);
+
+async function runLOS() {
+  const pts = measurePts;
+  if (pts.length < 2) {
+    showAnalysis('LINE OF SIGHT',
+      `<div class="ar-warn">Place observer point (P1) then target point(s). Each pair is assessed.</div>`);
+    return;
+  }
+
+  const observer = pts[0];
+  LOS_DS.entities.removeAll();
+
+  // Place observer marker
+  LOS_DS.entities.add({
+    position: Cesium.Cartesian3.fromDegrees(observer.lon, observer.lat, observer.alt + 1.8),
+    billboard: {
+      image: mkMarker('#f59e0b', 'O'),
+      verticalOrigin: Cesium.VerticalOrigin.BOTTOM,
+      heightReference: Cesium.HeightReference.NONE,
+      scale: 0.85,
+      disableDepthTestDistance: Number.POSITIVE_INFINITY,
+    },
+  });
+
+  let html = `<div class="ocoka-section">LINE OF SIGHT ANALYSIS</div>`;
+  html += ar('Observer', `${observer.lat.toFixed(4)}°, ${observer.lon.toFixed(4)}°`);
+  html += ar('Observer elevation', (observer.alt + 1.8).toFixed(1), 'm (+ 1.8m eye height)');
+
+  const results = [];
+
+  for (let i = 1; i < pts.length; i++) {
+    const target = pts[i];
+    const dist   = haversineKm(observer.lat, observer.lon, target.lat, target.lon);
+    const bear   = bearingDeg(observer.lat, observer.lon, target.lat, target.lon);
+
+    // Sample 50 intermediate points along the line
+    const SAMPLES = 50;
+    const carto_samples = [];
+    for (let s = 0; s <= SAMPLES; s++) {
+      const t   = s / SAMPLES;
+      const lat = observer.lat + (target.lat - observer.lat) * t;
+      const lon = observer.lon + (target.lon - observer.lon) * t;
+      carto_samples.push(new Cesium.Cartographic(
+        Cesium.Math.toRadians(lon),
+        Cesium.Math.toRadians(lat)
+      ));
+    }
+
+    let terrainHeights = carto_samples.map(() => 0);
+    try {
+      const sampled = await Cesium.sampleTerrainMostDetailed(viewer.terrainProvider, carto_samples);
+      terrainHeights = sampled.map(c => c.height || 0);
+    } catch(e) {
+      // Fall back to simple check if terrain not available
+    }
+
+    // Build LOS line from observer eye to target
+    const obsEye = observer.alt + 1.8;
+    const tgtEye = target.alt + 1.8;
+
+    let blocked = false;
+    let firstBlockIndex = -1;
+    let maxExceedance = 0;
+
+    for (let s = 1; s < SAMPLES; s++) {
+      const t         = s / SAMPLES;
+      const losAlt    = obsEye + (tgtEye - obsEye) * t;   // straight-line altitude
+      const terrainH  = terrainHeights[s];
+      const excess    = terrainH - losAlt;
+      if (excess > 0.5) {
+        blocked = true;
+        if (firstBlockIndex < 0) firstBlockIndex = s;
+        maxExceedance = Math.max(maxExceedance, excess);
+      }
+    }
+
+    results.push({ target, dist, bear, blocked, firstBlockIndex, maxExceedance });
+
+    // Draw LOS line
+    const positions = [
+      Cesium.Cartesian3.fromDegrees(observer.lon, observer.lat, obsEye),
+      Cesium.Cartesian3.fromDegrees(target.lon,   target.lat,   tgtEye),
+    ];
+
+    LOS_DS.entities.add({
+      polyline: {
+        positions,
+        width:    3,
+        material: blocked
+          ? new Cesium.PolylineDashMaterialProperty({ color: Cesium.Color.RED.withAlpha(0.8), dashLength: 10 })
+          : new Cesium.PolylineGlowMaterialProperty({ color: Cesium.Color.LIME.withAlpha(0.9), glowPower: 0.15 }),
+        depthFailMaterial: blocked
+          ? new Cesium.PolylineDashMaterialProperty({ color: Cesium.Color.RED.withAlpha(0.3), dashLength: 10 })
+          : new Cesium.PolylineDashMaterialProperty({ color: Cesium.Color.LIME.withAlpha(0.3), dashLength: 10 }),
+      }
+    });
+
+    // Target marker
+    LOS_DS.entities.add({
+      position: Cesium.Cartesian3.fromDegrees(target.lon, target.lat, target.alt),
+      billboard: {
+        image: mkMarker(blocked ? '#ef4444' : '#10b981', 'T'),
+        verticalOrigin: Cesium.VerticalOrigin.BOTTOM,
+        heightReference: Cesium.HeightReference.NONE,
+        scale: 0.85,
+        disableDepthTestDistance: Number.POSITIVE_INFINITY,
+      }
+    });
+
+    // If blocked, mark where blockage starts
+    if (blocked && firstBlockIndex > 0) {
+      const bt = firstBlockIndex / SAMPLES;
+      const bLat = observer.lat + (target.lat - observer.lat) * bt;
+      const bLon = observer.lon + (target.lon - observer.lon) * bt;
+      LOS_DS.entities.add({
+        position: Cesium.Cartesian3.fromDegrees(bLon, bLat, terrainHeights[firstBlockIndex] + 1),
+        point: {
+          pixelSize: 10, color: Cesium.Color.ORANGE,
+          outlineColor: Cesium.Color.WHITE, outlineWidth: 2,
+          disableDepthTestDistance: Number.POSITIVE_INFINITY,
+        },
+        label: {
+          text: '⊘ BLOCKED', font: '10px monospace',
+          fillColor: Cesium.Color.ORANGE,
+          outlineColor: Cesium.Color.BLACK, outlineWidth: 2,
+          style: Cesium.LabelStyle.FILL_AND_OUTLINE,
+          verticalOrigin: Cesium.VerticalOrigin.BOTTOM,
+          pixelOffset: new Cesium.Cartesian2(0, -14),
+          disableDepthTestDistance: Number.POSITIVE_INFINITY,
+        }
+      });
+    }
+
+    html += `<div class="ocoka-section" style="margin-top:8px">TARGET ${i}</div>`;
+    html += ar('Position', `${target.lat.toFixed(4)}°, ${target.lon.toFixed(4)}°`);
+    html += ar('Distance', dist.toFixed(3), 'km');
+    html += ar('Bearing',  bear.toFixed(1) + '° ' + aspectLabel(bear));
+    html += ar('Elev diff', (target.alt - observer.alt).toFixed(1), 'm');
+
+    if (blocked) {
+      html += `<div class="ar-critical">✗ LINE OF SIGHT BLOCKED — terrain intervenes by ${maxExceedance.toFixed(0)}m at ${((firstBlockIndex/SAMPLES)*dist).toFixed(2)}km</div>`;
+    } else {
+      html += `<div class="ar-ok">✓ CLEAR LINE OF SIGHT — no terrain obstruction detected</div>`;
+    }
+
+    // Weather effect on LOS
+    const wx = WEATHER_PRESETS[_currentWeather];
+    const effectiveRange = dist * (wx.visPct / 100);
+    if (dist > effectiveRange) {
+      html += `<div class="ar-warn">⚠ Current weather (${wx.label}) limits effective range to ${effectiveRange.toFixed(2)} km — target may not be optically visible</div>`;
+    }
+  }
+
+  _currentExport = { type:'los', observer, results };
+  showAnalysis('LINE OF SIGHT', html);
+}
+
+/* ═══════════════════════════════════════════════════════════════════════
+   DOM  (Digital Observation Model)
+   ═══════════════════════════════════════════════════════════════════════
+   Samples a grid of points around the observer and classifies each
+   cell by observability (slope, height difference, distance).
+   ═══════════════════════════════════════════════════════════════════════ */
+
+const DOM_DS = new Cesium.CustomDataSource('dom');
+viewer.dataSources.add(DOM_DS);
+
+async function runDOM() {
+  const pts = measurePts;
+  if (pts.length < 1) {
+    showAnalysis('DOM ANALYSIS', `<div class="ar-warn">Place an observer point to generate the DOM.</div>`);
+    return;
+  }
+
+  const observer = pts[0];
+  showAnalysis('DOM ANALYSIS', `<div class="ar-warn" style="color:var(--sky)">⟳ Computing DOM grid… this may take a moment.</div>`);
+
+  DOM_DS.entities.removeAll();
+
+  const GRID    = 10;     // 10×10 grid
+  const RANGE   = 0.05;   // ~5km in degrees (approx)
+  const STEP    = (RANGE * 2) / GRID;
+
+  const cells   = [];
+  const cartos  = [];
+
+  for (let row = 0; row < GRID; row++) {
+    for (let col = 0; col < GRID; col++) {
+      const lat = observer.lat - RANGE + row * STEP + STEP/2;
+      const lon = observer.lon - RANGE + col * STEP + STEP/2;
+      cells.push({ lat, lon, row, col });
+      cartos.push(new Cesium.Cartographic(Cesium.Math.toRadians(lon), Cesium.Math.toRadians(lat)));
+    }
+  }
+
+  // Sample terrain heights
+  let heights = cells.map(() => observer.alt);
+  try {
+    const sampled = await Cesium.sampleTerrainMostDetailed(viewer.terrainProvider, cartos);
+    heights = sampled.map(c => c.height || observer.alt);
+  } catch(e) { /* fall back */ }
+
+  // Weather visibility modifier
+  const wx = WEATHER_PRESETS[_currentWeather];
+  const visKm = (RANGE * 111) * (wx.visPct / 100);
+
+  let domGrid = [];
+  let obs = 0, partial = 0, noObs = 0;
+
+  cells.forEach((cell, idx) => {
+    const h    = heights[idx];
+    const dist = haversineKm(observer.lat, observer.lon, cell.lat, cell.lon);
+    const dAlt = h - observer.alt;
+    const slopeToCell = dist > 0 ? Math.atan(Math.abs(dAlt) / (dist*1000)) * 180 / Math.PI : 0;
+
+    // Simple DOM classification:
+    // OBSERVABLE: within weather vis range, not blocked by rising terrain
+    // PARTIAL:    within range but marginal slope
+    // NOT OBS:    too far, or high terrain between
+    let cls;
+    if (dist > visKm) {
+      cls = 'no';
+    } else if (dAlt > 20 && slopeToCell > 15) {
+      cls = 'no';
+    } else if (dAlt > 5 || slopeToCell > 8) {
+      cls = 'partial';
+    } else {
+      cls = 'obs';
+    }
+
+    if (cls === 'obs')     obs++;
+    else if (cls === 'partial') partial++;
+    else noObs++;
+
+    domGrid.push({ ...cell, h, dist, cls });
+
+    // Visualise on globe as coloured rectangle
+    const color = cls === 'obs'     ? Cesium.Color.fromCssColorString('#10b981').withAlpha(0.35)
+                : cls === 'partial' ? Cesium.Color.fromCssColorString('#f59e0b').withAlpha(0.35)
+                :                    Cesium.Color.fromCssColorString('#ef4444').withAlpha(0.20);
+
+    DOM_DS.entities.add({
+      rectangle: {
+        coordinates: Cesium.Rectangle.fromDegrees(
+          cell.lon - STEP/2, cell.lat - STEP/2,
+          cell.lon + STEP/2, cell.lat + STEP/2
+        ),
+        material: color,
+        outline: true,
+        outlineColor: color.withAlpha(0.5),
+        outlineWidth: 0.5,
+        heightReference: Cesium.HeightReference.CLAMP_TO_GROUND,
+        classificationType: Cesium.ClassificationType.TERRAIN,
+      }
+    });
+  });
+
+  // Observer marker
+  DOM_DS.entities.add({
+    position: Cesium.Cartesian3.fromDegrees(observer.lon, observer.lat, observer.alt + 10),
+    point: {
+      pixelSize: 12, color: Cesium.Color.YELLOW,
+      outlineColor: Cesium.Color.BLACK, outlineWidth: 2,
+      disableDepthTestDistance: Number.POSITIVE_INFINITY,
+    },
+    label: {
+      text: 'OBS', font: 'bold 11px monospace',
+      fillColor: Cesium.Color.YELLOW,
+      outlineColor: Cesium.Color.BLACK, outlineWidth: 2,
+      style: Cesium.LabelStyle.FILL_AND_OUTLINE,
+      verticalOrigin: Cesium.VerticalOrigin.BOTTOM,
+      pixelOffset: new Cesium.Cartesian2(0, -16),
+      disableDepthTestDistance: Number.POSITIVE_INFINITY,
+    }
+  });
+
+  const totalCells = GRID * GRID;
+  const obsPct     = ((obs / totalCells) * 100).toFixed(0);
+  const partPct    = ((partial / totalCells) * 100).toFixed(0);
+  const noPct      = ((noObs / totalCells) * 100).toFixed(0);
+
+  let html = `<div class="ocoka-section">DOM — DIGITAL OBSERVATION MODEL</div>`;
+  html += ar('Observer position', `${observer.lat.toFixed(4)}°, ${observer.lon.toFixed(4)}°`);
+  html += ar('Observer elevation', observer.alt.toFixed(1), 'm');
+  html += ar('Analysis range', (RANGE * 111).toFixed(1), 'km radius');
+  html += ar('Grid resolution', `${GRID}×${GRID}`, 'cells');
+  html += ar('Weather condition', wx.label + ` (${wx.visPct}% vis)`);
+
+  html += `<div class="ocoka-section" style="margin-top:8px">OBSERVATION COVERAGE</div>`;
+
+  // Visual bar chart
+  html += `<div style="margin:6px 0">
+    <div style="display:flex;align-items:center;gap:6px;margin-bottom:3px">
+      <div style="width:10px;height:10px;background:#10b981;border-radius:2px;flex-shrink:0"></div>
+      <div style="flex:1;height:8px;background:rgba(16,185,129,.15);border-radius:2px">
+        <div style="width:${obsPct}%;height:100%;background:#10b981;border-radius:2px"></div>
+      </div>
+      <span style="font-size:10px;color:var(--green);min-width:60px">Observable ${obsPct}%</span>
+    </div>
+    <div style="display:flex;align-items:center;gap:6px;margin-bottom:3px">
+      <div style="width:10px;height:10px;background:#f59e0b;border-radius:2px;flex-shrink:0"></div>
+      <div style="flex:1;height:8px;background:rgba(245,158,11,.15);border-radius:2px">
+        <div style="width:${partPct}%;height:100%;background:#f59e0b;border-radius:2px"></div>
+      </div>
+      <span style="font-size:10px;color:var(--amber);min-width:60px">Partial ${partPct}%</span>
+    </div>
+    <div style="display:flex;align-items:center;gap:6px">
+      <div style="width:10px;height:10px;background:#ef4444;border-radius:2px;flex-shrink:0"></div>
+      <div style="flex:1;height:8px;background:rgba(239,68,68,.15);border-radius:2px">
+        <div style="width:${noPct}%;height:100%;background:#ef4444;border-radius:2px"></div>
+      </div>
+      <span style="font-size:10px;color:var(--red);min-width:60px">Not obs. ${noPct}%</span>
+    </div>
+  </div>`;
+
+  // Military assessment
+  if (parseInt(obsPct) >= 60) {
+    html += `<div class="ar-ok">Dominant observation position — controls ${obsPct}% of surrounding terrain</div>`;
+  } else if (parseInt(obsPct) >= 30) {
+    html += `<div class="ar-warn">Moderate observation — consider repositioning for better coverage</div>`;
+  } else {
+    html += `<div class="ar-critical">Poor observation position — terrain / weather severely limits coverage</div>`;
+  }
+
+  html += `<div style="margin-top:6px;font-size:9px;color:var(--text-3)">■ Green = Observable &nbsp; ■ Amber = Partial &nbsp; ■ Red = Not observable (on globe)</div>`;
+
+  _currentExport = { type:'dom', observer, obs_pct:obsPct, partial_pct:partPct, no_obs_pct:noPct, weather:wx.label };
+  showAnalysis('DOM ANALYSIS', html);
+}
+
+/* ═══════════════════════════════════════════════════════════════════════
+   360° VIEWSHED
+   ═══════════════════════════════════════════════════════════════════════ */
+
+const VS_DS = new Cesium.CustomDataSource('viewshed');
+viewer.dataSources.add(VS_DS);
+
+async function runViewshed() {
+  const pts = measurePts;
+  if (pts.length < 1) {
+    showAnalysis('360° VIEWSHED', `<div class="ar-warn">Place an observer point to compute viewshed.</div>`);
+    return;
+  }
+
+  const observer = pts[0];
+  showAnalysis('360° VIEWSHED', `<div class="ar-warn" style="color:var(--sky)">⟳ Computing 360° viewshed…</div>`);
+
+  VS_DS.entities.removeAll();
+
+  const RAYS    = 36;         // one ray every 10°
+  const RANGE   = 0.04;       // ~4km
+  const SAMPLES = 30;
+
+  const wx = WEATHER_PRESETS[_currentWeather];
+  const maxRangeKm = (RANGE * 111) * (wx.visPct / 100);
+
+  const obsAlt = observer.alt + 1.8;
+  let totalVisKm = 0;
+
+  for (let r = 0; r < RAYS; r++) {
+    const azimuth = (r / RAYS) * 2 * Math.PI;
+    let visibleReach = 0;
+
+    const positions = [Cesium.Cartesian3.fromDegrees(observer.lon, observer.lat, obsAlt)];
+    const colors    = [];
+
+    for (let s = 1; s <= SAMPLES; s++) {
+      const t    = s / SAMPLES;
+      const dist = t * RANGE;
+      const lat  = observer.lat + dist * Math.cos(azimuth);
+      const lon  = observer.lon + dist * Math.sin(azimuth) / Math.cos(observer.lat * Math.PI/180);
+      const distKm = haversineKm(observer.lat, observer.lon, lat, lon);
+
+      if (distKm > maxRangeKm) break;
+
+      // Sample terrain at this point
+      let terrH = observer.alt;
+      try {
+        const c = new Cesium.Cartographic(Cesium.Math.toRadians(lon), Cesium.Math.toRadians(lat));
+        const sampled = await Cesium.sampleTerrainMostDetailed(viewer.terrainProvider, [c]);
+        terrH = sampled[0].height || observer.alt;
+      } catch(e) {}
+
+      // LOS check: is terrain above the line from observer eye to this point?
+      const losAlt = obsAlt + (terrH - obsAlt) * 0.1; // expected LOS alt
+      const visible = terrH <= losAlt + 5;
+
+      if (visible) visibleReach = distKm;
+
+      positions.push(Cesium.Cartesian3.fromDegrees(lon, lat, terrH + 1));
+      colors.push(visible ? Cesium.Color.LIME.withAlpha(0.5) : Cesium.Color.RED.withAlpha(0.3));
+    }
+
+    totalVisKm += visibleReach;
+
+    if (positions.length > 1) {
+      VS_DS.entities.add({
+        polyline: {
+          positions,
+          width: 2,
+          material: new Cesium.PolylineGlowMaterialProperty({
+            color: Cesium.Color.LIME.withAlpha(0.4),
+            glowPower: 0.1,
+          }),
+          clampToGround: true,
+        }
+      });
+    }
+  }
+
+  const avgVisKm = (totalVisKm / RAYS).toFixed(2);
+
+  let html = `<div class="ocoka-section">360° VIEWSHED</div>`;
+  html += ar('Observer', `${observer.lat.toFixed(4)}°, ${observer.lon.toFixed(4)}°`);
+  html += ar('Observer elevation', obsAlt.toFixed(1), 'm');
+  html += ar('Weather', wx.label);
+  html += ar('Weather vis limit', maxRangeKm.toFixed(1), 'km');
+  html += ar('Avg visible reach', avgVisKm, 'km');
+  html += ar('Rays computed', RAYS + ' (every 10°)');
+
+  const rating = parseFloat(avgVisKm) > 3 ? {c:'ar-ok',t:'EXCELLENT'} :
+                 parseFloat(avgVisKm) > 1.5 ? {c:'ar-warn',t:'MODERATE'} : {c:'ar-critical',t:'LIMITED'};
+  html += `<div class="${rating.c}" style="margin-top:6px">Viewshed quality: ${rating.t}</div>`;
+  html += `<div style="margin-top:6px;font-size:9px;color:var(--text-3)">Green rays = visible. Viewshed displayed on globe.</div>`;
+
+  _currentExport = { type:'viewshed', observer, avg_vis_km:avgVisKm, weather:wx.label };
+  showAnalysis('360° VIEWSHED', html);
+}
+
+/* ═══════════════════════════════════════════════════════════════════════
+   WEATHER EFFECT REPORT
+   ═══════════════════════════════════════════════════════════════════════ */
+
+function showWeatherEffect() {
+  const wx = WEATHER_PRESETS[_currentWeather];
+  const d  = julianToDate(viewer.clock.currentTime);
+  const h  = d.getUTCHours() + d.getUTCMinutes()/60;
+  const phase = h < 6 || h > 20 ? 'NIGHT' : h < 8 || h > 18 ? 'TWILIGHT' : 'DAY';
+
+  // Sensor degradation table
+  const sensors = [
+    { name:'Optical/Camera',  day: wx.sensorDeg,        night: Math.min(wx.sensorDeg + 40, 100) },
+    { name:'Thermal/IR',      day: Math.max(wx.sensorDeg - 20, 0), night: Math.max(wx.sensorDeg - 15, 0) },
+    { name:'Radar',           day: _currentWeather==='storm'?25:5,  night: _currentWeather==='storm'?25:5 },
+    { name:'NVG',             day: 100,                 night: Math.max(wx.sensorDeg - 10, 0) },
+    { name:'UAV Ops',         day: wx.sensorDeg + 10,   night: Math.min(wx.sensorDeg + 50, 100) },
+  ];
+
+  const degradBar = (pct) => {
+    const w = Math.min(pct, 100);
+    const col = w < 30 ? '#10b981' : w < 60 ? '#f59e0b' : '#ef4444';
+    return `<div style="flex:1;height:6px;background:rgba(255,255,255,.08);border-radius:3px">
+      <div style="width:${w}%;height:100%;background:${col};border-radius:3px"></div>
+    </div>`;
+  };
+
+  let html = `<div class="ocoka-section">WEATHER EFFECT REPORT</div>`;
+  html += ar('Condition', `${wx.icon} ${wx.label}`);
+  html += ar('Time phase', phase);
+  html += ar('Optical visibility', wx.visPct + '%');
+  html += ar('Fog density', (wx.fogDensity * 100000).toFixed(1) + ' (relative)');
+
+  html += `<div class="ocoka-section" style="margin-top:8px">SENSOR DEGRADATION (${phase})</div>`;
+  html += `<div style="font-size:9px;color:var(--text-3);margin-bottom:4px">0% = full capability &nbsp; 100% = inoperable</div>`;
+
+  sensors.forEach(s => {
+    const deg = phase === 'NIGHT' ? s.night : s.day;
+    const col = deg < 30 ? 'var(--green)' : deg < 60 ? 'var(--amber)' : 'var(--red)';
+    html += `<div style="display:flex;align-items:center;gap:6px;margin-bottom:4px">
+      <span style="font-size:9px;color:var(--text-3);min-width:90px">${s.name}</span>
+      ${degradBar(deg)}
+      <span style="font-size:9px;font-weight:700;color:${col};min-width:32px">${deg}%</span>
+    </div>`;
+  });
+
+  html += `<div class="ocoka-section" style="margin-top:8px">MILITARY ASSESSMENT</div>`;
+  html += `<div class="ar-warn">${wx.militaryEffect}</div>`;
+
+  // Movement assessment
+  html += `<div class="ocoka-section" style="margin-top:8px">MOVEMENT EFFECTS</div>`;
+  if (_currentWeather === 'rain' || _currentWeather === 'storm') {
+    html += `<div class="ar-warn">Ground mobility: Reduced — off-road movement difficult</div>`;
+  } else if (_currentWeather === 'snow') {
+    html += `<div class="ar-warn">Ground mobility: Severely reduced — deep snow may halt vehicles</div>`;
+  } else if (_currentWeather === 'fog') {
+    html += `<div class="ar-ok">Ground mobility: Unaffected — provides concealment for movement</div>`;
+  } else if (_currentWeather === 'night') {
+    html += `<div class="ar-warn">Ground mobility: Reduced speed — NVG required for safe movement</div>`;
+  } else {
+    html += `<div class="ar-ok">Ground mobility: Normal</div>`;
+  }
+
+  _currentExport = { type:'weather_report', condition:wx.label, visibility_pct:wx.visPct, military_effect:wx.militaryEffect };
+  showAnalysis('WEATHER EFFECT REPORT', html);
+}
+
+/* ═══════════════════════════════════════════════════════════════════════
+   HOOK INTO activateTool — extend existing function
+   ═══════════════════════════════════════════════════════════════════════ */
+
+// Override activateTool to handle new tool types
+const _origActivateTool = typeof activateTool === 'function' ? activateTool : null;
+
+activateTool = function(name) {
+  // Clear LOS/DOM/VS overlays when switching tools
+  if (name !== 'los')      LOS_DS.entities.removeAll();
+  if (name !== 'dom')      DOM_DS.entities.removeAll();
+  if (name !== 'viewshed') VS_DS.entities.removeAll();
+
+  if (_origActivateTool) _origActivateTool(name);
+};
+
+// Hook into the click handler — extend the switch
+const _origDispatch = window.__anaDispatch;
+window.__anaDispatch = function(tool) {
+  switch(tool) {
+    case 'los':      runLOS();      break;
+    case 'dom':      runDOM();      break;
+    case 'viewshed': runViewshed(); break;
+    default:
+      if (_origDispatch) _origDispatch(tool);
+  }
+};
+
+// Patch the existing _anaEvh LEFT_CLICK to call new tools
+// We add a secondary handler that fires after the existing one
+const _domLosEvh = new Cesium.ScreenSpaceEventHandler(viewer.scene.canvas);
+_domLosEvh.setInputAction(click => {
+  if (!activeTool) return;
+  if (['los','dom','viewshed'].includes(activeTool)) {
+    const ray = viewer.camera.getPickRay(click.position);
+    const pos = viewer.scene.globe.pick(ray, viewer.scene);
+    if (!pos) return;
+    const c   = Cesium.Cartographic.fromCartesian(pos);
+    const lon = Cesium.Math.toDegrees(c.longitude);
+    const lat = Cesium.Math.toDegrees(c.latitude);
+    const alt = c.height;
+    measurePts.push({ lon, lat, alt, cart: pos });
+
+    DS.measure.entities.add({
+      position: pos,
+      point: {
+        pixelSize: 8,
+        color: Cesium.Color.YELLOW,
+        outlineColor: Cesium.Color.BLACK, outlineWidth: 1.5,
+        heightReference: Cesium.HeightReference.CLAMP_TO_GROUND,
+        disableDepthTestDistance: Number.POSITIVE_INFINITY,
+      }
+    });
+
+    if (activeTool === 'los')      runLOS();
+    if (activeTool === 'dom')      runDOM();
+    if (activeTool === 'viewshed') runViewshed();
+  }
+}, Cesium.ScreenSpaceEventType.LEFT_CLICK);
+
+// Initialise with clear weather
+setWeather('clear');
+updateDayNightHUD();
+
+console.log('[KDFGEOINT] DOM + LOS + Weather system loaded.');
+</script>

@@ -96,10 +96,14 @@ INSTALLED_APPS = [
     #capture the cladestine photo
     'django_extensions',
 
+    #cesium app
+    'cesium_tools',
+
   
 
     # 'django.contrib.gis'  # Disabled - requires PostGIS or SpatiaLite (ENABLE FOR PRODUCTION)
     # 'reverse_image_search',
+    'fmv_api',
 ]
 
 MIDDLEWARE = [
@@ -135,24 +139,24 @@ WSGI_APPLICATION = 'kdfgeoint.wsgi.application'
 # Database
 # https://docs.djangoproject.com/en/5.2/ref/settings/#databases
 
-# DATABASES = {
-#     'default': {
-#         'ENGINE': 'django.db.backends.sqlite3',
-#         'NAME': BASE_DIR / 'db.sqlite3',
-#     }
-# }
-
-# After (PostgreSQL)
 DATABASES = {
     'default': {
-        'ENGINE': 'django.db.backends.postgresql',
-        'NAME': 'kdfgeoint_db',
-        'USER': 'alpha',
-        'PASSWORD': '7h1$c0d3',
-        'HOST': 'localhost',
-        'PORT': '5432',
+        'ENGINE': 'django.db.backends.sqlite3',
+        'NAME': BASE_DIR / 'db.sqlite3',
     }
 }
+
+# After (PostgreSQL)
+# DATABASES = {
+#     'default': {
+#         'ENGINE': 'django.contrib.gis.db.backends.postgis',
+#         'NAME': 'kdfgeoint_db',
+#         'USER': 'alpha',
+#         'PASSWORD': '7h1$c0d3',
+#         'HOST': 'localhost',
+#         'PORT': '5432',
+#     }
+# }
 
 # PostgreSQL Configuration (commented out)
 # DATABASES = {
@@ -403,3 +407,14 @@ import os
 LOGS_DIR = os.path.join(BASE_DIR, 'logs')
 if not os.path.exists(LOGS_DIR):
     os.makedirs(LOGS_DIR)
+
+
+
+# Cesium Ion Token — get yours free at https://ion.cesium.com
+ 
+CESIUM_ION_TOKEN      = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJqdGkiOiI1OTNlYTdhZi1lYWZlLTQ4M2QtYjdlZi05Y2NlYzY4Yjk2NWEiLCJpZCI6NDM5NzU1LCJpc3MiOiJodHRwczovL2FwaS5jZXNpdW0uY29tIiwiYXVkIjoidW5kZWZpbmVkX2RlZmF1bHQiLCJpYXQiOjE3ODA0NjkwNTR9.4UcTMh0Lwsnd7WnRVscFNfZ0YqviXrJg0kMlO5TSOTA"
+CESIUM_HOME_LON       = 36.8219   # default camera lon
+CESIUM_HOME_LAT       = -1.2921   # default camera lat
+CESIUM_HOME_ALT       = 500_000   # metres
+UNREAL_BRIDGE_ENABLED = True
+UNREAL_WEBHOOK_SECRET = "46f1608ff3efaeaf7318a631a8660e40125fd248154e2b5c85eccdf075b44fcd"

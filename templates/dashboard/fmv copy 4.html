@@ -1,0 +1,2102 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta http-equiv="X-UA-Compatible" content="IE=edge" />
+    <title>FMV Analysis — KDF GEOINT</title>
+    <meta content="width=device-width, initial-scale=1.0, shrink-to-fit=no" name="viewport" />
+    <link rel="icon" href="{% static 'assets/img/logo.png' %}" type="image/png" />
+
+    <script src="{% static 'kaiadmin-lite-1.2.0/assets/js/plugin/webfont/webfont.min.js' %}"></script>
+    <script>
+      WebFont.load({
+        google: { families: ["Public Sans:300,400,500,600,700"] },
+        custom: {
+          families: ["Font Awesome 5 Solid","Font Awesome 5 Regular","Font Awesome 5 Brands","simple-line-icons"],
+          urls: ["{% static 'kaiadmin-lite-1.2.0/assets/css/fonts.min.css' %}"],
+        },
+        active: function () { sessionStorage.fonts = true; },
+      });
+    </script>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@400;500;600;700&family=DM+Sans:wght@300;400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+
+    <link rel="stylesheet" href="{% static 'kaiadmin-lite-1.2.0/assets/css/bootstrap.min.css' %}" />
+    <link rel="stylesheet" href="{% static 'kaiadmin-lite-1.2.0/assets/css/plugins.min.css' %}" />
+    <link rel="stylesheet" href="{% static 'kaiadmin-lite-1.2.0/assets/css/kaiadmin.min.css' %}" />
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+
+    <style>
+      /* ── Design Tokens ── */
+      :root {
+        --bg-base:       #080c12;
+        --bg-panel:      #0d1420;
+        --bg-card:       #111a28;
+        --bg-card-alt:   #0f1822;
+        --border:        rgba(0,200,255,0.1);
+        --border-bright: rgba(0,200,255,0.3);
+        --accent:        #00c8ff;
+        --accent-dim:    rgba(0,200,255,0.12);
+        --accent-glow:   0 0 24px rgba(0,200,255,0.15);
+        --red:           #ff4060;
+        --amber:         #ffaa00;
+        --green:         #00e5a0;
+        --purple:        #b06fff;
+        --text-primary:  #e8edf5;
+        --text-secondary:#7a8fa8;
+        --text-muted:    #4a5a70;
+        --font-display:  'Rajdhani', sans-serif;
+        --font-body:     'DM Sans', sans-serif;
+        --font-mono:     'JetBrains Mono', monospace;
+        --radius:        10px;
+        --radius-lg:     14px;
+        --shadow:        0 4px 24px rgba(0,0,0,0.6);
+      }
+
+      *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+      body {
+        background: var(--bg-base);
+        color: var(--text-primary);
+        font-family: var(--font-body);
+        font-size: 14px;
+      }
+      body::before {
+        content: '';
+        position: fixed; inset: 0;
+        background-image:
+          linear-gradient(rgba(0,200,255,0.02) 1px, transparent 1px),
+          linear-gradient(90deg, rgba(0,200,255,0.02) 1px, transparent 1px);
+        background-size: 40px 40px;
+        pointer-events: none; z-index: 0;
+      }
+      .wrapper, .main-panel { position: relative; z-index: 1; }
+
+      .logo-header { background-color: #ffffff !important; }
+      .main-header { background: #ffffff !important; border-bottom: 1px solid #e5e7eb !important; }
+      .navbar-header { background: #ffffff !important; border-bottom: 1px solid #e5e7eb !important; }
+
+      .page-inner { padding: 20px 16px 40px; }
+
+      .page-header { margin-bottom: 20px; }
+      .page-title {
+        font-family: var(--font-display);
+        font-size: clamp(20px, 4vw, 28px);
+        font-weight: 700; letter-spacing: 1.5px; text-transform: uppercase;
+        color: var(--text-primary);
+        display: flex; align-items: center; gap: 12px; margin-bottom: 8px;
+      }
+      .page-title .title-icon {
+        width: 38px; height: 38px;
+        background: var(--accent-dim); border: 1px solid var(--border-bright);
+        border-radius: 8px; display: grid; place-items: center;
+        color: var(--accent); font-size: 15px; flex-shrink: 0;
+      }
+      .breadcrumb-row {
+        display: flex; align-items: center; gap: 8px;
+        font-family: var(--font-mono); font-size: 10px;
+        color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.5px;
+      }
+      .breadcrumb-row a { color: var(--text-muted); text-decoration: none; transition: color .2s; }
+      .breadcrumb-row a:hover { color: var(--accent); }
+      .breadcrumb-row .sep { color: var(--border-bright); }
+      .breadcrumb-row .current { color: var(--accent); }
+
+      /* ── Toolbar ── */
+      .toolbar {
+        background: var(--bg-card); border: 1px solid var(--border);
+        border-radius: var(--radius-lg); padding: 14px 18px;
+        display: flex; flex-wrap: wrap; gap: 12px; align-items: center;
+        margin-bottom: 16px; animation: fadeUp .4s both;
+      }
+      .toolbar-left { display: flex; align-items: center; gap: 12px; flex: 1; min-width: 220px; }
+      .toolbar-right { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+
+      .source-select-wrap { position: relative; flex: 1; min-width: 200px; }
+      .source-select-wrap label {
+        font-family: var(--font-mono); font-size: 9px; text-transform: uppercase;
+        letter-spacing: 1px; color: var(--text-muted); display: block; margin-bottom: 5px;
+      }
+      .source-select {
+        width: 100%; background: var(--bg-base) !important;
+        border: 1px solid var(--border) !important; color: var(--text-primary) !important;
+        border-radius: 8px !important; padding: 9px 12px !important;
+        font-family: var(--font-body) !important; font-size: 13px !important;
+        appearance: none;
+        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath d='M0 0l5 6 5-6z' fill='%2300c8ff'/%3E%3C/svg%3E") !important;
+        background-repeat: no-repeat !important; background-position: right 12px center !important;
+        padding-right: 32px !important; cursor: pointer; transition: border-color .2s, box-shadow .2s;
+      }
+      .source-select:focus { border-color: var(--accent) !important; box-shadow: 0 0 0 3px rgba(0,200,255,0.1) !important; outline: none !important; }
+      .source-select option { background: var(--bg-panel); }
+
+      .tb-btn {
+        display: inline-flex; align-items: center; gap: 7px;
+        padding: 9px 16px; border-radius: 8px;
+        border: 1px solid var(--border-bright); background: var(--accent-dim);
+        color: var(--accent); font-family: var(--font-mono); font-size: 11px;
+        text-transform: uppercase; letter-spacing: 0.5px;
+        cursor: pointer; transition: all .2s; white-space: nowrap;
+      }
+      .tb-btn:hover { background: rgba(0,200,255,0.2); box-shadow: var(--accent-glow); }
+      .tb-btn.record { border-color: rgba(255,64,96,0.4); background: rgba(255,64,96,0.1); color: var(--red); }
+      .tb-btn.record:hover { background: rgba(255,64,96,0.2); }
+      .tb-btn.record.active { background: var(--red); color: #fff; animation: recPulse 1s infinite; }
+      .tb-btn.capture { border-color: rgba(0,229,160,0.35); background: rgba(0,229,160,0.08); color: var(--green); }
+      .tb-btn.capture:hover { background: rgba(0,229,160,0.15); }
+      .tb-btn.export { border-color: rgba(255,170,0,0.35); background: rgba(255,170,0,0.08); color: var(--amber); }
+      .tb-btn.export:hover { background: rgba(255,170,0,0.15); }
+
+      @keyframes recPulse { 0%,100%{opacity:1} 50%{opacity:.5} }
+
+      /* ── Drone Badge ── */
+      .drone-badge {
+        display: inline-flex; align-items: center; gap: 6px;
+        background: rgba(176,111,255,0.1); border: 1px solid rgba(176,111,255,0.3);
+        color: var(--purple); border-radius: 20px;
+        padding: 3px 10px; font-family: var(--font-mono); font-size: 9px;
+        text-transform: uppercase; letter-spacing: 0.5px;
+        animation: recPulse 2s infinite;
+      }
+
+      /* ── Main Layout ── */
+      .fmv-layout {
+        display: grid;
+        grid-template-columns: 1fr 1.2fr;
+        gap: 16px;
+        animation: fadeUp .45s .1s both;
+      }
+      @media (max-width: 1100px) { .fmv-layout { grid-template-columns: 1fr; } }
+
+      /* ── Panel ── */
+      .panel {
+        background: var(--bg-card); border: 1px solid var(--border);
+        border-radius: var(--radius-lg); overflow: hidden; box-shadow: var(--shadow);
+      }
+      .panel-hdr {
+        display: flex; align-items: center; gap: 10px;
+        padding: 13px 18px; border-bottom: 1px solid var(--border);
+        background: var(--bg-card-alt);
+      }
+      .panel-hdr .ph-icon {
+        width: 30px; height: 30px; background: var(--accent-dim);
+        border: 1px solid var(--border-bright); border-radius: 7px;
+        display: grid; place-items: center;
+        color: var(--accent); font-size: 12px; flex-shrink: 0;
+      }
+      .panel-hdr h5 {
+        font-family: var(--font-display); font-size: 14px; font-weight: 700;
+        letter-spacing: 1px; text-transform: uppercase;
+        color: var(--text-primary); margin: 0;
+      }
+      .panel-hdr .ph-pill {
+        margin-left: auto; font-family: var(--font-mono); font-size: 9px;
+        color: var(--accent); background: var(--accent-dim);
+        border: 1px solid var(--border-bright); padding: 2px 8px;
+        border-radius: 20px; letter-spacing: 0.5px;
+      }
+      .panel-hdr .ph-pill.live { color: var(--red); background: rgba(255,64,96,0.1); border-color: rgba(255,64,96,0.3); animation: recPulse 1.2s infinite; }
+      .panel-hdr .ph-pill.drone { color: var(--purple); background: rgba(176,111,255,0.1); border-color: rgba(176,111,255,0.3); }
+
+      /* ── Video Panel ── */
+      .video-col { display: flex; flex-direction: column; gap: 12px; }
+
+      .video-wrapper {
+        position: relative; background: #000;
+        border-radius: var(--radius-lg); overflow: hidden;
+        border: 1px solid var(--border); aspect-ratio: 16/9;
+      }
+      .video-wrapper video { width: 100%; height: 100%; object-fit: contain; display: block; }
+      #annotationCanvas {
+        position: absolute; inset: 0; width: 100%; height: 100%;
+        pointer-events: none; z-index: 10;
+      }
+      #annotationCanvas.drawing { pointer-events: auto; cursor: crosshair; }
+
+      /* Telemetry HUD */
+      .telemetry-hud {
+        position: absolute; top: 12px; left: 12px;
+        background: rgba(8,12,18,0.88); border: 1px solid rgba(0,200,255,0.25);
+        border-radius: 8px; padding: 10px 14px; z-index: 20;
+        backdrop-filter: blur(6px); min-width: 150px;
+      }
+      .tel-title {
+        font-family: var(--font-mono); font-size: 9px;
+        color: var(--accent); text-transform: uppercase; letter-spacing: 2px;
+        margin-bottom: 7px; display: flex; align-items: center; gap: 6px;
+      }
+      .tel-title::before {
+        content: ''; width: 6px; height: 6px; border-radius: 50%;
+        background: var(--green); animation: recPulse 1s infinite;
+      }
+      .tel-row {
+        display: flex; gap: 6px; align-items: baseline;
+        font-family: var(--font-mono); font-size: 11px; line-height: 1.7;
+      }
+      .tel-label { color: var(--text-muted); font-size: 9px; text-transform: uppercase; min-width: 36px; }
+      .tel-val   { color: var(--green); font-weight: 500; }
+
+      /* Progress bar fill */
+      .track-progress {
+        position: absolute; bottom: 0; left: 0; height: 3px;
+        background: linear-gradient(90deg, var(--accent), var(--green));
+        transition: width .3s linear; z-index: 25;
+        box-shadow: 0 0 8px rgba(0,200,255,0.6);
+      }
+
+      /* Measurement overlay */
+      .measure-overlay {
+        position: absolute; top: 12px; right: 12px;
+        background: rgba(8,12,18,0.85); border: 1px solid rgba(255,170,0,0.3);
+        border-radius: 8px; padding: 10px 14px; z-index: 20; display: none;
+        backdrop-filter: blur(4px);
+      }
+      .measure-overlay .m-row { font-family: var(--font-mono); font-size: 11px; color: var(--amber); line-height: 1.8; }
+
+      /* No-video state */
+      .video-empty {
+        position: absolute; inset: 0;
+        display: flex; flex-direction: column; align-items: center; justify-content: center;
+        gap: 12px; color: var(--text-muted);
+      }
+      .video-empty i { font-size: 48px; color: var(--border-bright); }
+      .video-empty p { font-family: var(--font-mono); font-size: 12px; text-align: center; letter-spacing: 0.5px; }
+
+      /* ── Transmux Progress ── */
+      .transmux-overlay {
+        position: absolute; inset: 0;
+        background: rgba(8,12,18,0.9);
+        display: none; flex-direction: column;
+        align-items: center; justify-content: center; gap: 14px; z-index: 30;
+        backdrop-filter: blur(4px);
+      }
+      .transmux-overlay.active { display: flex; }
+      .transmux-title { font-family: var(--font-display); font-size: 18px; letter-spacing: 2px; color: var(--accent); text-transform: uppercase; }
+      .transmux-sub { font-family: var(--font-mono); font-size: 11px; color: var(--text-muted); }
+      .transmux-bar-wrap { width: 220px; height: 4px; background: var(--border); border-radius: 2px; overflow: hidden; }
+      .transmux-bar { height: 100%; width: 0%; background: linear-gradient(90deg, var(--accent), var(--green)); border-radius: 2px; transition: width .3s; }
+      .transmux-spinner {
+        width: 36px; height: 36px; border: 3px solid var(--border);
+        border-top-color: var(--accent); border-radius: 50%;
+        animation: spin .8s linear infinite;
+      }
+      @keyframes spin { to { transform: rotate(360deg); } }
+
+      /* ── Video Controls ── */
+      .vc-bar {
+        background: var(--bg-card); border: 1px solid var(--border);
+        border-radius: var(--radius-lg); padding: 14px 16px;
+      }
+      .vc-progress {
+        width: 100%; margin-bottom: 12px;
+        -webkit-appearance: none; appearance: none;
+        height: 4px; border-radius: 2px; background: var(--border);
+        cursor: pointer; outline: none;
+      }
+      .vc-progress::-webkit-slider-thumb {
+        -webkit-appearance: none; appearance: none;
+        width: 14px; height: 14px; border-radius: 50%; background: var(--accent);
+        border: 2px solid var(--bg-card); box-shadow: 0 0 6px rgba(0,200,255,0.5); cursor: pointer;
+      }
+      .vc-buttons { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+      .vc-btn {
+        background: var(--bg-card-alt); border: 1px solid var(--border);
+        color: var(--text-secondary); border-radius: 7px;
+        padding: 7px 12px; cursor: pointer;
+        font-family: var(--font-mono); font-size: 11px;
+        transition: all .2s; display: inline-flex; align-items: center; gap: 5px;
+      }
+      .vc-btn:hover { border-color: var(--accent); color: var(--accent); background: var(--accent-dim); }
+      .vc-btn.active { background: var(--accent); color: var(--bg-base); border-color: var(--accent); }
+      .vc-time { font-family: var(--font-mono); font-size: 12px; color: var(--text-secondary); margin-left: auto; white-space: nowrap; }
+
+      /* ── Frame Captures ── */
+      .frames-row { display: flex; gap: 8px; overflow-x: auto; padding: 4px 0; }
+      .frames-row::-webkit-scrollbar { height: 3px; }
+      .frames-row::-webkit-scrollbar-track { background: transparent; }
+      .frames-row::-webkit-scrollbar-thumb { background: var(--border-bright); border-radius: 2px; }
+      .frame-thumb { width: 90px; height: 54px; flex-shrink: 0; border: 1px solid var(--border-bright); border-radius: 6px; object-fit: cover; cursor: pointer; transition: all .2s; }
+      .frame-thumb:hover { border-color: var(--accent); box-shadow: 0 0 10px rgba(0,200,255,0.3); }
+      .frames-empty { font-family: var(--font-mono); font-size: 11px; color: var(--text-muted); letter-spacing: 0.5px; padding: 4px 0; }
+
+      /* ── Right Column ── */
+      .right-col { display: flex; flex-direction: column; gap: 12px; }
+
+      /* Map */
+      #fmvMap { height: 400px; border-radius: 0 0 var(--radius-lg) var(--radius-lg); }
+      @media (max-width: 1100px) { #fmvMap { height: 350px; } }
+
+      /* Path Stats Bar */
+      .path-stats {
+        display: none; padding: 10px 16px;
+        border-top: 1px solid var(--border);
+        background: var(--bg-card-alt);
+        display: flex; gap: 16px; flex-wrap: wrap;
+      }
+      .path-stats.visible { display: flex; }
+      .ps-item { display: flex; flex-direction: column; gap: 2px; }
+      .ps-label { font-family: var(--font-mono); font-size: 9px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.5px; }
+      .ps-val { font-family: var(--font-mono); font-size: 12px; color: var(--accent); font-weight: 500; }
+
+      /* Metadata */
+      .meta-list { padding: 14px 16px; display: flex; flex-direction: column; gap: 0; }
+      .meta-row {
+        display: flex; align-items: center; justify-content: space-between;
+        padding: 8px 0; border-bottom: 1px solid rgba(255,255,255,0.04);
+      }
+      .meta-row:last-child { border-bottom: none; }
+      .meta-key { font-family: var(--font-mono); font-size: 10px; text-transform: uppercase; letter-spacing: 0.5px; color: var(--text-muted); }
+      .meta-val { font-family: var(--font-mono); font-size: 11px; color: var(--text-primary); }
+
+      /* Tools Panel */
+      .tools-body { padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; }
+      .tool-group-label { font-family: var(--font-mono); font-size: 9px; text-transform: uppercase; letter-spacing: 1px; color: var(--text-muted); margin-bottom: 4px; }
+      .slider-row { display: flex; align-items: center; gap: 10px; }
+      .slider-label { font-family: var(--font-mono); font-size: 10px; color: var(--text-secondary); min-width: 70px; text-transform: uppercase; letter-spacing: 0.5px; }
+      .slider-val { font-family: var(--font-mono); font-size: 10px; color: var(--accent); min-width: 38px; text-align: right; }
+      .tool-range {
+        flex: 1; -webkit-appearance: none; appearance: none;
+        height: 3px; border-radius: 2px; background: var(--border); outline: none; cursor: pointer;
+      }
+      .tool-range::-webkit-slider-thumb {
+        -webkit-appearance: none; appearance: none;
+        width: 12px; height: 12px; border-radius: 50%; background: var(--accent);
+        border: 2px solid var(--bg-card); cursor: pointer;
+      }
+      .tool-divider { height: 1px; background: var(--border); margin: 2px 0; }
+      .tool-btn-row { display: flex; flex-direction: column; gap: 6px; }
+      .tool-action {
+        display: flex; align-items: center; gap: 9px;
+        padding: 9px 14px; border-radius: 8px;
+        border: 1px solid var(--border); background: var(--bg-card-alt);
+        color: var(--text-secondary); font-family: var(--font-mono); font-size: 11px;
+        text-transform: uppercase; letter-spacing: 0.5px;
+        cursor: pointer; transition: all .2s; width: 100%;
+      }
+      .tool-action:hover { border-color: var(--border-bright); color: var(--accent); background: var(--accent-dim); }
+      .tool-action.danger { border-color: rgba(255,64,96,0.2); color: var(--red); }
+      .tool-action.danger:hover { background: rgba(255,64,96,0.1); border-color: rgba(255,64,96,0.4); }
+      .tool-action.active { border-color: var(--accent); color: var(--accent); background: var(--accent-dim); }
+
+      /* ── Modal ── */
+      .modal-content { background: var(--bg-card) !important; border: 1px solid var(--border-bright) !important; border-radius: var(--radius-lg) !important; color: var(--text-primary) !important; }
+      .modal-header { background: var(--bg-card-alt) !important; border-bottom: 1px solid var(--border) !important; padding: 16px 20px !important; }
+      .modal-title { font-family: var(--font-display) !important; font-size: 17px !important; font-weight: 700 !important; letter-spacing: 1px !important; text-transform: uppercase !important; color: var(--text-primary) !important; }
+      .modal-body { padding: 20px !important; }
+      .modal-footer { border-top: 1px solid var(--border) !important; padding: 14px 20px !important; }
+      .modal-label { font-family: var(--font-mono); font-size: 10px; text-transform: uppercase; letter-spacing: 1px; color: var(--text-muted); display: block; margin-bottom: 7px; }
+      .modal-input { background: var(--bg-base) !important; border: 1px solid var(--border) !important; color: var(--text-primary) !important; border-radius: 8px !important; padding: 10px 14px !important; font-family: var(--font-body) !important; font-size: 14px !important; width: 100%; transition: border-color .2s; }
+      .modal-input::placeholder { color: var(--text-muted) !important; }
+      .modal-input:focus { border-color: var(--accent) !important; outline: none !important; box-shadow: 0 0 0 3px rgba(0,200,255,0.1) !important; }
+      .btn-close { filter: invert(1) opacity(.5); }
+
+      /* Format pills */
+      .format-pills { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+      .format-pill {
+        font-family: var(--font-mono); font-size: 9px; text-transform: uppercase;
+        padding: 3px 8px; border-radius: 4px; border: 1px solid;
+        letter-spacing: 0.5px;
+      }
+      .format-pill.video { color: var(--accent); border-color: rgba(0,200,255,0.3); background: var(--accent-dim); }
+      .format-pill.drone { color: var(--purple); border-color: rgba(176,111,255,0.3); background: rgba(176,111,255,0.1); }
+      .format-pill.tel { color: var(--amber); border-color: rgba(255,170,0,0.3); background: rgba(255,170,0,0.08); }
+
+      /* Sidecar section */
+      .sidecar-section {
+        background: rgba(176,111,255,0.06); border: 1px solid rgba(176,111,255,0.2);
+        border-radius: 10px; padding: 14px;
+      }
+      .sidecar-title {
+        font-family: var(--font-display); font-size: 12px; font-weight: 700;
+        letter-spacing: 1px; text-transform: uppercase; color: var(--purple);
+        display: flex; align-items: center; gap: 6px; margin-bottom: 10px;
+      }
+
+      /* Telemetry source badge */
+      .tel-source {
+        font-family: var(--font-mono); font-size: 9px;
+        padding: 2px 7px; border-radius: 4px; text-transform: uppercase; letter-spacing: 0.5px;
+      }
+      .tel-source.srt  { color: var(--amber); background: rgba(255,170,0,0.1); border: 1px solid rgba(255,170,0,0.3); }
+      .tel-source.gpx  { color: var(--green); background: rgba(0,229,160,0.1); border: 1px solid rgba(0,229,160,0.3); }
+      .tel-source.kml  { color: var(--accent); background: var(--accent-dim);  border: 1px solid var(--border-bright); }
+      .tel-source.csv  { color: var(--purple); background: rgba(176,111,255,0.1); border: 1px solid rgba(176,111,255,0.3); }
+      .tel-source.manual { color: var(--text-secondary); background: var(--bg-card-alt); border: 1px solid var(--border); }
+
+      /* Modal action btns */
+      .modal-btn { display: inline-flex; align-items: center; gap: 7px; padding: 9px 20px; border-radius: 8px; font-family: var(--font-mono); font-size: 11px; text-transform: uppercase; letter-spacing: 0.5px; cursor: pointer; transition: all .2s; border: 1px solid; }
+      .modal-btn.cancel { background: transparent; border-color: var(--border); color: var(--text-secondary); }
+      .modal-btn.cancel:hover { border-color: var(--border-bright); color: var(--text-primary); }
+      .modal-btn.confirm { background: var(--accent); border-color: var(--accent); color: var(--bg-base); font-weight: 600; }
+      .modal-btn.confirm:hover { background: #33d6ff; }
+
+      /* ── Footer ── */
+      .footer { background: var(--bg-panel) !important; border-top: 1px solid var(--border) !important; padding: 14px 24px !important; }
+      .footer-inner { display: flex; justify-content: space-between; align-items: center; font-family: var(--font-mono); font-size: 11px; color: var(--text-muted); letter-spacing: 0.5px; }
+
+      /* ── Animations ── */
+      @keyframes fadeUp { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: translateY(0); } }
+
+      /* ── Leaflet dark overrides ── */
+      .leaflet-container { background: var(--bg-base) !important; }
+      .leaflet-bar a { background: var(--bg-card) !important; color: var(--accent) !important; border-color: var(--border) !important; }
+      .leaflet-bar a:hover { background: var(--accent-dim) !important; }
+      .leaflet-control-layers { background: var(--bg-card) !important; border-color: var(--border) !important; color: var(--text-primary) !important; }
+
+      /* ── Scrollbar ── */
+      ::-webkit-scrollbar { width: 4px; height: 4px; }
+      ::-webkit-scrollbar-track { background: transparent; }
+      ::-webkit-scrollbar-thumb { background: var(--border-bright); border-radius: 2px; }
+
+      @media (max-width: 768px) {
+        .toolbar { padding: 12px 14px; }
+        .toolbar-right { width: 100%; }
+        .tb-btn { flex: 1; justify-content: center; font-size: 10px; padding: 8px 10px; }
+        .vc-buttons { gap: 6px; }
+        .vc-btn { padding: 6px 10px; font-size: 10px; }
+        .page-inner { padding: 14px 12px 32px; }
+      }
+      @media (max-width: 480px) {
+        .tb-btn span { display: none; }
+        .tb-btn i    { font-size: 14px; }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="wrapper">
+      {% include 'dashboard/includes/sidebar.html' %}
+
+      <div class="main-panel">
+        {% include 'dashboard/includes/header.html' %}
+
+        <div class="container-fluid">
+          <div class="page-inner">
+
+            <!-- Page Header -->
+            <div class="page-header">
+              <h3 class="page-title">
+                <span class="title-icon"><i class="fas fa-film"></i></span>
+                Full Motion Video Analysis
+              </h3>
+              <nav class="breadcrumb-row">
+                <a href="{% url 'dashboard:dashboard' %}"><i class="icon-home"></i></a>
+                <span class="sep">/</span>
+                <a href="#">Intelligence</a>
+                <span class="sep">/</span>
+                <span class="current">FMV Analysis</span>
+              </nav>
+            </div>
+
+            <!-- Top Toolbar -->
+            <div class="toolbar">
+              <div class="toolbar-left">
+                <div class="source-select-wrap">
+                  <label>Video Source</label>
+                  <select class="source-select" id="videoSource" onchange="loadVideoSource()">
+                    <option value="">— Select source —</option>
+                    <option value="upload">📁 Upload Video / Drone Feed</option>
+                    <option value="url">🔗 Load from URL</option>
+                    <option value="live">📡 Live Stream (Camera)</option>
+                    {% for incident in incidents %}
+                      {% if incident.image %}
+                        <option value="incident_{{ incident.id }}">📌 Incident: {{ incident.event_type.name }} — {{ incident.date }}</option>
+                      {% endif %}
+                    {% endfor %}
+                  </select>
+                </div>
+              </div>
+              <div class="toolbar-right">
+                <span class="drone-badge" id="droneBadge" style="display:none;"><i class="fas fa-helicopter"></i> Drone Feed</span>
+                <button class="tb-btn record" id="recordBtn" onclick="startRecording()">
+                  <i class="fas fa-circle"></i><span>Record</span>
+                </button>
+                <button class="tb-btn capture" onclick="captureFrame()">
+                  <i class="fas fa-camera"></i><span>Capture</span>
+                </button>
+                <button class="tb-btn" id="annotateBtn" onclick="toggleAnnotation()">
+                  <i class="fas fa-draw-polygon"></i><span>Annotate</span>
+                </button>
+                <button class="tb-btn export" onclick="exportAnalysis()">
+                  <i class="fas fa-download"></i><span>Export</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- FMV Layout -->
+            <div class="fmv-layout">
+
+              <!-- LEFT: Video Column -->
+              <div class="video-col">
+
+                <!-- Video Panel -->
+                <div class="panel">
+                  <div class="panel-hdr">
+                    <span class="ph-icon"><i class="fas fa-video"></i></span>
+                    <h5>Video Feed</h5>
+                    <span class="ph-pill live" id="livePill" style="display:none;">● LIVE</span>
+                    <span class="ph-pill drone" id="dronePill" style="display:none;">🚁 DRONE TS</span>
+                    <span class="ph-pill" id="statusPill">STANDBY</span>
+                  </div>
+                  <div style="padding: 12px;">
+                    <div class="video-wrapper" id="videoWrapper">
+                      <video id="fmvVideo" playsinline controls crossorigin="anonymous">
+                      </video>
+                      <canvas id="annotationCanvas"></canvas>
+
+                      <!-- Track progress bar -->
+                      <div class="track-progress" id="trackProgress" style="width:0%"></div>
+
+                      <!-- No-video placeholder -->
+                      <div class="video-empty" id="videoEmpty">
+                        <i class="fas fa-satellite-dish"></i>
+                        <p>No feed loaded.<br>Select a source above to begin.<br><small style="color:var(--text-muted);font-size:10px;">Supports MP4 · WebM · MKV · MOV · TS · MTS · M2TS</small></p>
+                      </div>
+
+                      <!-- Transmux Overlay (TS files) -->
+                      <div class="transmux-overlay" id="transmuxOverlay">
+                        <div class="transmux-spinner"></div>
+                        <div class="transmux-title">Processing Drone Feed</div>
+                        <div class="transmux-sub" id="transmuxStatus">Parsing transport stream…</div>
+                        <div class="transmux-bar-wrap"><div class="transmux-bar" id="transmuxBar"></div></div>
+                      </div>
+
+                      <!-- Telemetry HUD -->
+                      <div class="telemetry-hud" id="telemetryHud">
+                        <div class="tel-title">Telemetry <span class="tel-source manual" id="telSourceBadge">Manual</span></div>
+                        <div class="tel-row"><span class="tel-label">LAT</span><span class="tel-val" id="telLat">—</span></div>
+                        <div class="tel-row"><span class="tel-label">LON</span><span class="tel-val" id="telLon">—</span></div>
+                        <div class="tel-row"><span class="tel-label">ALT</span><span class="tel-val" id="telAlt">—</span> <span style="font-size:9px;color:var(--text-muted)">m</span></div>
+                        <div class="tel-row"><span class="tel-label">HDG</span><span class="tel-val" id="telHdg">—</span><span style="font-size:9px;color:var(--text-muted)">°</span></div>
+                        <div class="tel-row"><span class="tel-label">SPD</span><span class="tel-val" id="telSpd">—</span><span style="font-size:9px;color:var(--text-muted)">km/h</span></div>
+                        <div class="tel-row"><span class="tel-label">UTC</span><span class="tel-val" id="telTime">—</span></div>
+                      </div>
+
+                      <!-- Measurement overlay -->
+                      <div class="measure-overlay" id="measurementOverlay">
+                        <div class="m-row"><i class="fas fa-ruler me-1"></i>Dist: <span id="measureDist">—</span> m</div>
+                        <div class="m-row"><i class="fas fa-vector-square me-1"></i>Area: <span id="measureArea">—</span> m²</div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Controls Bar -->
+                <div class="vc-bar">
+                  <input type="range" class="vc-progress" id="videoProgress" min="0" max="100" value="0" oninput="seekVideo(this.value)">
+                  <div class="vc-buttons">
+                    <button class="vc-btn" onclick="videoControl('backward')" title="−5s"><i class="fas fa-backward"></i></button>
+                    <button class="vc-btn" id="playPauseBtn" onclick="videoControl('play')"><i class="fas fa-play"></i></button>
+                    <button class="vc-btn" onclick="videoControl('forward')" title="+5s"><i class="fas fa-forward"></i></button>
+                    <div style="display:flex;gap:5px;">
+                      <button class="vc-btn" onclick="videoControl('slow')">0.5×</button>
+                      <button class="vc-btn active" id="speed1x" onclick="videoControl('normal')">1×</button>
+                      <button class="vc-btn" onclick="videoControl('fast')">2×</button>
+                    </div>
+                    <span class="vc-time" id="videoTime">00:00 / 00:00</span>
+                    <button class="vc-btn" onclick="toggleFullscreen()" title="Fullscreen"><i class="fas fa-expand"></i></button>
+                  </div>
+                </div>
+
+                <!-- Captured Frames -->
+                <div class="panel">
+                  <div class="panel-hdr">
+                    <span class="ph-icon"><i class="fas fa-images"></i></span>
+                    <h5>Captured Frames</h5>
+                    <span class="ph-pill" id="frameCountPill">0 FRAMES</span>
+                  </div>
+                  <div style="padding:12px 16px;">
+                    <div class="frames-row" id="frameCaptureList">
+                      <span class="frames-empty">No frames captured yet. Click <strong>Capture</strong> to snapshot a frame.</span>
+                    </div>
+                  </div>
+                </div>
+
+              </div>
+
+              <!-- RIGHT: Sidebar -->
+              <div class="right-col">
+
+                <!-- Map -->
+                <div class="panel">
+                  <div class="panel-hdr">
+                    <span class="ph-icon"><i class="fas fa-map-marked-alt"></i></span>
+                    <h5>Flight Path &amp; Geolocation</h5>
+                    <span class="ph-pill" id="mapTrackPill">LIVE TRACK</span>
+                  </div>
+                  <div id="fmvMap"></div>
+                  <!-- Path Stats -->
+                  <div class="path-stats" id="pathStats">
+                    <div class="ps-item"><span class="ps-label">Waypoints</span><span class="ps-val" id="psWaypoints">—</span></div>
+                    <div class="ps-item"><span class="ps-label">Distance</span><span class="ps-val" id="psDist">—</span></div>
+                    <div class="ps-item"><span class="ps-label">Max Alt</span><span class="ps-val" id="psMaxAlt">—</span></div>
+                    <div class="ps-item"><span class="ps-label">Avg Alt</span><span class="ps-val" id="psAvgAlt">—</span></div>
+                    <div class="ps-item"><span class="ps-label">Source</span><span class="ps-val" id="psSource">—</span></div>
+                  </div>
+                </div>
+
+                <!-- Metadata -->
+                <div class="panel">
+                  <div class="panel-hdr">
+                    <span class="ph-icon"><i class="fas fa-info-circle"></i></span>
+                    <h5>Video Metadata</h5>
+                  </div>
+                  <div class="meta-list">
+                    <div class="meta-row"><span class="meta-key">Resolution</span><span class="meta-val" id="metaResolution">—</span></div>
+                    <div class="meta-row"><span class="meta-key">Duration</span><span class="meta-val" id="metaDuration">—</span></div>
+                    <div class="meta-row"><span class="meta-key">Frame Rate</span><span class="meta-val" id="metaFrameRate">—</span></div>
+                    <div class="meta-row"><span class="meta-key">Format</span><span class="meta-val" id="metaCodec">—</span></div>
+                    <div class="meta-row"><span class="meta-key">File Size</span><span class="meta-val" id="metaSize">—</span></div>
+                    <div class="meta-row"><span class="meta-key">Telemetry</span><span class="meta-val" id="metaTelemetry">None</span></div>
+                  </div>
+                </div>
+
+                <!-- Analysis Tools -->
+                <div class="panel">
+                  <div class="panel-hdr">
+                    <span class="ph-icon"><i class="fas fa-sliders-h"></i></span>
+                    <h5>Analysis Tools</h5>
+                  </div>
+                  <div class="tools-body">
+                    <div class="tool-group-label">Image Enhancement</div>
+                    <div class="slider-row">
+                      <span class="slider-label">Zoom</span>
+                      <input type="range" class="tool-range" id="zoomSlider" min="100" max="400" value="100" oninput="applyZoom(this.value)">
+                      <span class="slider-val" id="zoomValue">100%</span>
+                    </div>
+                    <div class="slider-row">
+                      <span class="slider-label">Brightness</span>
+                      <input type="range" class="tool-range" id="brightnessSlider" min="50" max="150" value="100" oninput="applyFilters()">
+                      <span class="slider-val" id="brightnessValue">100%</span>
+                    </div>
+                    <div class="slider-row">
+                      <span class="slider-label">Contrast</span>
+                      <input type="range" class="tool-range" id="contrastSlider" min="50" max="200" value="100" oninput="applyFilters()">
+                      <span class="slider-val" id="contrastValue">100%</span>
+                    </div>
+
+                    <div class="tool-divider"></div>
+                    <div class="tool-group-label">Measurement</div>
+                    <div class="tool-btn-row">
+                      <button class="tool-action" id="distBtn" onclick="toggleMeasurement('distance')">
+                        <i class="fas fa-ruler"></i> Measure Distance
+                      </button>
+                      <button class="tool-action" id="areaBtn" onclick="toggleMeasurement('area')">
+                        <i class="fas fa-vector-square"></i> Measure Area
+                      </button>
+                    </div>
+
+                    <div class="tool-divider"></div>
+                    <div class="tool-group-label">Geospatial Tools</div>
+                    <div class="tool-btn-row">
+                      <button class="tool-action" onclick="fitMapToPath()" title="Auto-fit map to flight path bounds">
+                        <i class="fas fa-expand-arrows-alt"></i> Fit Path
+                      </button>
+                      <button class="tool-action" onclick="toggleCoordPicker()" title="Click on map to pick coordinates">
+                        <i class="fas fa-crosshairs"></i> Pick Coords
+                      </button>
+                    </div>
+                    <div class="tool-btn-row">
+                      <button class="tool-action" onclick="exportPathGPX()" title="Export flight path as GPX file">
+                        <i class="fas fa-route"></i> Export GPX
+                      </button>
+                      <button class="tool-action" onclick="copyPathAsGeoJSON()" title="Copy path as GeoJSON">
+                        <i class="fas fa-code"></i> GeoJSON
+                      </button>
+                    </div>
+
+                    <div class="tool-divider"></div>
+                    <div class="tool-btn-row">
+                      <button class="tool-action danger" onclick="clearAnnotations()">
+                        <i class="fas fa-eraser"></i> Clear All Annotations
+                      </button>
+                    </div>
+                  </div>
+                </div>
+
+              </div>
+            </div>
+            <!-- End FMV Layout -->
+
+          </div>
+        </div>
+
+        <footer class="footer">
+          <div class="footer-inner">
+            <span>© 2026 KDF GEOINT Operations Centre</span>
+            <span>RESTRICTED · AUTHORISED ACCESS ONLY</span>
+          </div>
+        </footer>
+      </div>
+    </div>
+
+    <!-- Upload Video Modal -->
+    <div class="modal fade" id="uploadVideoModal" tabindex="-1" aria-hidden="true">
+      <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+          <div class="modal-header">
+            <h5 class="modal-title"><i class="fas fa-helicopter me-2" style="color:var(--purple)"></i>Load Video Feed</h5>
+            <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+          </div>
+          <div class="modal-body" style="display:flex;flex-direction:column;gap:16px;">
+
+            <!-- Video File -->
+            <div>
+              <label class="modal-label">Video File</label>
+              <div class="format-pills" style="margin-bottom:10px;">
+                <span class="format-pill video">MP4</span>
+                <span class="format-pill video">WebM</span>
+                <span class="format-pill video">MOV</span>
+                <span class="format-pill drone">TS</span>
+                <span class="format-pill drone">MTS</span>
+                <span class="format-pill drone">M2TS</span>
+              </div>
+              <input type="file" class="modal-input" id="videoFileInput"
+                accept="video/*,.ts,.mts,.m2ts,.mpeg,.mpg,.m2v,.trp,.tp,.m4v,.3gp,.ogv,.flv,.wmv"
+                onchange="onVideoFileSelected(this)" required>
+              <small style="color:var(--text-muted);margin-top:6px;display:block;">
+                <i class="fas fa-info-circle"></i> Select your video file (drone feeds auto-transmux)
+              </small>
+            </div>
+
+            <!-- GPS/Telemetry File (Optional) -->
+            <div>
+              <label class="modal-label">GPS Telemetry <span style="color:var(--text-muted);">(Optional)</span></label>
+              <input type="file" class="modal-input" id="telemetryFileInput"
+                accept=".srt,.gpx,.kml,.csv,.txt"
+                onchange="onTelemetryFileSelected(this)">
+              <small style="color:var(--text-muted);margin-top:6px;display:block;">
+                <i class="fas fa-lightbulb"></i> DJI: .SRT sidecar | Others: GPX/KML track log
+              </small>
+            </div>
+
+            <!-- Recording Location (Fallback) -->
+            <div>
+              <label class="modal-label">Recording Location <span style="color:var(--text-muted);">(If no GPS file)</span></label>
+              <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+                <input type="number" class="modal-input" id="recordingLat" placeholder="Latitude" step="0.0001">
+                <input type="number" class="modal-input" id="recordingLon" placeholder="Longitude" step="0.0001">
+              </div>
+            </div>
+
+          </div>
+          <div class="modal-footer" style="display:flex;gap:10px;justify-content:flex-end;">
+            <button class="modal-btn cancel" data-bs-dismiss="modal"><i class="fas fa-times me-1"></i>Cancel</button>
+            <button class="modal-btn confirm" onclick="confirmVideoUpload()"><i class="fas fa-play me-1"></i>Load & Play</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Scripts -->
+    <script src="{% static 'kaiadmin-lite-1.2.0/assets/js/core/jquery-3.7.1.min.js' %}"></script>
+    <script src="{% static 'kaiadmin-lite-1.2.0/assets/js/core/popper.min.js' %}"></script>
+    <script src="{% static 'kaiadmin-lite-1.2.0/assets/js/core/bootstrap.min.js' %}"></script>
+    <script src="{% static 'kaiadmin-lite-1.2.0/assets/js/plugin/jquery-scrollbar/jquery.scrollbar.min.js' %}"></script>
+    <script src="{% static 'kaiadmin-lite-1.2.0/assets/js/kaiadmin.min.js' %}"></script>
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <!-- mux.js: MPEG-TS → MP4 transmuxer for drone .ts files -->
+    <script src="https://cdn.jsdelivr.net/npm/mux.js@6.3.0/dist/mux.js"></script>
+
+    <script>
+    /* ═══════════════════════════════════════════════════════
+       STATE
+    ═══════════════════════════════════════════════════════ */
+    let fmvMap, videoMarker, video, canvas, ctx;
+    let isAnnotating = false, annotations = [], currentAnnotation = [];
+    let capturedFrames = [], frameCount = 0;
+    let isRecording = false, mediaRecorder, recordedChunks = [];
+    let measurementMode = null;
+
+    // Geolocation & path state
+    let videoPath      = [];          // [{lat,lon,alt,time,heading,speed}, ...]
+    let pathPolyline   = null;
+    let pathTraced     = null;        // Animated "traveled" polyline
+    let startMarker    = null;
+    let endMarker      = null;
+    let currentDotLayer = null;
+    let recordingLocation = null;
+    let telemetrySource   = 'none';   // 'srt'|'gpx'|'kml'|'csv'|'manual'
+
+    // Live stream state
+    let liveStream        = null;
+    let liveStreamGPSWatch = null;
+    let liveStreamLocation = null;
+
+    // TS transmux state
+    let mediaSource   = null;
+    let sourceBuffer  = null;
+    let transmuxer    = null;
+    let pendingVideoFile = null;   // File object waiting after transmux starts
+
+    /* ═══════════════════════════════════════════════════════
+       INIT
+    ═══════════════════════════════════════════════════════ */
+    $(document).ready(function () {
+      video  = document.getElementById('fmvVideo');
+      canvas = document.getElementById('annotationCanvas');
+      ctx    = canvas.getContext('2d');
+
+      // Map with professional controls
+      fmvMap = L.map('fmvMap', { minZoom: 2, maxZoom: 22, zoomControl: true, attributionControl: true }).setView([0.0236, 37.9062], 6);
+      
+      // Basemap layers
+      const satLayer    = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', { attribution: '© Esri', maxZoom: 22 });
+      const satLabels   = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}', { attribution: '© Esri', maxZoom: 22 });
+      const satWithLbls = L.layerGroup([satLayer, satLabels]);
+      const streetLayer = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}', { attribution: '© Esri' });
+      const topoLayer   = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Topo_Map/MapServer/tile/{z}/{y}/{x}', { attribution: '© Esri' });
+      const darkLayer   = L.tileLayer('https://tiles.stadiamaps.com/tiles/alidade_smooth_dark/{z}/{x}/{y}.png', { attribution: '© Stadia Maps', maxZoom: 20 });
+      
+      satWithLbls.addTo(fmvMap);
+      
+      // Professional layer control
+      const basemaps = {
+        '🛰️ Satellite (Labeled)': satWithLbls,
+        '🗺️ Street Map': streetLayer,
+        '🏔️ Topographic': topoLayer,
+        '🌙 Dark Map': darkLayer
+      };
+      
+      L.control.layers(basemaps, {}, { position: 'topleft', collapsed: false }).addTo(fmvMap);
+      
+      // Scale and coordinates
+      L.control.scale({ imperial: false, metric: true, position: 'bottomleft' }).addTo(fmvMap);
+      
+      // Coordinate display on mouse move
+      const coordDisplay = L.control({ position: 'bottomright' });
+      coordDisplay.onAdd = function() {
+        const div = L.DomUtil.create('div', 'map-coord-display');
+        div.style.cssText = 'background:rgba(3,10,25,0.85);color:#00c8ff;padding:8px 12px;border-radius:4px;font-family:monospace;font-size:11px;border:1px solid rgba(0,200,255,0.3);user-select:none;';
+        div.textContent = 'Lat: — Lon: —';
+        fmvMap.on('mousemove', function(e) {
+          div.textContent = `Lat: ${e.latlng.lat.toFixed(6)} Lon: ${e.latlng.lng.toFixed(6)}`;
+        });
+        return div;
+      };
+      coordDisplay.addTo(fmvMap);
+      
+      // Zoom to extent control
+      const zoomExtent = L.control({ position: 'topright' });
+      zoomExtent.onAdd = function() {
+        const div = L.DomUtil.create('div', 'leaflet-bar leaflet-control');
+        div.style.cssText = 'background-color:#1a1a2e;border-radius:4px;overflow:hidden;';
+        const btn = L.DomUtil.create('a', '', div);
+        btn.href = '#';
+        btn.textContent = '⊡';
+        btn.style.cssText = 'display:block;width:36px;height:36px;line-height:36px;text-align:center;color:#00c8ff;font-size:18px;text-decoration:none;border-bottom:1px solid rgba(0,200,255,0.2);cursor:pointer;transition:all 0.2s;font-weight:bold;';
+        btn.onmouseover = () => btn.style.backgroundColor = 'rgba(0,200,255,0.1)';
+        btn.onmouseout = () => btn.style.backgroundColor = 'transparent';
+        btn.onclick = (e) => { e.preventDefault(); if (videoPath.length > 0) fitMapToPath(); };
+        btn.title = 'Fit path to map';
+        return div;
+      };
+      zoomExtent.addTo(fmvMap);
+
+      videoMarker = L.marker([0.0236, 37.9062], { icon: droneIcon() }).addTo(fmvMap);
+      videoMarker.bindPopup('Video Location');
+
+      // Click to set location
+      fmvMap.on('click', function (e) {
+        const { lat, lng } = e.latlng;
+        if (confirm(`Set recording location?\nLAT: ${lat.toFixed(6)}°  LON: ${lng.toFixed(6)}°`)) {
+          setRecordingLocation(lat, lng, `${lat.toFixed(6)}, ${lng.toFixed(6)}`);
+          notify('Location set from map', 'success');
+        }
+      });
+      
+      // Right-click for coordinate copy
+      fmvMap.on('contextmenu', function(e) {
+        const coords = `${e.latlng.lat.toFixed(6)}, ${e.latlng.lng.toFixed(6)}`;
+        const text = `Latitude: ${e.latlng.lat.toFixed(6)}\nLongitude: ${e.latlng.lng.toFixed(6)}`;
+        if (navigator.clipboard) {
+          navigator.clipboard.writeText(text).then(() => {
+            notify('Coordinates copied to clipboard', 'info');
+          });
+        }
+      });
+
+      // Video events
+      video.addEventListener('loadedmetadata', onVideoLoaded);
+      video.addEventListener('timeupdate', onTimeUpdate);
+      video.addEventListener('play',  () => {});
+      video.addEventListener('pause', () => {});
+      video.addEventListener('error', () => {
+        const errMsg = video.error ? `Code ${video.error.code}: ${video.error.message}` : 'Unknown error';
+        console.error('Video error:', video.error);
+        document.getElementById('statusPill').textContent = 'ERROR';
+      });
+      window.addEventListener('resize', syncCanvas);
+
+      // Canvas annotation
+      canvas.addEventListener('mousedown', startAnnotation);
+      canvas.addEventListener('mousemove', drawAnnotation);
+      canvas.addEventListener('mouseup',   endAnnotation);
+      canvas.addEventListener('touchstart', e => startAnnotation(e.touches[0]), { passive: true });
+      canvas.addEventListener('touchmove',  e => { drawAnnotation(e.touches[0]); e.preventDefault(); }, { passive: false });
+      canvas.addEventListener('touchend',   endAnnotation);
+
+      setTimeout(() => fmvMap.invalidateSize(), 150);
+    });
+
+    function droneIcon(active) {
+      const color = active ? '#00c8ff' : '#00e5a0';
+      const glow  = active ? 'rgba(0,200,255,0.9)' : 'rgba(0,229,160,0.8)';
+      return L.divIcon({
+        className: '',
+        html: `<div style="width:${active?18:14}px;height:${active?18:14}px;border-radius:50%;background:${color};border:2px solid #fff;box-shadow:0 0 12px ${glow};transition:all .3s;"></div>`,
+        iconSize: [active?18:14, active?18:14],
+        iconAnchor: [active?9:7, active?9:7]
+      });
+    }
+
+    function syncCanvas() {
+      if (!video.videoWidth) return;
+      canvas.width  = video.videoWidth;
+      canvas.height = video.videoHeight;
+      canvas.style.width  = '100%';
+      canvas.style.height = '100%';
+    }
+
+    function notify(msg, type) {
+      if (typeof $.notify === 'function') {
+        $.notify({ message: msg }, { type, placement: { from: 'top', align: 'right' }, time: 2800 });
+      }
+    }
+
+    /* ═══════════════════════════════════════════════════════
+       VIDEO SOURCE LOADING
+    ═══════════════════════════════════════════════════════ */
+    function loadVideoSource() {
+      const source = document.getElementById('videoSource').value;
+      if (!source) return;
+      if (source === 'upload') {
+        $('#uploadVideoModal').modal('show');
+      } else if (source === 'url') {
+        const url = prompt('Enter direct video URL (MP4 / WebM / TS):');
+        if (!url) return;
+        const social = detectPlatform(url);
+        if (social) { notify(`${social} videos cannot be played directly. Download and upload instead.`, 'warning'); return; }
+        video.src = url;
+        video.crossOrigin = 'anonymous';
+        video.load();
+        
+        video.addEventListener('canplay', function onCanPlay() {
+          video.removeEventListener('canplay', onCanPlay);
+          document.getElementById('videoEmpty').style.display = 'none';
+          document.getElementById('statusPill').textContent = 'LOADED';
+          video.play().catch(() => {
+            notify('Video loaded. Click play to start.', 'info');
+          });
+        }, { once: true });
+
+        video.addEventListener('error', function onError() {
+          video.removeEventListener('error', onError);
+          notify('Failed to load video from URL. Check CORS policy and URL format.', 'danger');
+        }, { once: true });
+
+        notify('Loading video from URL…', 'info');
+      } else if (source === 'live') {
+        startLiveStream();
+      } else if (source === 'stop_live') {
+        stopLiveStream();
+      } else if (source.startsWith('incident_')) {
+        const id = source.replace('incident_', '');
+        notify('Loading incident media for ID: ' + id, 'info');
+      }
+    }
+
+    function detectPlatform(url) {
+      const m = { 'tiktok.com':'TikTok', 'instagram.com':'Instagram', 'twitter.com':'X/Twitter', 'x.com':'X/Twitter', 'facebook.com':'Facebook', 'fb.watch':'Facebook', 'youtube.com':'YouTube', 'youtu.be':'YouTube' };
+      return Object.keys(m).find(k => url.includes(k)) ? m[Object.keys(m).find(k => url.includes(k))] : null;
+    }
+
+    /* ── File selected callbacks (modal) ── */
+    function onVideoFileSelected(input) {
+      const file = input.files[0];
+      if (!file) return;
+      
+      // Update file size immediately
+      const sizeMB = (file.size / (1024 * 1024)).toFixed(2);
+      document.getElementById('metaSize').textContent = sizeMB + ' MB';
+      
+      // Detect and display format
+      const ext = file.name.split('.').pop().toLowerCase();
+      const fmtMap = { 
+        ts:'MPEG-TS (Drone)', mts:'MTS (AVCHD)', m2ts:'M2TS (AVCHD)', 
+        mpeg:'MPEG-2', mpg:'MPEG-2', mp4:'H.264/AAC', webm:'VP9/Opus', 
+        mkv:'Matroska', mov:'QuickTime', avi:'AVI', m4v:'M4V' 
+      };
+      document.getElementById('metaCodec').textContent = fmtMap[ext] || ext.toUpperCase();
+    }
+
+    function onTelemetryFileSelected(input) {
+      // Just store — will parse on confirmVideoUpload
+    }
+
+    /* ── Confirm modal ── */
+    async function confirmVideoUpload() {
+      const vInput = document.getElementById('videoFileInput');
+      const tInput = document.getElementById('telemetryFileInput');
+      const lat    = parseFloat(document.getElementById('recordingLat').value);
+      const lon    = parseFloat(document.getElementById('recordingLon').value);
+
+      if (!vInput.files.length) {
+        notify('Please select a video file', 'warning');
+        return;
+      }
+
+      // Hide modal and show loading
+      $('#uploadVideoModal').modal('hide');
+      notify('Loading video…', 'info');
+
+      // 1. Load video file
+      await loadVideoFile(vInput.files[0]);
+
+      // 2. Parse telemetry sidecar if provided
+      if (tInput.files.length) {
+        const tFile = tInput.files[0];
+        const text = await readFileAsText(tFile);
+        const ext  = tFile.name.split('.').pop().toLowerCase();
+
+        if (ext === 'srt') {
+          parseDJISRT(text) || (text.includes(',') && parseCSVTelemetry(text));
+        } else if (ext === 'gpx') {
+          parseGPX(text);
+        } else if (ext === 'kml') {
+          parseKML(text);
+        } else if (ext === 'csv' || ext === 'txt') {
+          parseCSVTelemetry(text);
+        }
+      }
+
+      // 3. Manual location fallback
+      if (videoPath.length === 0 && !isNaN(lat) && !isNaN(lon)) {
+        setRecordingLocation(lat, lon);
+      }
+
+      // 4. Clear modal inputs
+      vInput.value = '';
+      tInput.value = '';
+      document.getElementById('recordingLat').value = '';
+      document.getElementById('recordingLon').value = '';
+    }
+
+    function readFileAsText(file) {
+      return new Promise((res, rej) => {
+        const r = new FileReader();
+        r.onload  = e => res(e.target.result);
+        r.onerror = rej;
+        r.readAsText(file);
+      });
+    }
+
+    /* ═══════════════════════════════════════════════════════
+       VIDEO FILE LOADING — with TS transmux support
+    ═══════════════════════════════════════════════════════ */
+    async function loadVideoFile(file) {
+      const ext = file.name.split('.').pop().toLowerCase();
+      const isDroneTS = ['ts','mts','m2ts','trp','tp','mpeg','mpg','m2v'].includes(ext);
+
+      document.getElementById('metaSize').textContent = (file.size / (1024 * 1024)).toFixed(2) + ' MB';
+
+      // Detect format for metadata display
+      const fmtMap = { ts:'MPEG-TS (Drone)', mts:'MTS (AVCHD)', m2ts:'M2TS (AVCHD)', mpeg:'MPEG-2', mpg:'MPEG-2', mp4:'H.264/AAC', webm:'VP9/Opus', mkv:'Matroska', mov:'QuickTime', avi:'AVI', m4v:'M4V' };
+      document.getElementById('metaCodec').textContent = fmtMap[ext] || ext.toUpperCase();
+
+      if (isDroneTS) {
+        // Show drone badge
+        document.getElementById('droneBadge').style.display = 'inline-flex';
+        document.getElementById('dronePill').style.display  = 'inline-flex';
+        await loadTSWithMuxJS(file);
+      } else {
+        // Standard browser-supported format
+        const url = URL.createObjectURL(file);
+        video.src = url;
+        video.load();
+        
+        // Wait for video to be ready before playing
+        video.addEventListener('canplay', function onCanPlay() {
+          video.removeEventListener('canplay', onCanPlay);
+          document.getElementById('videoEmpty').style.display = 'none';
+          document.getElementById('statusPill').textContent = 'LOADED';
+          updateMetadata(); // Auto-update metadata when video is ready
+          video.play().catch(err => {
+            console.error('Autoplay failed:', err);
+            notify('Video loaded. Click play to start.', 'info');
+          });
+        }, { once: true });
+
+        video.addEventListener('error', function onError() {
+          video.removeEventListener('error', onError);
+          const errMsg = video.error ? `Code ${video.error.code}: ${video.error.message}` : 'Unknown error';
+          notify(`Failed to load video: ${errMsg}`, 'danger');
+          console.error('Video load error:', video.error);
+        }, { once: true });
+
+        document.getElementById('droneBadge').style.display = 'none';
+        document.getElementById('dronePill').style.display  = 'none';
+        notify('Video loaded successfully', 'success');
+      }
+    }
+
+    /* ── TS transmux via mux.js + MSE ── */
+    async function loadTSWithMuxJS(file) {
+      // Check for MSE support
+      if (!window.MediaSource || !MediaSource.isTypeSupported('video/mp4; codecs="avc1.42E01E, mp4a.40.2"')) {
+        notify('MediaSource not supported. Trying direct playback…', 'warning');
+        // Last-resort: attempt direct blob URL (works in some Chromium builds)
+        video.src = URL.createObjectURL(file);
+        video.load(); video.play();
+        return;
+      }
+
+      // Show transmux overlay
+      const overlay = document.getElementById('transmuxOverlay');
+      overlay.classList.add('active');
+      setTransmuxStatus('Reading drone transport stream…', 5);
+
+      try {
+        // Cleanup any previous MSE session
+        if (mediaSource && mediaSource.readyState === 'open') {
+          try { mediaSource.endOfStream(); } catch(e) {}
+        }
+
+        mediaSource  = new MediaSource();
+        video.src    = URL.createObjectURL(mediaSource);
+
+        await new Promise((resolve, reject) => {
+          mediaSource.addEventListener('sourceopen', async () => {
+            try {
+              const mimeType = 'video/mp4; codecs="avc1.42E01E, mp4a.40.2"';
+              sourceBuffer  = mediaSource.addSourceBuffer(mimeType);
+
+              transmuxer = new muxjs.mp4.Transmuxer({
+                keepOriginalTimestamps: true
+              });
+
+              let firstSegment = true;
+              const appendQueue = [];
+              let isAppending   = false;
+
+              function processQueue() {
+                if (isAppending || appendQueue.length === 0) return;
+                isAppending = true;
+                const data  = appendQueue.shift();
+                sourceBuffer.appendBuffer(data);
+              }
+
+              sourceBuffer.addEventListener('updateend', () => {
+                isAppending = false;
+                processQueue();
+                // Start playing as soon as we have data
+                if (firstSegment && video.readyState >= 2) {
+                  firstSegment = false;
+                  document.getElementById('videoEmpty').style.display = 'none';
+                  document.getElementById('statusPill').textContent = 'LOADED';
+                  overlay.classList.remove('active');
+                  updateMetadata(); // Update metadata for TS file
+                  video.play().catch(() => {});
+                  notify('Drone TS feed transmuxed and playing', 'success');
+                  // Auto-display path if loaded
+                  if (videoPath.length > 0) displayPathOnMap();
+                  resolve();
+                }
+              });
+
+              transmuxer.on('data', segment => {
+                setTransmuxStatus('Transmuxing segments…', 50);
+                const combined = new Uint8Array(
+                  segment.initSegment.byteLength + segment.data.byteLength
+                );
+                combined.set(segment.initSegment, 0);
+                combined.set(segment.data, segment.initSegment.byteLength);
+                appendQueue.push(combined);
+                processQueue();
+              });
+
+              transmuxer.on('done', () => {
+                setTransmuxStatus('Finalising…', 90);
+                if (mediaSource.readyState === 'open') {
+                  try { mediaSource.endOfStream(); } catch(e) {}
+                }
+                overlay.classList.remove('active');
+                resolve();
+              });
+
+              transmuxer.on('error', err => {
+                console.error('Transmux error:', err);
+                overlay.classList.remove('active');
+                notify('TS transmux error: ' + (err.message || err), 'danger');
+                // Fallback: try direct blob
+                video.src = URL.createObjectURL(file);
+                video.load();
+                resolve();
+              });
+
+              // Read file in chunks and push to transmuxer
+              setTransmuxStatus('Reading file…', 20);
+              const buffer    = await file.arrayBuffer();
+              const CHUNK_SZ  = 512 * 1024; // 512 KB chunks
+              const total     = buffer.byteLength;
+              let   offset    = 0;
+
+              while (offset < total) {
+                const end   = Math.min(offset + CHUNK_SZ, total);
+                const chunk = new Uint8Array(buffer, offset, end - offset);
+                transmuxer.push(chunk);
+                offset = end;
+                const pct = Math.floor((offset / total) * 70) + 20;
+                setTransmuxStatus(`Transmuxing… ${pct}%`, pct);
+                // Yield to UI thread
+                await new Promise(r => setTimeout(r, 0));
+              }
+
+              transmuxer.flush();
+
+            } catch(err) {
+              overlay.classList.remove('active');
+              notify('MSE setup error: ' + err.message, 'danger');
+              reject(err);
+            }
+          }, { once: true });
+        });
+
+      } catch(err) {
+        overlay.classList.remove('active');
+        console.error('TS load error:', err);
+        notify('TS loading failed. Trying direct playback…', 'warning');
+        video.src = URL.createObjectURL(file);
+        video.load(); video.play();
+      }
+    }
+
+    function setTransmuxStatus(msg, pct) {
+      document.getElementById('transmuxStatus').textContent = msg;
+      document.getElementById('transmuxBar').style.width    = pct + '%';
+    }
+
+    /* ═══════════════════════════════════════════════════════
+       TELEMETRY PARSERS
+    ═══════════════════════════════════════════════════════ */
+
+    /**
+     * DJI SRT Subtitle GPS Parser
+     * DJI drones embed telemetry in .SRT sidecar files alongside each video.
+     * Two common formats:
+     *   Format A (DJI Mini 2, Air 2, Air 2S, Mavic 3):
+     *     [iso:100] [shutter:1/1000.0] ... [latitude: -1.292066] [longitude: 36.821945] [rel_alt: 120.000 abs_alt: 1667.000]
+     *   Format B (older DJI):
+     *     GPS(-1.292066,36.821945,0) BAROMETER:1667.0
+     *   Format C (newer DJI with F-string):
+     *     F/2.8, SS 1/1000, ISO 100, EV 0, GPS (-1.292066, 36.821945, 0), D 120.0m
+     */
+    function parseDJISRT(text) {
+      videoPath = [];
+      const lines = text.split('\n');
+      let   timestamps = []; // sequential subtitle timestamps in seconds
+
+      // Collect subtitle block times from "HH:MM:SS,mmm --> HH:MM:SS,mmm"
+      let srtTimes = [];
+      const timeRe = /(\d{2}):(\d{2}):(\d{2})[,.](\d{3})\s*-->\s*(\d{2}):(\d{2}):(\d{2})[,.](\d{3})/;
+
+      let currentTime = 0;
+      for (const line of lines) {
+        const tm = line.match(timeRe);
+        if (tm) {
+          currentTime = parseInt(tm[1])*3600 + parseInt(tm[2])*60 + parseInt(tm[3]) + parseInt(tm[4])/1000;
+          srtTimes.push(currentTime);
+          continue;
+        }
+
+        // Format A: [latitude: -1.292066] [longitude: 36.821945]
+        const latA = line.match(/\[latitude[:\s]+(-?\d+\.\d+)\]/i);
+        const lonA = line.match(/\[longitude[:\s]+(-?\d+\.\d+)\]/i);
+        const altA = line.match(/\[rel_alt[:\s]+(-?\d+\.?\d*)/i);
+
+        if (latA && lonA) {
+          const alt = altA ? parseFloat(altA[1]) : 0;
+          videoPath.push({ lat: parseFloat(latA[1]), lon: parseFloat(lonA[1]), alt, time: currentTime });
+          continue;
+        }
+
+        // Format B: GPS(-1.292066,36.821945,0)
+        const gpsB = line.match(/GPS\((-?\d+\.?\d*),\s*(-?\d+\.?\d*),\s*(-?\d+\.?\d*)\)/i);
+        if (gpsB) {
+          videoPath.push({ lat: parseFloat(gpsB[1]), lon: parseFloat(gpsB[2]), alt: parseFloat(gpsB[3]), time: currentTime });
+          continue;
+        }
+
+        // Format C: GPS (-1.292066, 36.821945, 0)
+        const gpsC = line.match(/GPS\s*\(\s*(-?\d+\.?\d*),\s*(-?\d+\.?\d*),\s*(-?\d+\.?\d*)\s*\)/i);
+        if (gpsC) {
+          videoPath.push({ lat: parseFloat(gpsC[1]), lon: parseFloat(gpsC[2]), alt: parseFloat(gpsC[3]), time: currentTime });
+          continue;
+        }
+
+        // Format D: latitude/longitude as plain key=value
+        const latD = line.match(/latitude\s*[=:]\s*(-?\d+\.\d+)/i);
+        const lonD = line.match(/longitude\s*[=:]\s*(-?\d+\.\d+)/i);
+        if (latD && lonD) {
+          videoPath.push({ lat: parseFloat(latD[1]), lon: parseFloat(lonD[1]), alt: 0, time: currentTime });
+        }
+      }
+
+      if (videoPath.length > 0) {
+        telemetrySource = 'srt';
+        enrichPath();
+        displayPathOnMap();
+        updateTelemetrySourceBadge('srt');
+        document.getElementById('metaTelemetry').textContent = `DJI SRT (${videoPath.length} pts)`;
+        notify(`DJI SRT parsed: ${videoPath.length} GPS points`, 'success');
+        return true;
+      }
+      return false;
+    }
+
+    /**
+     * GPX Parser — standard GPS Exchange Format
+     * Supports <trkpt>, <wpt>, and <rtept> elements.
+     */
+    function parseGPX(xmlText) {
+      videoPath = [];
+      try {
+        const parser = new DOMParser();
+        const xml    = parser.parseFromString(xmlText, 'text/xml');
+        const pts    = [...xml.querySelectorAll('trkpt, wpt, rtept')];
+
+        if (pts.length === 0) return false;
+
+        const firstTime = parseGPXTime(pts[0].querySelector('time'));
+        pts.forEach((pt, i) => {
+          const lat = parseFloat(pt.getAttribute('lat'));
+          const lon = parseFloat(pt.getAttribute('lon'));
+          const ele = pt.querySelector('ele') ? parseFloat(pt.querySelector('ele').textContent) : 0;
+          const t   = parseGPXTime(pt.querySelector('time'));
+          const relTime = firstTime !== null && t !== null ? (t - firstTime) / 1000 : i * (video.duration || 1) / pts.length;
+          if (!isNaN(lat) && !isNaN(lon)) videoPath.push({ lat, lon, alt: ele, time: relTime });
+        });
+
+        if (videoPath.length > 0) {
+          telemetrySource = 'gpx';
+          enrichPath();
+          displayPathOnMap();
+          updateTelemetrySourceBadge('gpx');
+          document.getElementById('metaTelemetry').textContent = `GPX (${videoPath.length} pts)`;
+          notify(`GPX parsed: ${videoPath.length} waypoints`, 'success');
+          return true;
+        }
+      } catch(e) { console.error('GPX parse error:', e); }
+      return false;
+    }
+
+    function parseGPXTime(el) {
+      if (!el) return null;
+      const d = new Date(el.textContent.trim());
+      return isNaN(d) ? null : d.getTime();
+    }
+
+    /**
+     * KML Parser — Google Earth / Maps export format
+     */
+    function parseKML(xmlText) {
+      videoPath = [];
+      try {
+        const parser = new DOMParser();
+        const xml    = parser.parseFromString(xmlText, 'text/xml');
+
+        // Try <coordinates> elements (LineString / track)
+        const coordEls = [...xml.querySelectorAll('coordinates')];
+        let allCoords  = [];
+
+        for (const el of coordEls) {
+          const raw = el.textContent.trim().split(/\s+/);
+          raw.forEach(triplet => {
+            const parts = triplet.split(',').map(parseFloat);
+            if (parts.length >= 2 && !isNaN(parts[0]) && !isNaN(parts[1])) {
+              allCoords.push({ lon: parts[0], lat: parts[1], alt: parts[2] || 0 });
+            }
+          });
+        }
+
+        // Also try gx:Track / gx:coord
+        const gxCoords = [...xml.querySelectorAll('coord')];
+        gxCoords.forEach((el, i) => {
+          const parts = el.textContent.trim().split(/\s+/).map(parseFloat);
+          if (parts.length >= 2 && !isNaN(parts[0])) {
+            allCoords.push({ lon: parts[0], lat: parts[1], alt: parts[2] || 0 });
+          }
+        });
+
+        if (allCoords.length === 0) return false;
+
+        const dur = video.duration || allCoords.length;
+        allCoords.forEach((c, i) => {
+          videoPath.push({ lat: c.lat, lon: c.lon, alt: c.alt, time: i * (dur / allCoords.length) });
+        });
+
+        telemetrySource = 'kml';
+        enrichPath();
+        displayPathOnMap();
+        updateTelemetrySourceBadge('kml');
+        document.getElementById('metaTelemetry').textContent = `KML (${videoPath.length} pts)`;
+        notify(`KML parsed: ${videoPath.length} coordinates`, 'success');
+        return true;
+      } catch(e) { console.error('KML parse error:', e); }
+      return false;
+    }
+
+    /**
+     * CSV Telemetry Parser
+     * Supports common drone CSV exports (lat,lon,alt,time or lat,lon,alt,heading,speed,time headers)
+     */
+    function parseCSVTelemetry(text) {
+      videoPath = [];
+      const lines = text.trim().split('\n').filter(l => l.trim());
+      if (lines.length < 2) return false;
+
+      // Auto-detect header
+      const header = lines[0].toLowerCase().replace(/\s/g,'').split(',');
+      const iLat   = header.findIndex(h => h.includes('lat'));
+      const iLon   = header.findIndex(h => h.includes('lon') || h.includes('lng'));
+      const iAlt   = header.findIndex(h => h.includes('alt') || h.includes('elevation') || h.includes('height'));
+      const iTime  = header.findIndex(h => h.includes('time') || h.includes('sec') || h === 't');
+      const iHdg   = header.findIndex(h => h.includes('heading') || h.includes('yaw') || h.includes('course'));
+      const iSpd   = header.findIndex(h => h.includes('speed') || h.includes('velocity'));
+
+      // If no header found, try positional (lat=0, lon=1, alt=2)
+      const hasHeader = iLat >= 0 && iLon >= 0;
+      const startIdx  = hasHeader ? 1 : 0;
+
+      for (let i = startIdx; i < lines.length; i++) {
+        const cols = lines[i].split(',').map(s => s.trim());
+        const lat  = hasHeader ? parseFloat(cols[iLat]) : parseFloat(cols[0]);
+        const lon  = hasHeader ? parseFloat(cols[iLon]) : parseFloat(cols[1]);
+        const alt  = (hasHeader && iAlt >= 0) ? parseFloat(cols[iAlt]) : (parseFloat(cols[2]) || 0);
+        const time = (hasHeader && iTime >= 0) ? parseFloat(cols[iTime]) : ((i - startIdx) * (video.duration || 1) / (lines.length - startIdx));
+
+        if (!isNaN(lat) && !isNaN(lon) && Math.abs(lat) <= 90 && Math.abs(lon) <= 180) {
+          const wp = { lat, lon, alt: isNaN(alt) ? 0 : alt, time: isNaN(time) ? 0 : time };
+          if (hasHeader && iHdg >= 0) wp.heading = parseFloat(cols[iHdg]);
+          if (hasHeader && iSpd >= 0) wp.speed   = parseFloat(cols[iSpd]);
+          videoPath.push(wp);
+        }
+      }
+
+      if (videoPath.length > 0) {
+        telemetrySource = 'csv';
+        enrichPath();
+        displayPathOnMap();
+        updateTelemetrySourceBadge('csv');
+        document.getElementById('metaTelemetry').textContent = `CSV (${videoPath.length} pts)`;
+        notify(`CSV telemetry parsed: ${videoPath.length} points`, 'success');
+        return true;
+      }
+      return false;
+    }
+
+    /** Manual LAT,LON,ALT waypoints (textarea) */
+    function parseManualWaypoints(text) {
+      videoPath = [];
+      const lines = text.trim().split('\n').filter(l => l.trim());
+      const dur   = video.duration || lines.length;
+      lines.forEach((line, idx) => {
+        const parts = line.trim().split(',').map(s => parseFloat(s.trim()));
+        if (parts.length >= 2 && !isNaN(parts[0]) && !isNaN(parts[1])) {
+          videoPath.push({ lat: parts[0], lon: parts[1], alt: parts[2] || 0, time: idx * (dur / lines.length) });
+        }
+      });
+      if (videoPath.length > 0) {
+        telemetrySource = 'manual';
+        enrichPath();
+        displayPathOnMap();
+        updateTelemetrySourceBadge('manual');
+        document.getElementById('metaTelemetry').textContent = `Manual (${videoPath.length} pts)`;
+        notify(`Flight path loaded: ${videoPath.length} waypoints`, 'success');
+      }
+    }
+
+    /** Compute heading & speed for waypoints that don't have them */
+    function enrichPath() {
+      for (let i = 0; i < videoPath.length; i++) {
+        if (videoPath[i].heading === undefined) videoPath[i].heading = calcHeading(i);
+        if (videoPath[i].speed   === undefined) videoPath[i].speed   = calcSpeed(i);
+      }
+    }
+
+    /* ═══════════════════════════════════════════════════════
+       MAP FLIGHT PATH DISPLAY
+    ═══════════════════════════════════════════════════════ */
+    function displayPathOnMap() {
+      // Remove existing layers
+      if (pathPolyline)   fmvMap.removeLayer(pathPolyline);
+      if (pathTraced)     fmvMap.removeLayer(pathTraced);
+      if (startMarker)    fmvMap.removeLayer(startMarker);
+      if (endMarker)      fmvMap.removeLayer(endMarker);
+      if (currentDotLayer) fmvMap.removeLayer(currentDotLayer);
+      pathPolyline = pathTraced = startMarker = endMarker = currentDotLayer = null;
+
+      if (videoPath.length < 2) return;
+
+      const coords = videoPath.map(wp => [wp.lat, wp.lon]);
+
+      // Full path (dashed grey)
+      pathPolyline = L.polyline(coords, {
+        color: 'rgba(0,200,255,0.35)', weight: 3, opacity: 1,
+        dashArray: '6, 5'
+      }).addTo(fmvMap);
+
+      // Traveled path (animated bright line) — starts empty, fills on playback
+      pathTraced = L.polyline([], {
+        color: '#00c8ff', weight: 3, opacity: 0.95
+      }).addTo(fmvMap);
+
+      // Start marker
+      const sp = videoPath[0];
+      startMarker = L.marker([sp.lat, sp.lon], {
+        icon: L.divIcon({
+          className: '',
+          html: `<div style="position:relative;width:22px;height:22px;display:flex;align-items:center;justify-content:center;">
+                   <div style="width:22px;height:22px;border-radius:50%;background:#00e5a0;border:3px solid #fff;box-shadow:0 0 14px rgba(0,229,160,0.9);display:flex;align-items:center;justify-content:center;font-size:9px;font-weight:900;color:#030;font-family:monospace;">S</div>
+                 </div>`,
+          iconSize: [22,22], iconAnchor: [11,11]
+        })
+      }).addTo(fmvMap)
+        .bindPopup(`<b style="font-family:monospace;color:#00e5a0;">▶ START POINT</b><br>Lat: ${sp.lat.toFixed(6)}<br>Lon: ${sp.lon.toFixed(6)}<br>Alt: ${sp.alt.toFixed(1)}m<br>Time: ${fmtSec(sp.time)}`);
+
+      // End marker
+      const ep = videoPath[videoPath.length - 1];
+      endMarker = L.marker([ep.lat, ep.lon], {
+        icon: L.divIcon({
+          className: '',
+          html: `<div style="width:22px;height:22px;border-radius:50%;background:#ff4060;border:3px solid #fff;box-shadow:0 0 14px rgba(255,64,96,0.9);display:flex;align-items:center;justify-content:center;font-size:9px;font-weight:900;color:#fff;font-family:monospace;">E</div>`,
+          iconSize: [22,22], iconAnchor: [11,11]
+        })
+      }).addTo(fmvMap)
+        .bindPopup(`<b style="font-family:monospace;color:#ff4060;">■ END POINT</b><br>Lat: ${ep.lat.toFixed(6)}<br>Lon: ${ep.lon.toFixed(6)}<br>Alt: ${ep.alt.toFixed(1)}m<br>Time: ${fmtSec(ep.time)}`);
+
+      // Waypoint dots (every N points to avoid clutter)
+      const step = Math.max(1, Math.floor(videoPath.length / 30));
+      videoPath.forEach((wp, i) => {
+        if (i === 0 || i === videoPath.length - 1) return;
+        if (i % step !== 0) return;
+        L.circleMarker([wp.lat, wp.lon], {
+          radius: 3, color: 'rgba(0,200,255,0.5)', fillColor: 'rgba(0,200,255,0.3)',
+          fillOpacity: 1, weight: 1
+        }).addTo(fmvMap)
+         .bindPopup(`Lat: ${wp.lat.toFixed(6)}<br>Lon: ${wp.lon.toFixed(6)}<br>Alt: ${wp.alt.toFixed(1)}m<br>T: ${fmtSec(wp.time)}`);
+      });
+
+      // Current position dot
+      currentDotLayer = L.circleMarker([sp.lat, sp.lon], {
+        radius: 7, color: '#fff', fillColor: '#00c8ff',
+        fillOpacity: 1, weight: 2,
+        className: 'current-dot'
+      }).addTo(fmvMap);
+
+      // Fit bounds
+      fmvMap.fitBounds(L.latLngBounds(coords), { padding: [40, 40] });
+
+      // Show path stats
+      updatePathStats();
+      document.getElementById('pathStats').classList.add('visible');
+      document.getElementById('mapTrackPill').textContent = `${videoPath.length} PTS`;
+    }
+
+    function updatePathStats() {
+      document.getElementById('psWaypoints').textContent = videoPath.length;
+      const maxAlt = Math.max(...videoPath.map(w => w.alt));
+      const avgAlt = (videoPath.reduce((s, w) => s + w.alt, 0) / videoPath.length).toFixed(0);
+      document.getElementById('psMaxAlt').textContent    = maxAlt.toFixed(0) + ' m';
+      document.getElementById('psAvgAlt').textContent    = avgAlt + ' m';
+      const dist = totalPathDistance();
+      document.getElementById('psDist').textContent      = dist < 1000 ? dist.toFixed(0) + ' m' : (dist/1000).toFixed(2) + ' km';
+      document.getElementById('psSource').textContent    = telemetrySource.toUpperCase();
+    }
+
+    function totalPathDistance() {
+      let d = 0;
+      for (let i = 1; i < videoPath.length; i++) {
+        d += haversine(videoPath[i-1].lat, videoPath[i-1].lon, videoPath[i].lat, videoPath[i].lon);
+      }
+      return d;
+    }
+
+    function haversine(lat1, lon1, lat2, lon2) {
+      const R = 6371000, r = Math.PI / 180;
+      const dLat = (lat2-lat1)*r, dLon = (lon2-lon1)*r;
+      const a = Math.sin(dLat/2)**2 + Math.cos(lat1*r)*Math.cos(lat2*r)*Math.sin(dLon/2)**2;
+      return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
+    }
+
+    /** Update animated traveled path and current marker during playback */
+    function updatePathFromPlayback() {
+      if (!videoPath || videoPath.length === 0) return;
+
+      const currentTime = video.currentTime;
+      const duration    = video.duration || 1;
+
+      // Find closest waypoint by time
+      let idx = 0;
+      for (let i = 0; i < videoPath.length - 1; i++) {
+        if (videoPath[i].time <= currentTime) idx = i;
+        else break;
+      }
+
+      // Interpolate between waypoints for smooth movement
+      const wp = videoPath[idx];
+      let lat  = wp.lat, lon = wp.lon;
+
+      if (idx < videoPath.length - 1) {
+        const next = videoPath[idx + 1];
+        const dt   = next.time - wp.time;
+        const frac = dt > 0 ? Math.min((currentTime - wp.time) / dt, 1) : 0;
+        lat = wp.lat + (next.lat - wp.lat) * frac;
+        lon = wp.lon + (next.lon - wp.lon) * frac;
+      }
+
+      // Update traveled polyline
+      if (pathTraced) {
+        const traveledCoords = videoPath.slice(0, idx + 1).map(w => [w.lat, w.lon]);
+        if (lat !== videoPath[idx].lat) traveledCoords.push([lat, lon]);
+        pathTraced.setLatLngs(traveledCoords);
+      }
+
+      // Update current position dot
+      if (currentDotLayer) currentDotLayer.setLatLng([lat, lon]);
+
+      // Update drone marker
+      if (videoMarker) videoMarker.setLatLng([lat, lon]);
+
+      // Update telemetry HUD
+      const alt     = wp.alt + (idx < videoPath.length-1 ? (videoPath[idx+1].alt - wp.alt) * ((currentTime - wp.time) / Math.max(videoPath[idx+1].time - wp.time, 0.001)) : 0);
+      document.getElementById('telLat').textContent = lat.toFixed(6);
+      document.getElementById('telLon').textContent = lon.toFixed(6);
+      document.getElementById('telAlt').textContent = Math.max(0, alt).toFixed(1);
+      document.getElementById('telHdg').textContent = Math.floor(wp.heading || 0);
+      document.getElementById('telSpd').textContent = (wp.speed || 0).toFixed(1);
+      document.getElementById('telTime').textContent = new Date().toISOString().substr(11,8);
+
+      // Progress bar in video wrapper
+      const pct = duration > 0 ? (currentTime / duration) * 100 : 0;
+      document.getElementById('trackProgress').style.width = pct + '%';
+    }
+
+    /* ═══════════════════════════════════════════════════════
+       VIDEO EVENTS
+    ═══════════════════════════════════════════════════════ */
+    function onVideoLoaded() {
+      syncCanvas();
+      updateMetadata();
+      document.getElementById('videoEmpty').style.display = 'none';
+      document.getElementById('statusPill').textContent = 'LOADED';
+      
+      // If path was loaded before video (from telemetry file), re-assign times proportionally
+      if (videoPath.length > 0 && video.duration) {
+        reassignPathTimes();
+        // Auto-display path on map
+        displayPathOnMap();
+      }
+    }
+
+    function onTimeUpdate() {
+      if (liveStream && liveStreamLocation) {
+        updateLiveStreamTelemetry();
+      } else if (videoPath.length > 0) {
+        updatePathFromPlayback();
+      } else {
+        updateFallbackTelemetry();
+      }
+      updateProgress();
+    }
+
+    function reassignPathTimes() {
+      const dur     = video.duration;
+      const maxTime = videoPath[videoPath.length - 1].time;
+      if (maxTime <= 0) {
+        // No real timestamps — distribute evenly
+        videoPath.forEach((wp, i) => wp.time = i * dur / (videoPath.length - 1));
+      }
+    }
+
+    /* ═══════════════════════════════════════════════════════
+       MAP HELPERS
+    ═══════════════════════════════════════════════════════ */
+    function updateVideoLocation(lat, lon, name) {
+      if (videoMarker) fmvMap.removeLayer(videoMarker);
+      videoMarker = L.marker([lat, lon], { icon: droneIcon() })
+        .addTo(fmvMap)
+        .bindPopup(`<b>Recording Location</b><br>${name}<br>Lat: ${lat.toFixed(6)}<br>Lon: ${lon.toFixed(6)}`)
+        .openPopup();
+      fmvMap.setView([lat, lon], 14);
+      document.getElementById('telLat').textContent = lat.toFixed(6);
+      document.getElementById('telLon').textContent = lon.toFixed(6);
+    }
+
+    function setRecordingLocation(lat, lon, name) {
+      recordingLocation = { lat, lon, name: name || `${lat.toFixed(6)}, ${lon.toFixed(6)}` };
+      updateVideoLocation(lat, lon, recordingLocation.name);
+    }
+
+    async function geocodeLocation(str) {
+      try {
+        const res  = await fetch(`https://nominatim.openstreetmap.org/search?q=${encodeURIComponent(str)}&format=json&limit=1`);
+        const data = await res.json();
+        if (data.length) return { lat: parseFloat(data[0].lat), lon: parseFloat(data[0].lon), name: data[0].display_name };
+      } catch(e) { console.error('Geocoding error:', e); }
+      return null;
+    }
+
+    function fitMapToPath() {
+      if (!videoPath || videoPath.length === 0) { notify('No flight path loaded', 'warning'); return; }
+      const coords = videoPath.map(wp => [wp.lat, wp.lon]);
+      fmvMap.fitBounds(L.latLngBounds(coords), { padding: [60,60], maxZoom: 18 });
+      notify('Map fitted to flight path', 'success');
+    }
+    
+    let isPickingCoords = false;
+    function toggleCoordPicker() {
+      isPickingCoords = !isPickingCoords;
+      if (isPickingCoords) {
+        fmvMap._container.style.cursor = 'crosshair';
+        notify('Click on map to pick coordinates. Right-click to copy.', 'info');
+      } else {
+        fmvMap._container.style.cursor = 'grab';
+        notify('Coordinate picker disabled', 'info');
+      }
+    }
+    
+    function copyPathAsGeoJSON() {
+      if (!videoPath || videoPath.length === 0) { notify('No flight path loaded', 'warning'); return; }
+      const features = videoPath.map((wp, i) => ({
+        type: 'Feature',
+        geometry: { type: 'Point', coordinates: [wp.lon, wp.lat] },
+        properties: { index: i, altitude: wp.alt, time: wp.time, heading: wp.heading, speed: wp.speed }
+      }));
+      const featureCollection = { type: 'FeatureCollection', features };
+      const json = JSON.stringify(featureCollection, null, 2);
+      navigator.clipboard.writeText(json).then(() => {
+        notify('GeoJSON copied to clipboard', 'success');
+      }).catch(() => {
+        notify('Failed to copy to clipboard', 'danger');
+      });
+    }
+
+    function updateTelemetrySourceBadge(src) {
+      const el   = document.getElementById('telSourceBadge');
+      const map  = { srt:'DJI SRT', gpx:'GPX', kml:'KML', csv:'CSV', manual:'Manual' };
+      el.textContent = map[src] || src.toUpperCase();
+      el.className   = 'tel-source ' + src;
+    }
+
+    /* ═══════════════════════════════════════════════════════
+       PLAYBACK CONTROLS
+    ═══════════════════════════════════════════════════════ */
+    function videoControl(action) {
+      const speeds = { slow: 0.5, normal: 1.0, fast: 2.0 };
+      if (action === 'play') {
+        if (video.paused) { video.play(); $('#playPauseBtn').html('<i class="fas fa-pause"></i>'); }
+        else              { video.pause(); $('#playPauseBtn').html('<i class="fas fa-play"></i>'); }
+      } else if (action === 'backward') {
+        video.currentTime = Math.max(0, video.currentTime - 5);
+      } else if (action === 'forward') {
+        video.currentTime = Math.min(video.duration || 0, video.currentTime + 5);
+      } else if (speeds[action] !== undefined) {
+        video.playbackRate = speeds[action];
+        document.querySelectorAll('.vc-btn').forEach(b => {
+          const t = b.textContent.trim();
+          if (( action==='slow' && t==='0.5×') || (action==='normal' && t==='1×') || (action==='fast' && t==='2×')) b.classList.add('active');
+          else if (['0.5×','1×','2×'].includes(t)) b.classList.remove('active');
+        });
+      }
+    }
+
+    function seekVideo(v) {
+      if (video.duration) video.currentTime = (v / 100) * video.duration;
+    }
+
+    function updateProgress() {
+      if (!video.duration) return;
+      const pct = (video.currentTime / video.duration) * 100;
+      document.getElementById('videoProgress').value = pct;
+      document.getElementById('videoTime').textContent = `${fmt(video.currentTime)} / ${fmt(video.duration)}`;
+    }
+
+    function fmt(s) { const m = Math.floor(s/60), sec = Math.floor(s%60); return `${String(m).padStart(2,'0')}:${String(sec).padStart(2,'0')}`; }
+    function fmtSec(s) { return fmt(s || 0); }
+
+    function toggleFullscreen() {
+      document.fullscreenElement ? document.exitFullscreen() : document.getElementById('videoWrapper').requestFullscreen();
+    }
+
+    /* ═══════════════════════════════════════════════════════
+       TELEMETRY FALLBACK (no GPS data)
+    ═══════════════════════════════════════════════════════ */
+    function updateFallbackTelemetry() {
+      if (recordingLocation) {
+        document.getElementById('telLat').textContent = (recordingLocation.lat + (Math.random()-0.5)*0.001).toFixed(6);
+        document.getElementById('telLon').textContent = (recordingLocation.lon + (Math.random()-0.5)*0.001).toFixed(6);
+      }
+      document.getElementById('telAlt').textContent = Math.floor(100 + Math.random()*50);
+      document.getElementById('telHdg').textContent = Math.floor(Math.random()*360);
+      document.getElementById('telSpd').textContent = Math.floor(20 + Math.random()*20);
+      document.getElementById('telTime').textContent = new Date().toISOString().substr(11,8);
+    }
+
+    /* ═══════════════════════════════════════════════════════
+       METADATA
+    ═══════════════════════════════════════════════════════ */
+    function updateMetadata() {
+      document.getElementById('metaResolution').textContent = video.videoWidth ? `${video.videoWidth}×${video.videoHeight}` : '—';
+      document.getElementById('metaDuration').textContent   = video.duration ? fmt(video.duration) : '—';
+      document.getElementById('metaFrameRate').textContent  = '30 fps';
+      if (!document.getElementById('metaCodec').textContent.length || document.getElementById('metaCodec').textContent === '—') {
+        document.getElementById('metaCodec').textContent = 'H.264 / AAC';
+      }
+    }
+
+    /* ═══════════════════════════════════════════════════════
+       HEADING / SPEED CALCULATIONS
+    ═══════════════════════════════════════════════════════ */
+    function calcHeading(i) {
+      if (i >= videoPath.length - 1) return videoPath.length > 1 ? calcHeading(i-1) : 0;
+      const cur = videoPath[i], nxt = videoPath[i+1];
+      const dLon = (nxt.lon - cur.lon) * Math.PI / 180;
+      const y = Math.sin(dLon) * Math.cos(nxt.lat * Math.PI / 180);
+      const x = Math.cos(cur.lat * Math.PI / 180) * Math.sin(nxt.lat * Math.PI / 180)
+              - Math.sin(cur.lat * Math.PI / 180) * Math.cos(nxt.lat * Math.PI / 180) * Math.cos(dLon);
+      return (Math.atan2(y, x) * 180 / Math.PI + 360) % 360;
+    }
+
+    function calcSpeed(i) {
+      if (i === 0 || videoPath.length < 2) return 0;
+      const prev = videoPath[i-1], cur = videoPath[i];
+      const dist = haversine(prev.lat, prev.lon, cur.lat, cur.lon); // metres
+      const dt   = Math.max((cur.time - prev.time), 0.001);         // seconds
+      return (dist / dt) * 3.6;                                      // km/h
+    }
+
+    /* ═══════════════════════════════════════════════════════
+       LIVE STREAM
+    ═══════════════════════════════════════════════════════ */
+    function startLiveStream() {
+      if (liveStream) { liveStream.getTracks().forEach(t => t.stop()); liveStream = null; }
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        notify('Camera access not supported (requires HTTPS)', 'danger'); return;
+      }
+      notify('Requesting camera access…', 'info');
+      navigator.mediaDevices.getUserMedia({ video: { width: { ideal: 1280 }, height: { ideal: 720 } }, audio: true })
+        .then(stream => {
+          liveStream = stream;
+          video.removeAttribute('src'); video.srcObject = stream;
+          video.onloadedmetadata = function () {
+            video.play().then(() => {
+              document.getElementById('livePill').style.display = 'inline-flex';
+              document.getElementById('statusPill').textContent = 'LIVE';
+              document.getElementById('videoEmpty').style.display = 'none';
+              syncCanvas(); notify('Live camera stream active', 'success');
+              startLiveGPSTracking();
+              const sel = document.getElementById('videoSource');
+              let stopOpt = document.getElementById('stopLiveOpt');
+              if (!stopOpt) { stopOpt = document.createElement('option'); stopOpt.id = 'stopLiveOpt'; stopOpt.value = 'stop_live'; stopOpt.textContent = '⏹ Stop Live Stream'; sel.appendChild(stopOpt); }
+            }).catch(err => notify('Playback error: ' + err.message, 'danger'));
+          };
+          stream.getVideoTracks()[0].onended = () => { stopLiveStream(); notify('Camera stream ended', 'warning'); };
+        })
+        .catch(err => {
+          let msg = 'Camera error: ';
+          if (err.name === 'NotAllowedError') msg += 'Permission denied.';
+          else if (err.name === 'NotFoundError') msg += 'No camera found.';
+          else if (err.name === 'NotReadableError') msg += 'Camera in use.';
+          else msg += err.message;
+          notify(msg, 'danger');
+        });
+    }
+
+    function stopLiveStream() {
+      if (liveStream) { liveStream.getTracks().forEach(t => t.stop()); liveStream = null; }
+      if (liveStreamGPSWatch !== null) { navigator.geolocation.clearWatch(liveStreamGPSWatch); liveStreamGPSWatch = null; }
+      video.srcObject = null;
+      document.getElementById('livePill').style.display = 'none';
+      document.getElementById('statusPill').textContent = 'STANDBY';
+      document.getElementById('videoEmpty').style.display = 'flex';
+      const stopOpt = document.getElementById('stopLiveOpt');
+      if (stopOpt) stopOpt.remove();
+      document.getElementById('videoSource').value = '';
+      notify('Live stream stopped', 'info');
+    }
+
+    function startLiveGPSTracking() {
+      if (!navigator.geolocation) {
+        liveStreamLocation = { lat: 0.0236, lon: 37.9062, alt: 100, accuracy: 0, heading: 0, speed: 0 };
+        updateVideoLocation(liveStreamLocation.lat, liveStreamLocation.lon, 'Default Location (GPS Unavailable)');
+        return;
+      }
+      const ok = pos => {
+        const c = pos.coords;
+        liveStreamLocation = { lat: c.latitude, lon: c.longitude, alt: c.altitude || 100, accuracy: c.accuracy, heading: c.heading || 0, speed: c.speed || 0 };
+        updateVideoLocation(liveStreamLocation.lat, liveStreamLocation.lon, `Live (±${Math.floor(liveStreamLocation.accuracy)}m)`);
+      };
+      const fail = err => {
+        liveStreamLocation = { lat: 0.0236, lon: 37.9062, alt: 100, accuracy: 9999, heading: 0, speed: 0 };
+        updateVideoLocation(liveStreamLocation.lat, liveStreamLocation.lon, 'Default Location (GPS Error)');
+      };
+      liveStreamGPSWatch = navigator.geolocation.watchPosition(ok, fail, { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 });
+      navigator.geolocation.getCurrentPosition(ok, fail, { enableHighAccuracy: true, timeout: 10000 });
+    }
+
+    function updateLiveStreamTelemetry() {
+      if (!liveStreamLocation) return;
+      document.getElementById('telLat').textContent = liveStreamLocation.lat.toFixed(6);
+      document.getElementById('telLon').textContent = liveStreamLocation.lon.toFixed(6);
+      document.getElementById('telAlt').textContent = Math.floor(liveStreamLocation.alt);
+      document.getElementById('telHdg').textContent = Math.floor(liveStreamLocation.heading || 0);
+      document.getElementById('telSpd').textContent = (liveStreamLocation.speed * 3.6).toFixed(1);
+      document.getElementById('telTime').textContent = new Date().toISOString().substr(11,8);
+    }
+
+    /* ═══════════════════════════════════════════════════════
+       FRAME CAPTURE
+    ═══════════════════════════════════════════════════════ */
+    function captureFrame() {
+      if (!video.videoWidth) { notify('No video loaded', 'warning'); return; }
+      const c = document.createElement('canvas');
+      c.width = video.videoWidth; c.height = video.videoHeight;
+      c.getContext('2d').drawImage(video, 0, 0);
+      const data = c.toDataURL('image/png');
+      const list = document.getElementById('frameCaptureList');
+      const empty = list.querySelector('.frames-empty');
+      if (empty) empty.remove();
+      const img = document.createElement('img');
+      img.src = data; img.className = 'frame-thumb';
+      img.title = `Frame at ${fmt(video.currentTime)}`;
+      img.onclick = () => downloadData(data, `frame_${Date.now()}.png`);
+      list.appendChild(img);
+      capturedFrames.push(data); frameCount++;
+      document.getElementById('frameCountPill').textContent = frameCount + ' FRAME' + (frameCount > 1 ? 'S' : '');
+      notify('Frame captured', 'success');
+    }
+
+    function downloadData(dataUrl, filename) {
+      const a = Object.assign(document.createElement('a'), { href: dataUrl, download: filename });
+      a.click();
+    }
+
+    /* ═══════════════════════════════════════════════════════
+       ANNOTATION
+    ═══════════════════════════════════════════════════════ */
+    function toggleAnnotation() {
+      isAnnotating = !isAnnotating;
+      canvas.classList.toggle('drawing', isAnnotating);
+      document.getElementById('annotateBtn').classList.toggle('active', isAnnotating);
+      notify(isAnnotating ? 'Annotation mode ON — draw on video' : 'Annotation mode OFF', isAnnotating ? 'info' : 'warning');
+    }
+
+    function getCanvasPos(e) {
+      const rect = canvas.getBoundingClientRect();
+      return { x: (e.clientX - rect.left) * canvas.width  / rect.width,
+               y: (e.clientY - rect.top)  * canvas.height / rect.height };
+    }
+
+    function startAnnotation(e) { if (!isAnnotating) return; currentAnnotation = [getCanvasPos(e)]; }
+    function drawAnnotation(e)  { if (!isAnnotating || !currentAnnotation.length) return; currentAnnotation.push(getCanvasPos(e)); redrawAnnotations(); }
+    function endAnnotation()    { if (!isAnnotating || !currentAnnotation.length) return; annotations.push([...currentAnnotation]); currentAnnotation = []; redrawAnnotations(); notify('Annotation saved', 'success'); }
+
+    function redrawAnnotations() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      annotations.forEach(a => drawPath(a, '#ff4060'));
+      if (currentAnnotation.length > 1) drawPath(currentAnnotation, '#00e5a0');
+    }
+
+    function drawPath(pts, color) {
+      if (pts.length < 2) return;
+      ctx.strokeStyle = color; ctx.lineWidth = 3; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+      ctx.shadowColor = color; ctx.shadowBlur = 6; ctx.beginPath();
+      ctx.moveTo(pts[0].x, pts[0].y); pts.slice(1).forEach(p => ctx.lineTo(p.x, p.y));
+      ctx.stroke(); ctx.shadowBlur = 0;
+      [pts[0], pts[pts.length-1]].forEach(p => { ctx.fillStyle = color; ctx.beginPath(); ctx.arc(p.x, p.y, 5, 0, Math.PI*2); ctx.fill(); });
+    }
+
+    function clearAnnotations() { annotations = []; currentAnnotation = []; ctx.clearRect(0, 0, canvas.width, canvas.height); notify('All annotations cleared', 'warning'); }
+
+    /* ═══════════════════════════════════════════════════════
+       IMAGE CONTROLS
+    ═══════════════════════════════════════════════════════ */
+    function applyZoom(v) { video.style.transform = `scale(${v/100})`; document.getElementById('zoomValue').textContent = v + '%'; }
+    function applyFilters() {
+      const b = document.getElementById('brightnessSlider').value;
+      const c = document.getElementById('contrastSlider').value;
+      video.style.filter = `brightness(${b}%) contrast(${c}%)`;
+      document.getElementById('brightnessValue').textContent = b + '%';
+      document.getElementById('contrastValue').textContent   = c + '%';
+    }
+
+    /* ═══════════════════════════════════════════════════════
+       MEASUREMENT
+    ═══════════════════════════════════════════════════════ */
+    function toggleMeasurement(type) {
+      measurementMode = (measurementMode === type) ? null : type;
+      document.getElementById('measurementOverlay').style.display = measurementMode ? 'block' : 'none';
+      document.getElementById('distBtn').classList.toggle('active', measurementMode === 'distance');
+      document.getElementById('areaBtn').classList.toggle('active', measurementMode === 'area');
+    }
+
+    /* ═══════════════════════════════════════════════════════
+       RECORDING
+    ═══════════════════════════════════════════════════════ */
+    function startRecording() {
+      const btn = document.getElementById('recordBtn');
+      if (!isRecording) {
+        recordedChunks = [];
+        const stream = canvas.captureStream(30);
+        mediaRecorder = new MediaRecorder(stream);
+        mediaRecorder.ondataavailable = e => { if (e.data.size) recordedChunks.push(e.data); };
+        mediaRecorder.onstop = () => { const blob = new Blob(recordedChunks, { type: 'video/webm' }); downloadData(URL.createObjectURL(blob), `recording_${Date.now()}.webm`); };
+        mediaRecorder.start(); isRecording = true;
+        btn.classList.add('active'); btn.innerHTML = '<i class="fas fa-stop"></i><span>Stop</span>';
+        notify('Recording started', 'success');
+      } else {
+        mediaRecorder.stop(); isRecording = false;
+        btn.classList.remove('active'); btn.innerHTML = '<i class="fas fa-circle"></i><span>Record</span>';
+        notify('Recording saved', 'info');
+      }
+    }
+
+    /* ═══════════════════════════════════════════════════════
+       EXPORT
+    ═══════════════════════════════════════════════════════ */
+    function exportAnalysis() {
+      const data = {
+        timestamp: new Date().toISOString(),
+        video: { src: video.src, duration: video.duration, resolution: `${video.videoWidth}x${video.videoHeight}` },
+        telemetrySource, waypoints: videoPath.length,
+        annotations: annotations.length, capturedFrames: capturedFrames.length,
+        pathStats: videoPath.length > 0 ? {
+          totalDistance: totalPathDistance().toFixed(2) + 'm',
+          maxAltitude:   Math.max(...videoPath.map(w=>w.alt)).toFixed(1) + 'm',
+          startPoint:    videoPath[0] ? `${videoPath[0].lat},${videoPath[0].lon}` : null,
+          endPoint:      videoPath[videoPath.length-1] ? `${videoPath[videoPath.length-1].lat},${videoPath[videoPath.length-1].lon}` : null
+        } : null
+      };
+      const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+      downloadData(URL.createObjectURL(blob), `fmv_analysis_${Date.now()}.json`);
+      notify('Analysis exported', 'success');
+    }
+
+    /** Export flight path as GPX file */
+    function exportPathGPX() {
+      if (!videoPath || videoPath.length === 0) { notify('No flight path to export', 'warning'); return; }
+      const now = new Date().toISOString();
+      let gpx = `<?xml version="1.0" encoding="UTF-8"?>\n<gpx version="1.1" creator="KDF GEOINT FMV Analysis" xmlns="http://www.topografix.com/GPX/1/1">\n  <metadata><name>FMV Flight Path</name><time>${now}</time></metadata>\n  <trk><name>Drone Flight Path</name><trkseg>\n`;
+      videoPath.forEach(wp => {
+        gpx += `    <trkpt lat="${wp.lat}" lon="${wp.lon}"><ele>${wp.alt}</ele></trkpt>\n`;
+      });
+      gpx += `  </trkseg></trk>\n</gpx>`;
+      const blob = new Blob([gpx], { type: 'application/gpx+xml' });
+      downloadData(URL.createObjectURL(blob), `flight_path_${Date.now()}.gpx`);
+      notify('Flight path exported as GPX', 'success');
+    }
+    </script>
+  </body>
+</html>

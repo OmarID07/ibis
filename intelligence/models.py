@@ -5,7 +5,7 @@ Supports entity extraction, relationship mapping, threat analysis, and pattern r
 from django.db import models
 from django.contrib.auth import get_user_model
 from django.utils import timezone
-from django.contrib.postgres.fields import ArrayField
+
 from django.contrib.postgres.indexes import GinIndex
 import json
 import uuid
@@ -269,7 +269,7 @@ class Indicator(models.Model):
     is_active = models.BooleanField(default=True)
     false_positive = models.BooleanField(default=False)
     
-    tags = ArrayField(models.CharField(max_length=100), default=list, blank=True)
+    tags = models.JSONField(default=list, blank=True)
     metadata = models.JSONField(default=dict, blank=True)
     
     created_at = models.DateTimeField(auto_now_add=True)

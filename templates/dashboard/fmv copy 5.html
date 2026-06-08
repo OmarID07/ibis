@@ -1,0 +1,2093 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta http-equiv="X-UA-Compatible" content="IE=edge" />
+  <title>FMV Analysis — KDF GEOINT</title>
+  <meta content="width=device-width, initial-scale=1.0, shrink-to-fit=no" name="viewport" />
+  <link rel="icon" href="{% static 'assets/img/logo.png' %}" type="image/png" />
+
+  <script src="{% static 'kaiadmin-lite-1.2.0/assets/js/plugin/webfont/webfont.min.js' %}"></script>
+  <script>
+    WebFont.load({
+      google: { families: ["Public Sans:300,400,500,600,700"] },
+      custom: {
+        families: ["Font Awesome 5 Solid","Font Awesome 5 Regular","Font Awesome 5 Brands","simple-line-icons"],
+        urls: ["{% static 'kaiadmin-lite-1.2.0/assets/css/fonts.min.css' %}"],
+      },
+      active: function () { sessionStorage.fonts = true; },
+    });
+  </script>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Rajdhani:wght@400;500;600;700&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+
+  <link rel="stylesheet" href="{% static 'kaiadmin-lite-1.2.0/assets/css/bootstrap.min.css' %}" />
+  <link rel="stylesheet" href="{% static 'kaiadmin-lite-1.2.0/assets/css/plugins.min.css' %}" />
+  <link rel="stylesheet" href="{% static 'kaiadmin-lite-1.2.0/assets/css/kaiadmin.min.css' %}" />
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+
+  <style>
+    :root {
+      --bg-base:       #1a1a1a;
+      --bg-sidebar:    #f0ede8;
+      --bg-panel:      #2a2a2a;
+      --bg-toolbar:    #3c3c3c;
+      --bg-tab:        #4a4a4a;
+      --bg-tab-active: #e8e4de;
+      --bg-video:      #0a0a0a;
+      --accent:        #00a0e0;
+      --accent2:       #0078d4;
+      --red:           #cc2200;
+      --green-hud:     #00ff41;
+      --amber-hud:     #ffcc00;
+      --white-hud:     #e8e8e8;
+      --text-sidebar:  #1a1a1a;
+      --text-toolbar:  #cccccc;
+      --text-muted:    #888888;
+      --border-dark:   #555555;
+      --border-light:  #cccccc;
+      --font-display:  'Rajdhani', sans-serif;
+      --font-body:     'DM Sans', sans-serif;
+      --font-hud:      'Share Tech Mono', monospace;
+      --font-mono:     monospace;
+      --sidebar-w:     240px;
+      --video-w:       480px;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { height: 100%; overflow: hidden; }
+
+    body {
+      background: var(--bg-base);
+      color: #ccc;
+      font-family: var(--font-body);
+      font-size: 13px;
+    }
+
+    /* ── HIDE KAIADMIN SIDEBAR FOR FULLSCREEN GIS LAYOUT ── */
+    .sidebar { display: none !important; }
+    .main-panel { width: 100% !important; margin: 0 !important; }
+    .main-header { display: none !important; }
+
+    /* ── TOP APPLICATION BAR ── */
+    .app-bar {
+      height: 32px;
+      background: #2b2b2b;
+      border-bottom: 1px solid #111;
+      display: flex; align-items: center;
+      padding: 0 12px; gap: 0;
+      flex-shrink: 0;
+    }
+    .app-title {
+      font-family: var(--font-display);
+      font-size: 13px; font-weight: 700;
+      color: #ddd; letter-spacing: 1px;
+      margin-right: 20px; white-space: nowrap;
+    }
+    .app-bar-tabs { display: flex; gap: 0; height: 32px; align-items: flex-end; }
+    .app-tab {
+      padding: 0 14px; height: 28px; line-height: 28px;
+      background: #3a3a3a; border: 1px solid #555; border-bottom: none;
+      color: #aaa; font-size: 11px; cursor: pointer;
+      border-radius: 4px 4px 0 0; margin-right: 2px;
+      display: flex; align-items: center; gap: 6px;
+      transition: background .15s;
+    }
+    .app-tab:hover { background: #4a4a4a; color: #ddd; }
+    .app-tab.active { background: #e8e4de; color: #1a1a1a; border-color: #aaa; font-weight: 600; }
+    .app-tab .tab-close { color: #888; margin-left: 6px; font-size: 10px; cursor: pointer; }
+    .app-tab.active .tab-close { color: #555; }
+    .app-tab.active .tab-close:hover { color: #cc2200; }
+
+    /* ── RIBBON TOOLBAR ── */
+    .ribbon {
+      background: #3c3c3c;
+      border-bottom: 2px solid var(--accent);
+      padding: 4px 8px;
+      display: flex; align-items: center; gap: 16px;
+      flex-shrink: 0; flex-wrap: wrap;
+      min-height: 54px;
+    }
+    .ribbon-group {
+      display: flex; flex-direction: column; align-items: center;
+      border-right: 1px solid #555; padding-right: 14px; gap: 2px;
+    }
+    .ribbon-group:last-child { border-right: none; }
+    .ribbon-group-label {
+      font-size: 9px; color: #888; text-transform: uppercase;
+      letter-spacing: 0.5px; margin-top: 2px;
+    }
+    .ribbon-btns { display: flex; gap: 4px; align-items: center; }
+    .rb {
+      display: flex; flex-direction: column; align-items: center; gap: 2px;
+      padding: 4px 8px; border-radius: 3px; cursor: pointer;
+      background: transparent; border: 1px solid transparent;
+      color: var(--text-toolbar); transition: all .15s; min-width: 44px;
+    }
+    .rb:hover { background: rgba(255,255,255,0.1); border-color: #666; }
+    .rb.active { background: rgba(0,160,224,0.2); border-color: var(--accent); color: var(--accent); }
+    .rb i { font-size: 18px; }
+    .rb span { font-size: 9px; text-transform: uppercase; letter-spacing: 0.3px; white-space: nowrap; }
+    .rb-sm {
+      display: flex; align-items: center; gap: 5px;
+      padding: 3px 8px; border-radius: 3px; cursor: pointer;
+      background: transparent; border: 1px solid transparent;
+      color: var(--text-toolbar); font-size: 10px;
+      transition: all .15s;
+    }
+    .rb-sm:hover { background: rgba(255,255,255,0.1); border-color: #666; }
+    .rb-sm.active { color: var(--accent); }
+
+    /* Source selector in ribbon */
+    .source-ribbon-wrap { display: flex; flex-direction: column; gap: 3px; }
+    .source-ribbon-wrap label { font-size: 9px; color: #888; text-transform: uppercase; letter-spacing: 0.5px; }
+    .source-ribbon-select {
+      background: #2a2a2a; border: 1px solid #666; color: #ccc;
+      border-radius: 3px; padding: 4px 8px; font-size: 11px;
+      cursor: pointer; min-width: 180px;
+    }
+    .source-ribbon-select:focus { outline: none; border-color: var(--accent); }
+
+    /* ── MAIN WORKSPACE ── */
+    .workspace {
+      display: flex;
+      height: calc(100vh - 32px - 58px);
+      overflow: hidden;
+    }
+
+    /* ── LEFT: CONTENTS PANEL ── */
+    .contents-panel {
+      width: var(--sidebar-w);
+      min-width: 180px;
+      background: var(--bg-sidebar);
+      border-right: 1px solid #bbb;
+      display: flex; flex-direction: column;
+      overflow: hidden; flex-shrink: 0;
+      user-select: none;
+    }
+    .contents-hdr {
+      background: #e0dcd6;
+      border-bottom: 1px solid #bbb;
+      padding: 6px 10px;
+      display: flex; align-items: center; gap: 8px;
+    }
+    .contents-hdr h6 {
+      font-family: var(--font-display); font-size: 12px; font-weight: 700;
+      color: #1a1a1a; text-transform: uppercase; letter-spacing: 0.5px; margin: 0;
+    }
+    .contents-search {
+      padding: 6px 8px;
+      border-bottom: 1px solid #ccc;
+      display: flex; gap: 4px; background: #f5f2ed;
+    }
+    .contents-search input {
+      flex: 1; background: #fff; border: 1px solid #bbb; border-radius: 3px;
+      padding: 3px 7px; font-size: 11px; color: #333;
+    }
+    .contents-search input:focus { outline: none; border-color: var(--accent); }
+    .layer-tools {
+      padding: 4px 8px;
+      border-bottom: 1px solid #ccc;
+      display: flex; gap: 2px; background: #ece9e3;
+    }
+    .layer-tool-btn {
+      padding: 3px 6px; border: 1px solid transparent; border-radius: 2px;
+      color: #555; cursor: pointer; font-size: 12px;
+      background: transparent; transition: all .15s;
+    }
+    .layer-tool-btn:hover { background: #ddd; border-color: #aaa; }
+    .layer-tree { flex: 1; overflow-y: auto; padding: 4px 0; }
+    .layer-tree::-webkit-scrollbar { width: 4px; }
+    .layer-tree::-webkit-scrollbar-thumb { background: #bbb; border-radius: 2px; }
+
+    /* Tree nodes */
+    .tree-section { margin: 2px 0; }
+    .tree-group-hdr {
+      display: flex; align-items: center; gap: 5px;
+      padding: 3px 8px; cursor: pointer;
+      font-size: 11px; font-weight: 600; color: #333;
+      border-left: 3px solid transparent;
+    }
+    .tree-group-hdr:hover { background: rgba(0,120,212,0.08); border-left-color: var(--accent2); }
+    .tree-group-hdr.active { background: rgba(0,120,212,0.12); border-left-color: var(--accent2); }
+    .tree-toggle { font-size: 9px; color: #666; transition: transform .2s; width: 10px; }
+    .tree-toggle.open { transform: rotate(90deg); }
+    .tree-children { padding-left: 10px; }
+    .tree-item {
+      display: flex; align-items: center; gap: 6px;
+      padding: 2px 8px; cursor: pointer;
+      font-size: 11px; color: #444;
+      border-left: 3px solid transparent;
+    }
+    .tree-item:hover { background: rgba(0,120,212,0.06); border-left-color: #aad; }
+    .tree-item.active { background: rgba(0,120,212,0.1); border-left-color: var(--accent2); color: #0066cc; }
+    .tree-item input[type=checkbox] { width: 12px; height: 12px; accent-color: var(--accent2); flex-shrink: 0; }
+    .tree-icon { font-size: 10px; color: #666; flex-shrink: 0; }
+    .tree-video-icon { color: #0066cc; }
+    .tree-separator { height: 1px; background: #ccc; margin: 4px 8px; }
+    .tree-section-label {
+      padding: 4px 8px 2px;
+      font-size: 10px; font-weight: 700; color: #888;
+      text-transform: uppercase; letter-spacing: 0.5px;
+    }
+
+    /* ── CENTER: MAP AREA ── */
+    .map-area {
+      flex: 1; display: flex; flex-direction: column;
+      overflow: hidden; background: #2a2a2a;
+    }
+    .map-tabs {
+      background: #2a2a2a; border-bottom: 1px solid #444;
+      display: flex; align-items: flex-end; padding: 0 8px;
+      height: 28px; gap: 2px;
+    }
+    .map-tab {
+      padding: 0 12px; height: 24px; line-height: 24px;
+      background: #3a3a3a; border: 1px solid #555; border-bottom: none;
+      color: #999; font-size: 11px; cursor: pointer;
+      border-radius: 3px 3px 0 0; display: flex; align-items: center; gap: 5px;
+      transition: background .15s;
+    }
+    .map-tab:hover { background: #444; color: #bbb; }
+    .map-tab.active { background: #5a5a5a; color: #eee; border-color: #666; }
+    .map-tab .tab-x { font-size: 10px; color: #777; margin-left: 5px; cursor: pointer; }
+    .map-tab .tab-x:hover { color: #ff6666; }
+    .map-tab-new { padding: 0 8px; color: #777; cursor: pointer; font-size: 14px; line-height: 24px; }
+    .map-tab-new:hover { color: #aaa; }
+
+    /* Map container */
+    #fmvMap {
+      flex: 1;
+      position: relative;
+    }
+    .map-status-bar {
+      height: 22px; background: #2a2a2a; border-top: 1px solid #444;
+      display: flex; align-items: center; padding: 0 10px; gap: 16px;
+      font-family: var(--font-mono); font-size: 10px; color: #888;
+      flex-shrink: 0;
+    }
+    .map-coord-display { color: #aaa; }
+    .map-scale-display { margin-left: auto; color: #888; }
+    .map-sel-display { color: #888; }
+
+    /* Leaflet overrides */
+    .leaflet-container { background: #1a1a1a !important; }
+    .leaflet-bar a { background: #3a3a3a !important; color: #ccc !important; border-color: #555 !important; }
+    .leaflet-bar a:hover { background: #4a4a4a !important; color: #fff !important; }
+    .leaflet-control-layers { background: #3a3a3a !important; border-color: #555 !important; color: #ccc !important; border-radius: 4px !important; }
+    .leaflet-control-layers-base label { color: #ccc !important; font-size: 11px !important; }
+    .leaflet-control-layers-separator { border-color: #555 !important; }
+    .leaflet-popup-content-wrapper { background: rgba(20,20,20,0.92) !important; color: #ccc !important; border: 1px solid #555; border-radius: 4px !important; font-family: monospace !important; font-size: 11px !important; }
+    .leaflet-popup-tip { background: rgba(20,20,20,0.92) !important; }
+
+    /* Video footprint diamond */
+    .footprint-label {
+      background: transparent !important; border: none !important;
+      color: #fff; font-family: var(--font-hud); font-size: 10px;
+      text-shadow: 0 0 4px #000, 0 0 4px #000; white-space: nowrap;
+    }
+
+    /* ── RIGHT: VIDEO PANEL ── */
+    .video-panel {
+      width: var(--video-w);
+      min-width: 320px;
+      background: #1a1a1a;
+      border-left: 1px solid #444;
+      display: flex; flex-direction: column;
+      flex-shrink: 0; overflow: hidden;
+    }
+
+    /* Video panel top toolbar */
+    .vpanel-hdr {
+      background: #2a2a2a;
+      border-bottom: 1px solid #444;
+      padding: 0 6px;
+      display: flex; align-items: center; gap: 2px;
+      height: 28px; flex-shrink: 0;
+    }
+    .vpanel-title {
+      flex: 1; font-family: var(--font-display); font-size: 11px; font-weight: 700;
+      color: #ccc; text-transform: uppercase; letter-spacing: 0.5px;
+      padding: 0 6px;
+    }
+    .vpanel-close {
+      color: #777; cursor: pointer; padding: 2px 4px; font-size: 11px;
+    }
+    .vpanel-close:hover { color: #ff6666; }
+
+    .vpanel-toolbar {
+      background: #222; border-bottom: 1px solid #333;
+      padding: 3px 6px; display: flex; align-items: center; gap: 4px;
+      flex-shrink: 0; flex-wrap: wrap;
+    }
+    .vt-btn {
+      width: 22px; height: 22px; border-radius: 2px;
+      background: #333; border: 1px solid #555; color: #aaa;
+      cursor: pointer; font-size: 10px; display: flex; align-items: center; justify-content: center;
+      transition: all .15s;
+    }
+    .vt-btn:hover { background: #444; color: #fff; border-color: #777; }
+    .vt-btn.active { background: rgba(0,160,224,0.3); border-color: var(--accent); color: var(--accent); }
+    .vt-btn.danger { color: #cc6666; border-color: rgba(204,34,0,0.4); }
+    .vt-btn.danger:hover { background: rgba(204,34,0,0.2); color: #ff8888; }
+    .vt-sep { width: 1px; height: 18px; background: #444; margin: 0 2px; }
+
+    /* Video viewport */
+    .video-viewport {
+      position: relative;
+      background: #000;
+      flex: 1; overflow: hidden;
+    }
+    .video-viewport video {
+      width: 100%; height: 100%; object-fit: cover; display: block;
+    }
+    #annotationCanvas {
+      position: absolute; inset: 0; width: 100%; height: 100%;
+      pointer-events: none; z-index: 10;
+    }
+    #annotationCanvas.drawing { pointer-events: auto; cursor: crosshair; }
+
+    /* ── MISB/KLV MILITARY TELEMETRY HUD ── */
+    .hud-overlay {
+      position: absolute; inset: 0;
+      pointer-events: none; z-index: 20;
+      font-family: var(--font-hud); color: var(--white-hud);
+    }
+
+    /* Top-left: Date/Time/UTC */
+    .hud-tl {
+      position: absolute; top: 8px; left: 8px;
+      font-size: 11px; line-height: 1.5;
+      text-shadow: 0 0 6px #000, 1px 1px 2px #000;
+    }
+    .hud-tl .hud-date { font-size: 11px; letter-spacing: 1px; }
+    .hud-tl .hud-time { font-size: 13px; letter-spacing: 2px; color: #fff; }
+    .hud-tl .hud-utc  { font-size: 10px; color: #ccc; }
+
+    /* Top-center: Sensor mode indicators */
+    .hud-tc {
+      position: absolute; top: 8px; left: 50%; transform: translateX(-50%);
+      display: flex; gap: 10px; align-items: center;
+      font-size: 10px; letter-spacing: 1px;
+      text-shadow: 0 0 5px #000;
+    }
+    .hud-mode { color: #fff; border: 1px solid rgba(255,255,255,0.4); padding: 1px 5px; font-size: 9px; }
+    .hud-sensor-id { color: #ccc; font-size: 10px; }
+
+    /* Top-right: Platform params */
+    .hud-tr {
+      position: absolute; top: 8px; right: 8px;
+      text-align: right; font-size: 10px; line-height: 1.6;
+      text-shadow: 0 0 5px #000;
+    }
+
+    /* Left side: Range/altitude scale */
+    .hud-left-scale {
+      position: absolute; top: 50%; left: 8px; transform: translateY(-50%);
+      display: flex; flex-direction: column; gap: 18px;
+      font-size: 10px; color: rgba(255,255,255,0.7);
+      text-shadow: 0 0 4px #000;
+    }
+    .hud-scale-mark {
+      display: flex; align-items: center; gap: 4px;
+    }
+    .hud-scale-mark::after {
+      content: ''; width: 8px; height: 1px; background: rgba(255,255,255,0.5);
+    }
+
+    /* Right side: LOS indicator */
+    .hud-right {
+      position: absolute; top: 50%; right: 8px; transform: translateY(-50%);
+      text-align: right; font-size: 10px; line-height: 1.8;
+      color: rgba(255,255,255,0.8); text-shadow: 0 0 4px #000;
+    }
+
+    /* Crosshair */
+    .hud-crosshair {
+      position: absolute; top: 50%; left: 50%; transform: translate(-50%,-50%);
+      width: 40px; height: 40px; pointer-events: none;
+    }
+    .hud-crosshair::before,
+    .hud-crosshair::after {
+      content: ''; position: absolute; background: rgba(255,255,255,0.6);
+    }
+    .hud-crosshair::before { width: 1px; height: 100%; left: 50%; top: 0; }
+    .hud-crosshair::after  { width: 100%; height: 1px; top: 50%; left: 0; }
+    .hud-crosshair-ring {
+      position: absolute; top: 50%; left: 50%; transform: translate(-50%,-50%);
+      width: 20px; height: 20px; border: 1px solid rgba(255,255,255,0.5);
+      border-radius: 50%; pointer-events: none;
+    }
+
+    /* Bottom-left: Aircraft coordinates */
+    .hud-bl {
+      position: absolute; bottom: 8px; left: 8px;
+      font-size: 10px; line-height: 1.7; text-shadow: 0 0 5px #000;
+    }
+    .hud-bl .hud-label { font-size: 9px; color: #aaa; }
+    .hud-bl .hud-coords { color: #fff; letter-spacing: 0.5px; }
+    .hud-bl .hud-alt { color: var(--amber-hud); font-size: 11px; letter-spacing: 1px; }
+
+    /* Bottom-center: Bearing/slant data */
+    .hud-bc {
+      position: absolute; bottom: 8px; left: 50%; transform: translateX(-50%);
+      display: flex; gap: 16px; font-size: 10px;
+      text-shadow: 0 0 5px #000;
+    }
+    .hud-bc-item { display: flex; flex-direction: column; align-items: center; gap: 1px; }
+    .hud-bc-item .lbl { font-size: 8px; color: #aaa; }
+    .hud-bc-item .val { color: #fff; }
+
+    /* Bottom-right: Sensor/LOS params */
+    .hud-br {
+      position: absolute; bottom: 8px; right: 8px;
+      text-align: right; font-size: 10px; line-height: 1.7;
+      text-shadow: 0 0 5px #000;
+    }
+    .hud-off  { color: #aaa; }
+    .hud-green { color: var(--green-hud); }
+    .hud-amber { color: var(--amber-hud); }
+    .hud-red   { color: #ff6666; }
+
+    /* N compass */
+    .hud-compass {
+      position: absolute; top: 8px; right: 8px;
+      width: 28px; height: 28px; display: flex; align-items: center; justify-content: center;
+    }
+    .hud-north {
+      font-size: 10px; text-shadow: 0 0 5px #000;
+      display: flex; flex-direction: column; align-items: center; line-height: 1;
+    }
+    .hud-north .n-arrow { font-size: 12px; color: var(--amber-hud); }
+    .hud-north .n-lbl   { font-size: 9px; color: #ccc; }
+
+    /* Transmux overlay */
+    .transmux-overlay {
+      position: absolute; inset: 0; background: rgba(0,0,0,0.92);
+      display: none; flex-direction: column;
+      align-items: center; justify-content: center; gap: 14px;
+      z-index: 50; font-family: var(--font-hud);
+    }
+    .transmux-overlay.active { display: flex; }
+    .transmux-spinner {
+      width: 36px; height: 36px; border: 2px solid #333;
+      border-top-color: var(--accent); border-radius: 50%;
+      animation: spin .8s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .transmux-title { font-size: 14px; color: var(--accent); letter-spacing: 2px; text-transform: uppercase; }
+    .transmux-sub   { font-size: 10px; color: #777; }
+    .transmux-bar-wrap { width: 200px; height: 3px; background: #333; border-radius: 2px; overflow: hidden; }
+    .transmux-bar { height: 100%; width: 0%; background: var(--accent); transition: width .3s; }
+
+    /* No-video empty state */
+    .video-empty {
+      position: absolute; inset: 0; display: flex;
+      flex-direction: column; align-items: center; justify-content: center;
+      gap: 10px; background: #000;
+    }
+    .video-empty i { font-size: 40px; color: #333; }
+    .video-empty p { font-family: var(--font-hud); font-size: 11px; color: #444; text-align: center; letter-spacing: 1px; }
+
+    /* ── VIDEO CONTROLS BAR ── */
+    .vc-timeline {
+      background: #1a1a1a; border-top: 1px solid #333; padding: 6px 8px 4px;
+      flex-shrink: 0;
+    }
+    .vc-track-wrap {
+      position: relative; height: 16px; cursor: pointer;
+      display: flex; align-items: center; margin-bottom: 2px;
+    }
+    .vc-track-bg {
+      position: absolute; left: 0; right: 0; height: 4px;
+      background: #333; border-radius: 2px;
+    }
+    .vc-track-fill {
+      position: absolute; left: 0; height: 4px;
+      background: linear-gradient(90deg, var(--accent), #00e0ff);
+      border-radius: 2px; pointer-events: none;
+      transition: width .15s linear;
+    }
+    .vc-track-range {
+      position: absolute; width: 100%; height: 100%;
+      opacity: 0; cursor: pointer;
+    }
+    .vc-thumb {
+      position: absolute; width: 10px; height: 10px;
+      background: #fff; border-radius: 50%; transform: translateX(-50%);
+      top: 50%; margin-top: -5px; pointer-events: none;
+      box-shadow: 0 0 4px rgba(0,160,224,0.8);
+    }
+
+    .vc-timestamps {
+      display: flex; justify-content: space-between;
+      font-family: var(--font-hud); font-size: 9px; color: #555;
+      margin-bottom: 4px; padding: 0 2px;
+    }
+    .vc-timestamp-active { color: #aaa; }
+
+    .vc-controls-row {
+      display: flex; align-items: center; gap: 4px;
+      padding: 2px 0;
+    }
+    .vc-btn {
+      width: 24px; height: 24px; border-radius: 2px;
+      background: #2a2a2a; border: 1px solid #444; color: #aaa;
+      cursor: pointer; font-size: 10px;
+      display: flex; align-items: center; justify-content: center;
+      transition: all .15s;
+    }
+    .vc-btn:hover { background: #3a3a3a; border-color: #666; color: #fff; }
+    .vc-btn.active { background: var(--accent); border-color: var(--accent); color: #000; }
+    .vc-btn-lg {
+      width: 30px; height: 30px; border-radius: 3px;
+      background: #333; border: 1px solid #555; color: #ddd;
+      cursor: pointer; font-size: 13px;
+      display: flex; align-items: center; justify-content: center;
+      transition: all .15s;
+    }
+    .vc-btn-lg:hover { background: #444; color: #fff; }
+    .vc-btn-lg.play { background: var(--accent); border-color: var(--accent); color: #000; }
+    .vc-btn-lg.play:hover { background: #33b8ff; }
+    .vc-rate-btns { display: flex; gap: 2px; }
+    .vc-rate {
+      padding: 2px 6px; background: #2a2a2a; border: 1px solid #444;
+      color: #888; font-size: 9px; border-radius: 2px; cursor: pointer;
+      transition: all .15s;
+    }
+    .vc-rate:hover { border-color: #666; color: #ccc; }
+    .vc-rate.active { background: rgba(0,160,224,0.2); border-color: var(--accent); color: var(--accent); }
+
+    .vc-time-display {
+      margin-left: auto; font-family: var(--font-hud); font-size: 10px; color: #888;
+      white-space: nowrap;
+    }
+
+    /* Timestamps at bottom (ArcGIS FMV style) */
+    .vc-abs-timestamps {
+      display: flex; justify-content: space-between;
+      font-family: var(--font-hud); font-size: 9px; color: #555;
+      padding: 0 2px 2px;
+    }
+    .vc-abs-timestamps span { color: #666; }
+    .vc-abs-timestamps .active-ts { color: #aaa; }
+
+    /* ── FRAME CAPTURES STRIP ── */
+    .frames-strip {
+      background: #141414; border-top: 1px solid #333;
+      padding: 4px 6px;
+      display: flex; gap: 4px; overflow-x: auto;
+      flex-shrink: 0; min-height: 50px; align-items: center;
+    }
+    .frames-strip::-webkit-scrollbar { height: 3px; }
+    .frames-strip::-webkit-scrollbar-thumb { background: #444; border-radius: 2px; }
+    .frame-thumb-img {
+      width: 72px; height: 40px; flex-shrink: 0; object-fit: cover;
+      border: 1px solid #444; border-radius: 2px; cursor: pointer;
+      transition: border-color .15s;
+    }
+    .frame-thumb-img:hover { border-color: var(--accent); }
+    .frames-empty-msg { font-family: var(--font-hud); font-size: 10px; color: #444; letter-spacing: 0.5px; }
+
+    /* ── MODALS ── */
+    .modal-content { background: #2a2a2a !important; border: 1px solid #555 !important; border-radius: 6px !important; color: #ccc !important; }
+    .modal-header { background: #222 !important; border-bottom: 1px solid #444 !important; padding: 12px 16px !important; }
+    .modal-title { font-family: var(--font-display) !important; font-size: 15px !important; font-weight: 700 !important; letter-spacing: 1px !important; text-transform: uppercase !important; color: #ddd !important; }
+    .modal-body { padding: 16px !important; }
+    .modal-footer { border-top: 1px solid #444 !important; padding: 10px 16px !important; }
+    .btn-close { filter: invert(1) opacity(.5); }
+    .modal-label { font-family: var(--font-hud); font-size: 10px; text-transform: uppercase; letter-spacing: 1px; color: #777; display: block; margin-bottom: 5px; }
+    .modal-input { background: #1a1a1a !important; border: 1px solid #444 !important; color: #ccc !important; border-radius: 3px !important; padding: 7px 10px !important; font-family: var(--font-hud) !important; font-size: 12px !important; width: 100%; transition: border-color .2s; }
+    .modal-input:focus { border-color: var(--accent) !important; outline: none !important; }
+    .modal-btn { display: inline-flex; align-items: center; gap: 6px; padding: 7px 16px; border-radius: 3px; font-family: var(--font-hud); font-size: 11px; text-transform: uppercase; letter-spacing: 0.5px; cursor: pointer; transition: all .2s; border: 1px solid; }
+    .modal-btn.cancel { background: transparent; border-color: #555; color: #888; }
+    .modal-btn.cancel:hover { border-color: #777; color: #bbb; }
+    .modal-btn.confirm { background: var(--accent); border-color: var(--accent); color: #000; font-weight: 700; }
+    .modal-btn.confirm:hover { background: #33b8ff; }
+    .format-pills { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 8px; }
+    .format-pill { font-family: var(--font-hud); font-size: 9px; text-transform: uppercase; padding: 2px 6px; border-radius: 2px; border: 1px solid; letter-spacing: 0.5px; }
+    .fp-video { color: var(--accent); border-color: rgba(0,160,224,0.4); background: rgba(0,160,224,0.1); }
+    .fp-drone { color: #aa88ff; border-color: rgba(170,136,255,0.4); background: rgba(170,136,255,0.1); }
+
+    /* ── SCROLLBAR ── */
+    ::-webkit-scrollbar { width: 5px; height: 5px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: #444; border-radius: 2px; }
+    ::-webkit-scrollbar-thumb:hover { background: #666; }
+
+    /* ── STATUS BAR ── */
+    .status-bar {
+      height: 20px; background: #1a1a1a; border-top: 1px solid #333;
+      display: flex; align-items: center; padding: 0 8px; gap: 12px;
+      font-family: var(--font-hud); font-size: 9px; color: #555;
+      flex-shrink: 0; letter-spacing: 0.3px;
+    }
+    .status-bar .sb-item { display: flex; align-items: center; gap: 4px; }
+    .status-bar .sb-active { color: #0a8a0a; }
+    .status-bar .sb-live { color: #cc2200; animation: blink 1s infinite; }
+    @keyframes blink { 0%,100%{opacity:1} 50%{opacity:.4} }
+    .status-bar .sb-sep { color: #333; }
+
+    /* ── RESIZE HANDLE ── */
+    .resize-handle {
+      width: 4px; background: #333; cursor: col-resize; flex-shrink: 0;
+      transition: background .15s;
+    }
+    .resize-handle:hover { background: var(--accent); }
+
+    /* ── NOTIFICATION TOASTS ── */
+    .toast-container {
+      position: fixed; top: 60px; right: 16px; z-index: 9999;
+      display: flex; flex-direction: column; gap: 6px;
+    }
+    .toast-msg {
+      background: #2a2a2a; border: 1px solid #555; border-radius: 4px;
+      padding: 8px 14px; font-family: var(--font-hud); font-size: 11px;
+      color: #ccc; display: flex; align-items: center; gap: 8px;
+      animation: slideIn .2s ease; max-width: 280px;
+    }
+    .toast-msg.success { border-left: 3px solid #00cc66; }
+    .toast-msg.warning { border-left: 3px solid #ffaa00; }
+    .toast-msg.danger  { border-left: 3px solid #cc2200; }
+    .toast-msg.info    { border-left: 3px solid var(--accent); }
+    @keyframes slideIn { from { opacity:0; transform:translateX(20px); } to { opacity:1; transform:translateX(0); } }
+
+    @media (max-width: 900px) {
+      .contents-panel { display: none; }
+      :root { --video-w: 340px; }
+    }
+    @media (max-width: 680px) {
+      .video-panel { display: none; }
+    }
+  </style>
+</head>
+<body>
+<div class="wrapper">
+  {% include 'dashboard/includes/sidebar.html' %}
+  <div class="main-panel">
+    {% include 'dashboard/includes/header.html' %}
+
+    <!-- ══ TOP APPLICATION BAR ══ -->
+    <div class="app-bar">
+      <span class="app-title"><i class="fas fa-satellite-dish" style="color:var(--accent);margin-right:6px;"></i>KDF GEOINT — FMV ANALYSIS</span>
+      <div class="app-bar-tabs">
+        <div class="app-tab">Project</div>
+        <div class="app-tab">Data</div>
+        <div class="app-tab">Analysis</div>
+        <div class="app-tab">Imagery</div>
+        <div class="app-tab">Disseminate</div>
+        <div class="app-tab">View</div>
+        <div class="app-tab">Time</div>
+        <div class="app-tab active"><i class="fas fa-film"></i> Standalone Video</div>
+        <div class="app-tab">Player</div>
+        <div class="app-tab">Object Tracking</div>
+        <div class="app-tab">Link Chart</div>
+      </div>
+    </div>
+
+    <!-- ══ RIBBON ══ -->
+    <div class="ribbon">
+      <!-- Source selector -->
+      <div class="ribbon-group">
+        <div class="ribbon-btns">
+          <div class="source-ribbon-wrap">
+            <label>Video Source</label>
+            <select class="source-ribbon-select" id="videoSource" onchange="loadVideoSource()">
+              <option value="">— Select source —</option>
+              <option value="upload">📁 Upload Video / Drone Feed</option>
+              <option value="url">🔗 Load from URL</option>
+              <option value="live">📡 Live Stream (Camera)</option>
+              {% for incident in incidents %}
+                {% if incident.image %}
+                  <option value="incident_{{ incident.id }}">📌 {{ incident.event_type.name }} — {{ incident.date }}</option>
+                {% endif %}
+              {% endfor %}
+            </select>
+          </div>
+        </div>
+        <div class="ribbon-group-label">Source</div>
+      </div>
+
+      <!-- Navigate group -->
+      <div class="ribbon-group">
+        <div class="ribbon-btns">
+          <button class="rb active" title="Explore/Pan map"><i class="fas fa-hand-paper"></i><span>Explore</span></button>
+          <button class="rb" onclick="fitMapToPath()" title="Zoom to path extent"><i class="fas fa-expand-arrows-alt"></i><span>Zoom Frame</span></button>
+          <button class="rb" onclick="toggleZoomToVideo()" title="Zoom to video footprint"><i class="fas fa-video"></i><span>Zoom Video</span></button>
+        </div>
+        <div class="ribbon-group-label">Navigate</div>
+      </div>
+
+      <!-- Metadata -->
+      <div class="ribbon-group">
+        <div class="ribbon-btns">
+          <button class="rb" onclick="showMetadataPanel()" title="Display video metadata"><i class="fas fa-info-circle"></i><span>Display Metadata</span></button>
+          <button class="rb" onclick="toggleNorthArrow()" title="Toggle north arrow"><i class="fas fa-compass"></i><span>North Arrow</span></button>
+        </div>
+        <div class="ribbon-group-label">Metadata</div>
+      </div>
+
+      <!-- Graphics -->
+      <div class="ribbon-group">
+        <div class="ribbon-btns">
+          <button class="rb" onclick="toggleAnnotation()" id="annotateRibbonBtn" title="Toggle annotation drawing"><i class="fas fa-draw-polygon"></i><span>Annotate</span></button>
+          <button class="rb" onclick="captureFrame()" title="Capture current frame"><i class="fas fa-camera"></i><span>Capture</span></button>
+          <button class="rb" id="displayVMTI" onclick="toggleVMTI()" title="Display video moving target indicators"><i class="fas fa-crosshairs"></i><span>Display VMTI</span></button>
+          <div style="display:flex;flex-direction:column;gap:2px;">
+            <button class="rb-sm" onclick="toggleAnnotation()" id="annotateSmBtn"><i class="fas fa-pencil-alt"></i> Display Annotations</button>
+            <button class="rb-sm" onclick="clearAnnotations()"><i class="fas fa-eraser"></i> Clear Annotations</button>
+          </div>
+        </div>
+        <div class="ribbon-group-label">Graphics</div>
+      </div>
+
+      <!-- Enhancement -->
+      <div class="ribbon-group">
+        <div class="ribbon-btns">
+          <div style="display:flex;flex-direction:column;gap:3px;">
+            <div class="ribbon-btns" style="gap:3px;">
+              <button class="rb-sm" onclick="toggleInvertColor()"><i class="fas fa-adjust"></i> Invert Color</button>
+              <button class="rb-sm" onclick="excludeWB()"><i class="fas fa-slash"></i> Exclude WB</button>
+            </div>
+            <div style="display:flex;align-items:center;gap:6px;">
+              <span style="font-size:9px;color:#888;">Brightness</span>
+              <input type="range" min="50" max="150" value="100" id="ribbonBrightness" style="width:70px;accent-color:var(--accent);" oninput="applyFilters()">
+              <span style="font-size:9px;color:#888;">Contrast</span>
+              <input type="range" min="50" max="200" value="100" id="ribbonContrast" style="width:70px;accent-color:var(--accent);" oninput="applyFilters()">
+            </div>
+          </div>
+        </div>
+        <div class="ribbon-group-label">Enhancement</div>
+      </div>
+
+      <!-- Record/Export -->
+      <div class="ribbon-group" style="border-right:none;">
+        <div class="ribbon-btns">
+          <button class="rb" id="recordBtn" onclick="startRecording()" title="Record video stream"><i class="fas fa-circle" style="color:#cc4444;"></i><span>Record</span></button>
+          <button class="rb" onclick="exportAnalysis()" title="Export analysis JSON"><i class="fas fa-download"></i><span>Export</span></button>
+          <button class="rb" onclick="exportPathGPX()" title="Export flight path as GPX"><i class="fas fa-route"></i><span>GPX</span></button>
+        </div>
+        <div class="ribbon-group-label">Output</div>
+      </div>
+    </div>
+
+    <!-- ══ WORKSPACE ══ -->
+    <div class="workspace">
+
+      <!-- LEFT: Contents / Layer Tree -->
+      <div class="contents-panel" id="contentsPanel">
+        <div class="contents-hdr">
+          <i class="fas fa-layer-group" style="font-size:11px;color:#555;"></i>
+          <h6>Contents</h6>
+          <div style="margin-left:auto;display:flex;gap:4px;">
+            <span style="font-size:11px;color:#777;cursor:pointer;" onclick="toggleContentsPanel()" title="Collapse panel"><i class="fas fa-times"></i></span>
+          </div>
+        </div>
+        <div class="contents-search">
+          <input type="text" placeholder="Search layers…" id="layerSearch" oninput="filterLayers(this.value)">
+          <span style="font-size:11px;color:#888;cursor:pointer;padding:3px 4px;" title="Search"><i class="fas fa-search"></i></span>
+        </div>
+        <div class="layer-tools">
+          <button class="layer-tool-btn" title="Filter layers"><i class="fas fa-filter"></i></button>
+          <button class="layer-tool-btn" title="Expand all" onclick="expandAllGroups()"><i class="fas fa-angle-double-down"></i></button>
+          <button class="layer-tool-btn" title="Collapse all" onclick="collapseAllGroups()"><i class="fas fa-angle-double-up"></i></button>
+          <button class="layer-tool-btn" title="Add layer" onclick="$('#uploadVideoModal').modal('show')"><i class="fas fa-plus"></i></button>
+        </div>
+        <div class="layer-tree" id="layerTree">
+
+          <!-- Drawing Order section -->
+          <div class="tree-section-label">Drawing Order</div>
+
+          <!-- World Imagery -->
+          <div class="tree-item" id="li-worldimg">
+            <input type="checkbox" checked onchange="toggleBaseLayer('worldimg',this.checked)">
+            <i class="fas fa-globe-africa tree-icon"></i>
+            <span>World Imagery (Wayback)</span>
+          </div>
+
+          <!-- Embassies CSV -->
+          <div class="tree-item">
+            <input type="checkbox">
+            <i class="fas fa-table tree-icon"></i>
+            <span>Embassies_XY.csv</span>
+          </div>
+
+          <div class="tree-separator"></div>
+          <div class="tree-section-label">Results &amp; Analysis</div>
+
+          <div class="tree-item">
+            <input type="checkbox" checked>
+            <i class="fas fa-atom tree-icon" style="color:#6699ff;"></i>
+            <span>NER results</span>
+          </div>
+          <div class="tree-item">
+            <input type="checkbox" checked>
+            <i class="fas fa-satellite tree-icon" style="color:#6699ff;"></i>
+            <span>World Imagery</span>
+          </div>
+
+          <div class="tree-separator"></div>
+          <div class="tree-section-label">Standalone Tables</div>
+
+          <div class="tree-item">
+            <input type="checkbox">
+            <i class="fas fa-users tree-icon" style="color:#888;"></i>
+            <span>MilitaryGroups</span>
+          </div>
+          <div class="tree-item">
+            <input type="checkbox">
+            <i class="fas fa-list tree-icon" style="color:#888;"></i>
+            <span>installationsubtypes</span>
+          </div>
+
+          <div class="tree-separator"></div>
+          <div class="tree-section-label">Link Charts</div>
+          <div class="tree-item">
+            <input type="checkbox">
+            <i class="fas fa-project-diagram tree-icon" style="color:#888;"></i>
+            <span>Link Charts</span>
+          </div>
+
+          <div class="tree-separator"></div>
+
+          <!-- Standalone Videos group -->
+          <div class="tree-section">
+            <div class="tree-group-hdr active" onclick="toggleGroup('sgVideos',this)">
+              <span class="tree-toggle open">▶</span>
+              <i class="fas fa-film tree-icon tree-video-icon"></i>
+              <strong>Standalone Videos</strong>
+            </div>
+            <div class="tree-children" id="sgVideos">
+
+              <!-- Berkeley_MUX_20mbps -->
+              <div class="tree-section">
+                <div class="tree-group-hdr" onclick="toggleGroup('sgBerkeley',this)">
+                  <span class="tree-toggle open">▶</span>
+                  <input type="checkbox" checked onclick="e=>e.stopPropagation()">
+                  <i class="fas fa-video tree-icon tree-video-icon"></i>
+                  <span>Berkeley_MUX_20mbps</span>
+                </div>
+                <div class="tree-children" id="sgBerkeley">
+                  <div class="tree-item"><input type="checkbox" checked><i class="fas fa-dot-circle tree-icon"></i><span>Frame Center</span></div>
+                  <div class="tree-item"><input type="checkbox" checked><i class="fas fa-border-none tree-icon"></i><span>Frame Outline</span></div>
+                  <div class="tree-item"><input type="checkbox" checked><i class="fas fa-route tree-icon"></i><span>Platform Trail</span></div>
+                  <div class="tree-item"><input type="checkbox" checked><i class="fas fa-map-marker-alt tree-icon"></i><span>Platform Position</span></div>
+                </div>
+              </div>
+
+              <!-- CheyenneVAhospital — ACTIVE -->
+              <div class="tree-section">
+                <div class="tree-group-hdr active" onclick="toggleGroup('sgCheyVA',this);activateVideoLayer('CheyenneVAhospital')">
+                  <span class="tree-toggle open">▶</span>
+                  <input type="checkbox" checked onclick="e=>e.stopPropagation()">
+                  <i class="fas fa-video tree-icon" style="color:var(--accent);"></i>
+                  <span id="li-CheyenneVAhospital" style="color:var(--accent);">CheyenneVAhospital</span>
+                </div>
+                <div class="tree-children" id="sgCheyVA">
+                  <div class="tree-item active"><input type="checkbox" checked><i class="fas fa-dot-circle tree-icon"></i><span>Frame Center</span></div>
+                  <div class="tree-item active"><input type="checkbox" checked><i class="fas fa-border-none tree-icon"></i><span>Frame Outline</span></div>
+                  <div class="tree-item active"><input type="checkbox" checked><i class="fas fa-route tree-icon"></i><span>Platform Trail</span></div>
+                  <div class="tree-item active"><input type="checkbox" checked><i class="fas fa-map-marker-alt tree-icon"></i><span>Platform Position</span></div>
+                </div>
+              </div>
+
+              <!-- Cheyenne -->
+              <div class="tree-section">
+                <div class="tree-group-hdr" onclick="toggleGroup('sgChey',this)">
+                  <span class="tree-toggle open">▶</span>
+                  <input type="checkbox" checked onclick="e=>e.stopPropagation()">
+                  <i class="fas fa-video tree-icon tree-video-icon"></i>
+                  <span>Cheyenne</span>
+                </div>
+                <div class="tree-children" id="sgChey">
+                  <div class="tree-item"><input type="checkbox" checked><i class="fas fa-dot-circle tree-icon"></i><span>Frame Center</span></div>
+                  <div class="tree-item"><input type="checkbox" checked><i class="fas fa-border-none tree-icon"></i><span>Frame Outline</span></div>
+                  <div class="tree-item"><input type="checkbox" checked><i class="fas fa-route tree-icon"></i><span>Platform Trail</span></div>
+                  <div class="tree-item"><input type="checkbox" checked><i class="fas fa-map-marker-alt tree-icon"></i><span>Platform Position</span></div>
+                </div>
+              </div>
+
+              <!-- Berkeley_MUX_20mbps (2nd) -->
+              <div class="tree-section">
+                <div class="tree-group-hdr" onclick="toggleGroup('sgBerkeley2',this)">
+                  <span class="tree-toggle open">▶</span>
+                  <input type="checkbox" checked onclick="e=>e.stopPropagation()">
+                  <i class="fas fa-video tree-icon tree-video-icon"></i>
+                  <span>Berkeley_MUX_20mbps</span>
+                </div>
+                <div class="tree-children" id="sgBerkeley2">
+                  <div class="tree-item"><input type="checkbox" checked><i class="fas fa-dot-circle tree-icon"></i><span>Frame Center</span></div>
+                  <div class="tree-item"><input type="checkbox" checked><i class="fas fa-border-none tree-icon"></i><span>Frame Outline</span></div>
+                  <div class="tree-item"><input type="checkbox" checked><i class="fas fa-route tree-icon"></i><span>Platform Trail</span></div>
+                  <div class="tree-item"><input type="checkbox" checked><i class="fas fa-map-marker-alt tree-icon"></i><span>Platform Position</span></div>
+                </div>
+              </div>
+
+            </div><!-- /sgVideos -->
+          </div>
+
+        </div><!-- /layer-tree -->
+      </div><!-- /contents-panel -->
+
+      <!-- RESIZE HANDLE -->
+      <div class="resize-handle" id="leftResizer"></div>
+
+      <!-- CENTER: Map Area -->
+      <div class="map-area">
+        <div class="map-tabs">
+          <div class="map-tab active"><i class="fas fa-map" style="font-size:9px;"></i> Map <span class="tab-x">×</span></div>
+          <div class="map-tab">Scene1 <span class="tab-x">×</span></div>
+          <div class="map-tab">Link Chart <span class="tab-x">×</span></div>
+          <div class="map-tab">New Notebook <span class="tab-x">×</span></div>
+          <div class="map-tab">New Notebook (6) <span class="tab-x">×</span></div>
+          <div class="map-tab">New Notebook (7) <span class="tab-x">×</span></div>
+          <div class="map-tab-new" title="New tab">+</div>
+        </div>
+        <div id="fmvMap" style="flex:1; position:relative;"></div>
+        <div class="map-status-bar">
+          <span class="sb-item"><i class="fas fa-mouse-pointer" style="font-size:9px;"></i> <span id="mapCoords" class="map-coord-display">104.7852394°W 41.1484694°N</span></span>
+          <span class="sb-item"><i class="fas fa-layer-group" style="font-size:9px;"></i> Selected Features: <span id="selectedCount">0</span></span>
+          <span class="map-scale-display" id="scaleDisplay">1:1,773</span>
+        </div>
+      </div>
+
+      <!-- RESIZE HANDLE -->
+      <div class="resize-handle" id="rightResizer"></div>
+
+      <!-- RIGHT: Video Panel -->
+      <div class="video-panel" id="videoPanel">
+
+        <div class="vpanel-hdr">
+          <span style="font-size:9px;color:#666;padding:0 6px;">CheyenneVAhospital</span>
+          <span class="vpanel-title"></span>
+          <span id="livePill" style="display:none;font-family:var(--font-hud);font-size:9px;color:#cc2200;animation:blink 1s infinite;padding:0 6px;">● LIVE</span>
+          <span class="vpanel-close" onclick="$('#videoPanel').fadeOut()">×</span>
+        </div>
+
+        <!-- Video toolbar -->
+        <div class="vpanel-toolbar">
+          <button class="vt-btn active" title="Record"><i class="fas fa-circle" style="color:#cc2200;font-size:8px;"></i></button>
+          <div class="vt-sep"></div>
+          <button class="vt-btn" onclick="fitMapToPath()" title="Zoom to video extent"><i class="fas fa-expand-arrows-alt"></i></button>
+          <button class="vt-btn" title="Sync map to video"><i class="fas fa-sync-alt"></i></button>
+          <button class="vt-btn" onclick="captureFrame()" title="Capture frame"><i class="fas fa-camera"></i></button>
+          <button class="vt-btn" onclick="toggleAnnotation()" id="vt-annotate" title="Annotate"><i class="fas fa-draw-polygon"></i></button>
+          <div class="vt-sep"></div>
+          <button class="vt-btn" onclick="toggleMeasurement('distance')" id="vt-measure" title="Measure distance"><i class="fas fa-ruler"></i></button>
+          <button class="vt-btn" onclick="toggleMeasurement('area')" id="vt-area" title="Measure area"><i class="fas fa-vector-square"></i></button>
+          <div class="vt-sep"></div>
+          <button class="vt-btn" onclick="applyZoom(150)" title="Zoom in"><i class="fas fa-search-plus"></i></button>
+          <button class="vt-btn" onclick="applyZoom(100)" title="Reset zoom"><i class="fas fa-search"></i></button>
+          <button class="vt-btn" onclick="toggleInvertColor()" title="Invert color"><i class="fas fa-adjust"></i></button>
+          <div class="vt-sep"></div>
+          <button class="vt-btn" onclick="startRecording()" id="vt-record" title="Record screen"><i class="fas fa-record-vinyl" style="color:#cc8888;"></i></button>
+          <button class="vt-btn" onclick="toggleFullscreen()" title="Fullscreen"><i class="fas fa-expand"></i></button>
+        </div>
+
+        <!-- Video viewport with military HUD -->
+        <div class="video-viewport" id="videoWrapper">
+          <video id="fmvVideo" playsinline crossorigin="anonymous" style="object-fit:cover;"></video>
+          <canvas id="annotationCanvas"></canvas>
+
+          <!-- MILITARY TELEMETRY HUD OVERLAY -->
+          <div class="hud-overlay" id="hudOverlay">
+
+            <!-- Top-left: Date/Time -->
+            <div class="hud-tl">
+              <div class="hud-date" id="hudDate">19SEP2012</div>
+              <div class="hud-time" id="hudTime">14:43:34</div>
+              <div class="hud-utc" id="hudUTC">UTC-6.0</div>
+            </div>
+
+            <!-- Top-center: Sensor modes -->
+            <div class="hud-tc">
+              <span class="hud-mode" id="hudMode1">AUTO</span>
+              <span class="hud-sensor-id" id="hudSensorL">SPA</span>
+              <span class="hud-sensor-id" id="hudSensorR">EDW</span>
+              <span class="hud-mode" id="hudMode2">AUTO</span>
+              <span class="hud-sensor-id" id="hudFOV">50</span>
+            </div>
+
+            <!-- Left: range scale -->
+            <div class="hud-left-scale">
+              <div class="hud-scale-mark">02</div>
+              <div class="hud-scale-mark">03</div>
+              <div class="hud-scale-mark">04</div>
+            </div>
+
+            <!-- Right: LOS / slant range -->
+            <div class="hud-right">
+              <div class="hud-off" id="hudLOSMode">OFF</div>
+              <div class="hud-off" id="hudIRMode">NONE</div>
+              <div style="margin-top:8px;" id="hudSlantRange">1.0NM</div>
+            </div>
+
+            <!-- Crosshair -->
+            <div class="hud-crosshair"></div>
+            <div class="hud-crosshair-ring"></div>
+
+            <!-- Bottom-left: Aircraft position -->
+            <div class="hud-bl">
+              <div class="hud-label">ACFT</div>
+              <div class="hud-coords" id="hudAcftLat">41.15767N</div>
+              <div class="hud-coords" id="hudAcftLon">104.77415W</div>
+              <div style="margin-top:3px;">
+                <span id="hudBearing" style="margin-right:8px;">300</span>
+                <span class="hud-alt" id="hudAlt">9668FT</span>
+              </div>
+            </div>
+
+            <!-- Bottom-center -->
+            <div class="hud-bc">
+              <div class="hud-bc-item">
+                <span class="val" id="hudGS">26</span>
+                <span class="lbl">GS</span>
+              </div>
+              <div class="hud-bc-item">
+                <span class="val" id="hudMSL">29 30</span>
+                <span class="lbl">MSL</span>
+              </div>
+              <div class="hud-bc-item">
+                <span class="val" id="hudHdg">223</span>
+                <span class="lbl">HDG</span>
+              </div>
+            </div>
+
+            <!-- Bottom-right: Sensor data -->
+            <div class="hud-br">
+              <div class="hud-amber" id="hudSensorMode">1GT</div>
+              <div class="hud-off" id="hudSensorAlt">LOS 104</div>
+              <div class="hud-coords" id="hudSensorCoord">786020W</div>
+            </div>
+
+          </div>
+          <!-- /HUD overlay -->
+
+          <!-- No-video empty state -->
+          <div class="video-empty" id="videoEmpty">
+            <i class="fas fa-satellite-dish"></i>
+            <p>NO FEED LOADED<br><small style="font-size:9px;color:#333;">SELECT SOURCE TO BEGIN<br>MP4 · WebM · TS · MTS · M2TS</small></p>
+          </div>
+
+          <!-- Transmux overlay -->
+          <div class="transmux-overlay" id="transmuxOverlay">
+            <div class="transmux-spinner"></div>
+            <div class="transmux-title">Processing Drone Feed</div>
+            <div class="transmux-sub" id="transmuxStatus">Parsing transport stream…</div>
+            <div class="transmux-bar-wrap"><div class="transmux-bar" id="transmuxBar"></div></div>
+          </div>
+        </div>
+        <!-- /video-viewport -->
+
+        <!-- Timeline / playback controls -->
+        <div class="vc-timeline">
+          <!-- Absolute timestamps (ArcGIS style) -->
+          <div class="vc-timestamps">
+            <span id="vcAbsStart">2012-09-19 20:43:33.849Z</span>
+            <span id="vcAbsMid">0:00:21.521</span>
+            <span id="vcAbsEnd">0:00:43.042</span>
+          </div>
+
+          <!-- Track bar -->
+          <div class="vc-track-wrap" id="trackWrap" onclick="seekFromClick(event)">
+            <div class="vc-track-bg"></div>
+            <div class="vc-track-fill" id="vcTrackFill" style="width:0%;"></div>
+            <div class="vc-thumb" id="vcThumb" style="left:0%;"></div>
+            <input type="range" class="vc-track-range" id="videoProgress" min="0" max="100" value="0" oninput="seekVideo(this.value)">
+          </div>
+
+          <!-- Relative time ticks -->
+          <div class="vc-timestamps">
+            <span>0:00.000</span>
+            <span id="vcMidTime"></span>
+            <span id="vcEndTime"></span>
+          </div>
+
+          <!-- Controls -->
+          <div class="vc-controls-row">
+            <button class="vc-btn" onclick="videoControl('start')" title="Go to start"><i class="fas fa-fast-backward"></i></button>
+            <button class="vc-btn" onclick="videoControl('backward')" title="−5s"><i class="fas fa-step-backward"></i></button>
+            <button class="vc-btn-lg play" id="playPauseBtn" onclick="videoControl('play')"><i class="fas fa-play"></i></button>
+            <button class="vc-btn" onclick="videoControl('forward')" title="+5s"><i class="fas fa-step-forward"></i></button>
+            <button class="vc-btn" onclick="videoControl('end')" title="Go to end"><i class="fas fa-fast-forward"></i></button>
+
+            <div class="vc-rate-btns" style="margin-left:6px;">
+              <button class="vc-rate" onclick="setRate(0.125)">1/8</button>
+              <button class="vc-rate" onclick="setRate(0.25)">1/4</button>
+              <button class="vc-rate" onclick="setRate(0.5)">1/2</button>
+              <button class="vc-rate active" id="rate1x" onclick="setRate(1)">1</button>
+              <button class="vc-rate" onclick="setRate(2)">2</button>
+              <button class="vc-rate" onclick="setRate(4)">4</button>
+              <button class="vc-rate" onclick="setRate(8)">8</button>
+            </div>
+
+            <div class="vc-time-display" id="videoTime">00:35.836 / 01:04.564</div>
+          </div>
+
+          <!-- Abs timestamps bottom row -->
+          <div class="vc-abs-timestamps">
+            <span class="active-ts" id="vcCurAbsTime">2012-09-19 20:42:57.502Z</span>
+            <span id="vcEndAbsTime">2012-09-19 20:44:02.066Z</span>
+          </div>
+        </div>
+        <!-- /vc-timeline -->
+
+        <!-- Captured frames strip -->
+        <div class="frames-strip" id="frameCaptureList">
+          <span class="frames-empty-msg" id="framesEmptyMsg">No frames captured</span>
+        </div>
+
+      </div><!-- /video-panel -->
+    </div><!-- /workspace -->
+
+    <!-- Bottom status bar -->
+    <div class="status-bar">
+      <div class="sb-item"><span id="sbStatus" class="sb-active">READY</span></div>
+      <span class="sb-sep">|</span>
+      <div class="sb-item"><i class="fas fa-film" style="font-size:8px;"></i> <span id="sbVideoInfo">No feed loaded</span></div>
+      <span class="sb-sep">|</span>
+      <div class="sb-item"><i class="fas fa-map-marker-alt" style="font-size:8px;"></i> <span id="sbTelSource">Telemetry: None</span></div>
+      <span class="sb-sep">|</span>
+      <div class="sb-item"><span id="sbWaypoints">0 waypoints</span></div>
+      <span class="sb-sep" style="margin-left:auto;">|</span>
+      <div class="sb-item"><span>KDF GEOINT OPS · RESTRICTED</span></div>
+    </div>
+
+  </div><!-- /main-panel -->
+</div><!-- /wrapper -->
+
+<!-- Upload Modal -->
+<div class="modal fade" id="uploadVideoModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title"><i class="fas fa-film" style="color:var(--accent);margin-right:8px;"></i>Load Video Feed</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body" style="display:flex;flex-direction:column;gap:14px;">
+        <div>
+          <label class="modal-label">Video File</label>
+          <div class="format-pills">
+            <span class="format-pill fp-video">MP4</span>
+            <span class="format-pill fp-video">WebM</span>
+            <span class="format-pill fp-video">MOV</span>
+            <span class="format-pill fp-drone">TS</span>
+            <span class="format-pill fp-drone">MTS</span>
+            <span class="format-pill fp-drone">M2TS</span>
+          </div>
+          <input type="file" class="modal-input" id="videoFileInput"
+            accept="video/*,.ts,.mts,.m2ts,.mpeg,.mpg,.m2v,.trp,.tp,.m4v,.3gp,.ogv,.flv,.wmv"
+            onchange="onVideoFileSelected(this)">
+        </div>
+        <div>
+          <label class="modal-label">GPS Telemetry <span style="color:#555;">(Optional — .srt .gpx .kml .csv)</span></label>
+          <input type="file" class="modal-input" id="telemetryFileInput"
+            accept=".srt,.gpx,.kml,.csv,.txt"
+            onchange="onTelemetryFileSelected(this)">
+          <small style="color:#555;margin-top:4px;display:block;font-size:10px;">DJI drones: use .SRT sidecar file</small>
+        </div>
+        <div>
+          <label class="modal-label">Recording Location (fallback if no GPS file)</label>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+            <input type="number" class="modal-input" id="recordingLat" placeholder="Latitude" step="0.0001">
+            <input type="number" class="modal-input" id="recordingLon" placeholder="Longitude" step="0.0001">
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer" style="display:flex;gap:8px;justify-content:flex-end;">
+        <button class="modal-btn cancel" data-bs-dismiss="modal">Cancel</button>
+        <button class="modal-btn confirm" onclick="confirmVideoUpload()"><i class="fas fa-play" style="margin-right:4px;"></i>Load & Play</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Toast container -->
+<div class="toast-container" id="toastContainer"></div>
+
+<!-- Scripts -->
+<script src="{% static 'kaiadmin-lite-1.2.0/assets/js/core/jquery-3.7.1.min.js' %}"></script>
+<script src="{% static 'kaiadmin-lite-1.2.0/assets/js/core/popper.min.js' %}"></script>
+<script src="{% static 'kaiadmin-lite-1.2.0/assets/js/core/bootstrap.min.js' %}"></script>
+<script src="{% static 'kaiadmin-lite-1.2.0/assets/js/plugin/jquery-scrollbar/jquery.scrollbar.min.js' %}"></script>
+<script src="{% static 'kaiadmin-lite-1.2.0/assets/js/kaiadmin.min.js' %}"></script>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/mux.js@6.3.0/dist/mux.js"></script>
+
+<script>
+/* ════════════════════════════════════════════════════
+   STATE
+════════════════════════════════════════════════════ */
+let fmvMap, videoMarker, video, canvas, ctx;
+let isAnnotating = false, annotations = [], currentAnnotation = [];
+let capturedFrames = [], frameCount = 0;
+let isRecording = false, mediaRecorder, recordedChunks = [];
+let measurementMode = null;
+let invertColor = false;
+let vmtiEnabled = false;
+
+let videoPath     = [];
+let pathPolyline  = null;
+let pathTraced    = null;
+let startMarker   = null;
+let endMarker     = null;
+let currentDotLayer = null;
+let footprintPolygon = null;
+let frameCenterMarker = null;
+let recordingLocation = null;
+let telemetrySource   = 'none';
+
+let liveStream     = null;
+let liveStreamGPSWatch = null;
+let liveStreamLocation = null;
+
+let mediaSource  = null;
+let sourceBuffer = null;
+let transmuxer   = null;
+
+// HUD simulation state
+let hudInterval    = null;
+let hudBaseLat     = 41.15767;
+let hudBaseLon     = -104.77415;
+let hudBaseAlt     = 9668;
+let hudBaseHdg     = 223;
+let hudBaseTime    = new Date('2012-09-19T14:43:33');
+
+/* ════════════════════════════════════════════════════
+   INIT
+════════════════════════════════════════════════════ */
+$(document).ready(function () {
+  video  = document.getElementById('fmvVideo');
+  canvas = document.getElementById('annotationCanvas');
+  ctx    = canvas.getContext('2d');
+
+  initMap();
+  initHUDClock();
+  initResizers();
+
+  video.addEventListener('loadedmetadata', onVideoLoaded);
+  video.addEventListener('timeupdate', onTimeUpdate);
+  video.addEventListener('error', () => {
+    notify('Video error: ' + (video.error ? `Code ${video.error.code}` : 'Unknown'), 'danger');
+    document.getElementById('sbStatus').textContent = 'ERROR';
+  });
+  window.addEventListener('resize', () => { syncCanvas(); if(fmvMap) fmvMap.invalidateSize(); });
+
+  canvas.addEventListener('mousedown', startAnnotation);
+  canvas.addEventListener('mousemove', drawAnnotation);
+  canvas.addEventListener('mouseup',   endAnnotation);
+  canvas.addEventListener('touchstart', e => startAnnotation(e.touches[0]), { passive:true });
+  canvas.addEventListener('touchmove',  e => { drawAnnotation(e.touches[0]); e.preventDefault(); }, { passive:false });
+  canvas.addEventListener('touchend',   endAnnotation);
+
+  setTimeout(() => fmvMap.invalidateSize(), 200);
+});
+
+/* ════════════════════════════════════════════════════
+   MAP
+════════════════════════════════════════════════════ */
+function initMap() {
+  fmvMap = L.map('fmvMap', { minZoom:2, maxZoom:22, zoomControl:true, attributionControl:true })
+             .setView([41.1484, -104.7852], 15);
+
+  const sat    = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', { attribution:'© Esri', maxZoom:22 });
+  const satLbl = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}', { maxZoom:22 });
+  const satFull = L.layerGroup([sat, satLbl]);
+  const street = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}', { attribution:'© Esri' });
+  const topo   = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Topo_Map/MapServer/tile/{z}/{y}/{x}', { attribution:'© Esri' });
+  const dark   = L.tileLayer('https://tiles.stadiamaps.com/tiles/alidade_smooth_dark/{z}/{x}/{y}.png', { attribution:'© Stadia', maxZoom:20 });
+  satFull.addTo(fmvMap);
+
+  L.control.layers({'🛰 Satellite':satFull,'🗺 Street':street,'🏔 Topo':topo,'🌙 Dark':dark},{},{position:'topleft',collapsed:true}).addTo(fmvMap);
+  L.control.scale({imperial:true,metric:true,position:'bottomleft'}).addTo(fmvMap);
+
+  // Coordinate display
+  fmvMap.on('mousemove', e => {
+    document.getElementById('mapCoords').textContent =
+      `${Math.abs(e.latlng.lng).toFixed(7)}°${e.latlng.lng<0?'W':'E'}  ${Math.abs(e.latlng.lat).toFixed(7)}°${e.latlng.lat<0?'S':'N'}`;
+  });
+  fmvMap.on('click', e => {
+    const {lat, lng} = e.latlng;
+    if (confirm(`Set recording location?\nLAT: ${lat.toFixed(6)}°\nLON: ${lng.toFixed(6)}°`)) {
+      setRecordingLocation(lat, lng);
+      notify('Location set from map', 'success');
+    }
+  });
+  fmvMap.on('contextmenu', e => {
+    const txt = `${e.latlng.lat.toFixed(6)}, ${e.latlng.lng.toFixed(6)}`;
+    if (navigator.clipboard) navigator.clipboard.writeText(txt).then(() => notify('Coords copied: ' + txt, 'info'));
+  });
+
+  // Draw demo footprint for Cheyenne VA
+  drawDemoFootprint();
+
+  // Demo path marker
+  videoMarker = L.marker([41.1484, -104.7852], { icon: droneIcon(true) }).addTo(fmvMap);
+  videoMarker.bindPopup('<b style="font-family:monospace;font-size:11px;">Platform Position</b><br>Lat: 41.1484°N<br>Lon: 104.7852°W<br>Alt: 9668 ft');
+}
+
+function drawDemoFootprint() {
+  // Red diamond footprint outline matching the screenshot
+  const cx = -104.7852, cy = 41.1484, d = 0.025;
+  const diamond = [
+    [cy + d,  cx],
+    [cy,      cx + d],
+    [cy - d,  cx],
+    [cy,      cx - d],
+  ];
+  footprintPolygon = L.polygon(diamond, {
+    color: '#cc2200', weight: 2.5, fill: false,
+    dashArray: null, opacity: 0.9
+  }).addTo(fmvMap);
+  footprintPolygon.bindPopup('<b style="font-family:monospace;font-size:10px;color:#cc4422;">◆ VIDEO FRAME OUTLINE</b><br>CheyenneVAhospital<br>25/10/2020 → 25/10/2021');
+
+  // Date label at top of diamond
+  L.marker([cy + d + 0.003, cx], {
+    icon: L.divIcon({
+      className: 'footprint-label',
+      html: '<span style="font-family:monospace;font-size:10px;color:#fff;background:rgba(0,0,0,0.6);padding:1px 4px;">25/10/2020 &nbsp; 25/10/2021</span>',
+      iconAnchor: [60, 0]
+    })
+  }).addTo(fmvMap);
+
+  // Target label
+  L.marker([cy + 0.004, cx + 0.002], {
+    icon: L.divIcon({
+      className: 'footprint-label',
+      html: '<div style="font-family:monospace;font-size:10px;color:#fff;text-shadow:1px 1px 2px #000;text-align:center;line-height:1.4;">Cheyenne VA<br>Medical Center</div>',
+      iconAnchor: [50, 0]
+    })
+  }).addTo(fmvMap);
+  L.marker([cy - 0.008, cx - 0.002], {
+    icon: L.divIcon({
+      className: 'footprint-label',
+      html: '<div style="font-family:monospace;font-size:10px;color:#fff;text-shadow:1px 1px 2px #000;text-align:center;line-height:1.4;">Cheyenne VA<br>Medical Center</div>',
+      iconAnchor: [50, 0]
+    })
+  }).addTo(fmvMap);
+
+  // Frame center dot (red triangle like screenshot)
+  frameCenterMarker = L.marker([cy, cx], {
+    icon: L.divIcon({
+      className: '',
+      html: '<div style="width:0;height:0;border-left:7px solid transparent;border-right:7px solid transparent;border-bottom:12px solid #cc2200;filter:drop-shadow(0 0 3px #000);"></div>',
+      iconSize: [14,12], iconAnchor: [7,12]
+    })
+  }).addTo(fmvMap);
+}
+
+function droneIcon(active) {
+  const c = active ? '#00c8ff' : '#00e5a0';
+  return L.divIcon({
+    className: '',
+    html: `<div style="width:14px;height:14px;border-radius:50%;background:${c};border:2px solid #fff;box-shadow:0 0 10px ${c};"></div>`,
+    iconSize:[14,14], iconAnchor:[7,7]
+  });
+}
+
+function toggleBaseLayer(id, checked) {
+  // placeholder — layers managed by Leaflet control
+}
+
+/* ════════════════════════════════════════════════════
+   HUD CLOCK & SIMULATION
+════════════════════════════════════════════════════ */
+function initHUDClock() {
+  hudInterval = setInterval(() => {
+    hudBaseTime = new Date(hudBaseTime.getTime() + 1000);
+    if (!videoPath.length) {
+      updateHUDFromSim();
+    }
+  }, 1000);
+}
+
+function updateHUDFromSim() {
+  const d = hudBaseTime;
+  const months = ['JAN','FEB','MAR','APR','MAY','JUN','JUL','AUG','SEP','OCT','NOV','DEC'];
+  document.getElementById('hudDate').textContent =
+    String(d.getDate()).padStart(2,'0') + months[d.getMonth()] + d.getFullYear();
+  document.getElementById('hudTime').textContent =
+    String(d.getHours()).padStart(2,'0') + ':' +
+    String(d.getMinutes()).padStart(2,'0') + ':' +
+    String(d.getSeconds()).padStart(2,'0');
+
+  // Slight drift for realism
+  hudBaseAlt += (Math.random() - 0.5) * 2;
+  hudBaseHdg  = (hudBaseHdg + (Math.random() - 0.5) * 0.5 + 360) % 360;
+  const lat = hudBaseLat + (Math.random() - 0.5) * 0.0002;
+  const lon = hudBaseLon + (Math.random() - 0.5) * 0.0002;
+
+  document.getElementById('hudAcftLat').textContent = Math.abs(lat).toFixed(5) + (lat>=0?'N':'S');
+  document.getElementById('hudAcftLon').textContent = Math.abs(lon).toFixed(5) + (lon>=0?'E':'W');
+  document.getElementById('hudAlt').textContent     = Math.round(hudBaseAlt) + 'FT';
+  document.getElementById('hudBearing').textContent = Math.round(hudBaseHdg);
+  document.getElementById('hudHdg').textContent     = Math.round(hudBaseHdg);
+
+  // Update map marker
+  if (videoMarker) videoMarker.setLatLng([lat, lon]);
+
+  // Update status bar
+  document.getElementById('sbTelSource').textContent = 'Telemetry: ' + (telemetrySource === 'none' ? 'Simulated' : telemetrySource.toUpperCase());
+}
+
+function updateHUDFromPath() {
+  if (!videoPath.length) return;
+  const t = video.currentTime;
+  let idx = 0;
+  for (let i = 0; i < videoPath.length - 1; i++) {
+    if (videoPath[i].time <= t) idx = i; else break;
+  }
+  const wp = videoPath[idx];
+  let lat = wp.lat, lon = wp.lon;
+  if (idx < videoPath.length - 1) {
+    const nxt = videoPath[idx+1], dt = nxt.time - wp.time, frac = dt > 0 ? Math.min((t - wp.time)/dt,1) : 0;
+    lat = wp.lat + (nxt.lat - wp.lat) * frac;
+    lon = wp.lon + (nxt.lon - wp.lon) * frac;
+  }
+  document.getElementById('hudAcftLat').textContent = Math.abs(lat).toFixed(5) + (lat>=0?'N':'S');
+  document.getElementById('hudAcftLon').textContent = Math.abs(lon).toFixed(5) + (lon>=0?'E':'W');
+  document.getElementById('hudAlt').textContent     = Math.round((wp.alt || 0) * 3.281) + 'FT';
+  document.getElementById('hudBearing').textContent = Math.round(wp.heading || 0);
+  document.getElementById('hudHdg').textContent     = Math.round(wp.heading || 0);
+  if (videoMarker) videoMarker.setLatLng([lat, lon]);
+  if (currentDotLayer) currentDotLayer.setLatLng([lat, lon]);
+  if (pathTraced) {
+    const tc = videoPath.slice(0, idx+1).map(w=>[w.lat,w.lon]);
+    tc.push([lat,lon]);
+    pathTraced.setLatLngs(tc);
+  }
+}
+
+/* ════════════════════════════════════════════════════
+   VIDEO SOURCE
+════════════════════════════════════════════════════ */
+function loadVideoSource() {
+  const src = document.getElementById('videoSource').value;
+  if (!src) return;
+  if (src === 'upload') { $('#uploadVideoModal').modal('show'); }
+  else if (src === 'url') {
+    const url = prompt('Enter direct video URL:');
+    if (!url) return;
+    video.src = url; video.crossOrigin='anonymous'; video.load();
+    video.addEventListener('canplay', function f(){
+      video.removeEventListener('canplay',f);
+      document.getElementById('videoEmpty').style.display='none';
+      document.getElementById('sbStatus').textContent='LOADED';
+      video.play().catch(()=>{});
+    });
+    notify('Loading from URL…', 'info');
+  } else if (src === 'live') { startLiveStream(); }
+  else if (src === 'stop_live') { stopLiveStream(); }
+  else if (src.startsWith('incident_')) {
+    notify('Loading incident feed: ' + src.replace('incident_',''), 'info');
+  }
+}
+
+function onVideoFileSelected(input) {
+  if (!input.files[0]) return;
+  const file = input.files[0];
+  document.getElementById('metaSize') && (document.getElementById('metaSize').textContent = (file.size/1024/1024).toFixed(2)+' MB');
+}
+function onTelemetryFileSelected(input) {}
+
+async function confirmVideoUpload() {
+  const vIn = document.getElementById('videoFileInput');
+  const tIn = document.getElementById('telemetryFileInput');
+  const lat = parseFloat(document.getElementById('recordingLat').value);
+  const lon = parseFloat(document.getElementById('recordingLon').value);
+  if (!vIn.files.length) { notify('Please select a video file','warning'); return; }
+  $('#uploadVideoModal').modal('hide');
+  notify('Loading video…','info');
+  await loadVideoFile(vIn.files[0]);
+  if (tIn.files.length) {
+    const tFile = tIn.files[0];
+    const text  = await readFileAsText(tFile);
+    const ext   = tFile.name.split('.').pop().toLowerCase();
+    if (ext==='srt') parseDJISRT(text)||(text.includes(',')&&parseCSVTelemetry(text));
+    else if (ext==='gpx') parseGPX(text);
+    else if (ext==='kml') parseKML(text);
+    else if (ext==='csv'||ext==='txt') parseCSVTelemetry(text);
+  }
+  if (videoPath.length===0 && !isNaN(lat) && !isNaN(lon)) setRecordingLocation(lat, lon);
+  vIn.value=''; tIn.value='';
+  document.getElementById('recordingLat').value='';
+  document.getElementById('recordingLon').value='';
+}
+
+function readFileAsText(f) {
+  return new Promise((res,rej)=>{ const r=new FileReader(); r.onload=e=>res(e.target.result); r.onerror=rej; r.readAsText(f); });
+}
+
+/* ════════════════════════════════════════════════════
+   VIDEO FILE LOADING
+════════════════════════════════════════════════════ */
+async function loadVideoFile(file) {
+  const ext = file.name.split('.').pop().toLowerCase();
+  const isTS = ['ts','mts','m2ts','trp','tp','mpeg','mpg','m2v'].includes(ext);
+  document.getElementById('sbVideoInfo').textContent = file.name + ' (' + (file.size/1024/1024).toFixed(1)+' MB)';
+  if (isTS) await loadTSWithMuxJS(file);
+  else {
+    const url = URL.createObjectURL(file);
+    video.src = url; video.load();
+    video.addEventListener('canplay', function f(){
+      video.removeEventListener('canplay',f);
+      document.getElementById('videoEmpty').style.display='none';
+      document.getElementById('sbStatus').textContent='LOADED';
+      updateAbsTimestamps();
+      video.play().catch(()=>notify('Click play to start.','info'));
+      notify('Video loaded','success');
+    },{once:true});
+  }
+}
+
+async function loadTSWithMuxJS(file) {
+  if (!window.MediaSource||!MediaSource.isTypeSupported('video/mp4; codecs="avc1.42E01E, mp4a.40.2"')) {
+    video.src=URL.createObjectURL(file); video.load(); video.play(); return;
+  }
+  const overlay=document.getElementById('transmuxOverlay');
+  overlay.classList.add('active');
+  setTransmuxStatus('Reading transport stream…', 5);
+  try {
+    if (mediaSource&&mediaSource.readyState==='open') { try{mediaSource.endOfStream();}catch(e){} }
+    mediaSource=new MediaSource(); video.src=URL.createObjectURL(mediaSource);
+    await new Promise((resolve,reject)=>{
+      mediaSource.addEventListener('sourceopen',async()=>{
+        try {
+          sourceBuffer=mediaSource.addSourceBuffer('video/mp4; codecs="avc1.42E01E, mp4a.40.2"');
+          transmuxer=new muxjs.mp4.Transmuxer({keepOriginalTimestamps:true});
+          let firstSeg=true; const q=[]; let appending=false;
+          function pq(){if(appending||!q.length)return;appending=true;sourceBuffer.appendBuffer(q.shift());}
+          sourceBuffer.addEventListener('updateend',()=>{
+            appending=false; pq();
+            if(firstSeg&&video.readyState>=2){
+              firstSeg=false;
+              document.getElementById('videoEmpty').style.display='none';
+              document.getElementById('sbStatus').textContent='LOADED';
+              overlay.classList.remove('active');
+              updateAbsTimestamps();
+              video.play().catch(()=>{});
+              notify('TS feed ready','success');
+              resolve();
+            }
+          });
+          transmuxer.on('data',seg=>{
+            const combined=new Uint8Array(seg.initSegment.byteLength+seg.data.byteLength);
+            combined.set(seg.initSegment,0); combined.set(seg.data,seg.initSegment.byteLength);
+            q.push(combined); pq();
+          });
+          transmuxer.on('done',()=>{
+            if(mediaSource.readyState==='open'){try{mediaSource.endOfStream();}catch(e){}}
+            overlay.classList.remove('active'); resolve();
+          });
+          transmuxer.on('error',err=>{
+            overlay.classList.remove('active');
+            video.src=URL.createObjectURL(file); video.load();
+            resolve();
+          });
+          const buf=await file.arrayBuffer(); const CHUNK=512*1024; let off=0;
+          while(off<buf.byteLength){
+            const end=Math.min(off+CHUNK,buf.byteLength);
+            transmuxer.push(new Uint8Array(buf,off,end-off));
+            off=end; setTransmuxStatus(`Transmuxing… ${Math.floor((off/buf.byteLength)*70+20)}%`, Math.floor((off/buf.byteLength)*70+20));
+            await new Promise(r=>setTimeout(r,0));
+          }
+          transmuxer.flush();
+        } catch(err){ overlay.classList.remove('active'); reject(err); }
+      },{once:true});
+    });
+  } catch(err) {
+    overlay.classList.remove('active');
+    video.src=URL.createObjectURL(file); video.load(); video.play();
+  }
+}
+
+function setTransmuxStatus(msg,pct) {
+  document.getElementById('transmuxStatus').textContent=msg;
+  document.getElementById('transmuxBar').style.width=pct+'%';
+}
+
+/* ════════════════════════════════════════════════════
+   TELEMETRY PARSERS
+════════════════════════════════════════════════════ */
+function parseDJISRT(text) {
+  videoPath=[];
+  const lines=text.split('\n'); let ct=0;
+  const tRe=/(\d{2}):(\d{2}):(\d{2})[,.](\d{3})\s*-->/;
+  for(const line of lines){
+    const tm=line.match(tRe);
+    if(tm){ct=parseInt(tm[1])*3600+parseInt(tm[2])*60+parseInt(tm[3])+parseInt(tm[4])/1000;continue;}
+    const latA=line.match(/\[latitude[:\s]+(-?\d+\.\d+)\]/i);
+    const lonA=line.match(/\[longitude[:\s]+(-?\d+\.\d+)\]/i);
+    const altA=line.match(/\[rel_alt[:\s]+(-?\d+\.?\d*)/i);
+    if(latA&&lonA){videoPath.push({lat:parseFloat(latA[1]),lon:parseFloat(lonA[1]),alt:altA?parseFloat(altA[1]):0,time:ct});continue;}
+    const gpsB=line.match(/GPS\((-?\d+\.?\d*),\s*(-?\d+\.?\d*),\s*(-?\d+\.?\d*)\)/i);
+    if(gpsB){videoPath.push({lat:parseFloat(gpsB[1]),lon:parseFloat(gpsB[2]),alt:parseFloat(gpsB[3]),time:ct});continue;}
+    const gpsC=line.match(/GPS\s*\(\s*(-?\d+\.?\d*),\s*(-?\d+\.?\d*),\s*(-?\d+\.?\d*)\s*\)/i);
+    if(gpsC){videoPath.push({lat:parseFloat(gpsC[1]),lon:parseFloat(gpsC[2]),alt:parseFloat(gpsC[3]),time:ct});}
+  }
+  if(videoPath.length>0){telemetrySource='srt';enrichPath();displayPathOnMap();updateTelBadge('DJI SRT');document.getElementById('sbTelSource').textContent='Telemetry: DJI SRT ('+videoPath.length+' pts)';notify('DJI SRT: '+videoPath.length+' GPS points','success');return true;}
+  return false;
+}
+
+function parseGPX(xmlText) {
+  videoPath=[];
+  try {
+    const xml=new DOMParser().parseFromString(xmlText,'text/xml');
+    const pts=[...xml.querySelectorAll('trkpt,wpt,rtept')];
+    if(!pts.length)return false;
+    const ft=parseGPXTime(pts[0].querySelector('time'));
+    pts.forEach((pt,i)=>{
+      const lat=parseFloat(pt.getAttribute('lat')),lon=parseFloat(pt.getAttribute('lon'));
+      const ele=pt.querySelector('ele')?parseFloat(pt.querySelector('ele').textContent):0;
+      const t=parseGPXTime(pt.querySelector('time'));
+      const rel=ft!==null&&t!==null?(t-ft)/1000:i*(video.duration||1)/pts.length;
+      if(!isNaN(lat)&&!isNaN(lon))videoPath.push({lat,lon,alt:ele,time:rel});
+    });
+    if(videoPath.length>0){telemetrySource='gpx';enrichPath();displayPathOnMap();updateTelBadge('GPX');document.getElementById('sbTelSource').textContent='Telemetry: GPX ('+videoPath.length+' pts)';notify('GPX: '+videoPath.length+' waypoints','success');return true;}
+  }catch(e){}
+  return false;
+}
+function parseGPXTime(el){if(!el)return null;const d=new Date(el.textContent.trim());return isNaN(d)?null:d.getTime();}
+
+function parseKML(xmlText) {
+  videoPath=[]; let all=[];
+  try {
+    const xml=new DOMParser().parseFromString(xmlText,'text/xml');
+    [...xml.querySelectorAll('coordinates')].forEach(el=>{
+      el.textContent.trim().split(/\s+/).forEach(t=>{
+        const p=t.split(',').map(parseFloat);
+        if(p.length>=2&&!isNaN(p[0]))all.push({lon:p[0],lat:p[1],alt:p[2]||0});
+      });
+    });
+    [...xml.querySelectorAll('coord')].forEach((el,i)=>{
+      const p=el.textContent.trim().split(/\s+/).map(parseFloat);
+      if(p.length>=2&&!isNaN(p[0]))all.push({lon:p[0],lat:p[1],alt:p[2]||0});
+    });
+    if(!all.length)return false;
+    const dur=video.duration||all.length;
+    all.forEach((c,i)=>videoPath.push({lat:c.lat,lon:c.lon,alt:c.alt,time:i*(dur/all.length)}));
+    if(videoPath.length>0){telemetrySource='kml';enrichPath();displayPathOnMap();updateTelBadge('KML');notify('KML: '+videoPath.length+' coords','success');return true;}
+  }catch(e){}
+  return false;
+}
+
+function parseCSVTelemetry(text) {
+  videoPath=[];
+  const lines=text.trim().split('\n').filter(l=>l.trim());
+  if(lines.length<2)return false;
+  const hdr=lines[0].toLowerCase().replace(/\s/g,'').split(',');
+  const iLat=hdr.findIndex(h=>h.includes('lat')),iLon=hdr.findIndex(h=>h.includes('lon')||h.includes('lng'));
+  const iAlt=hdr.findIndex(h=>h.includes('alt')||h.includes('elev')||h.includes('height'));
+  const iTime=hdr.findIndex(h=>h.includes('time')||h.includes('sec')||h==='t');
+  const iHdg=hdr.findIndex(h=>h.includes('heading')||h.includes('yaw'));
+  const iSpd=hdr.findIndex(h=>h.includes('speed'));
+  const has=iLat>=0&&iLon>=0;
+  for(let i=has?1:0;i<lines.length;i++){
+    const c=lines[i].split(',').map(s=>s.trim());
+    const lat=has?parseFloat(c[iLat]):parseFloat(c[0]);
+    const lon=has?parseFloat(c[iLon]):parseFloat(c[1]);
+    const alt=(has&&iAlt>=0)?parseFloat(c[iAlt]):(parseFloat(c[2])||0);
+    const t=(has&&iTime>=0)?parseFloat(c[iTime]):((i-(has?1:0))*(video.duration||1)/(lines.length-(has?1:0)));
+    if(!isNaN(lat)&&!isNaN(lon)&&Math.abs(lat)<=90&&Math.abs(lon)<=180){
+      const wp={lat,lon,alt:isNaN(alt)?0:alt,time:isNaN(t)?0:t};
+      if(has&&iHdg>=0)wp.heading=parseFloat(c[iHdg]);
+      if(has&&iSpd>=0)wp.speed=parseFloat(c[iSpd]);
+      videoPath.push(wp);
+    }
+  }
+  if(videoPath.length>0){telemetrySource='csv';enrichPath();displayPathOnMap();updateTelBadge('CSV');notify('CSV: '+videoPath.length+' points','success');return true;}
+  return false;
+}
+
+function enrichPath() {
+  for(let i=0;i<videoPath.length;i++){
+    if(videoPath[i].heading===undefined)videoPath[i].heading=calcHeading(i);
+    if(videoPath[i].speed===undefined)videoPath[i].speed=calcSpeed(i);
+  }
+}
+function updateTelBadge(src) { document.getElementById('sbTelSource').textContent='Telemetry: '+src; }
+
+/* ════════════════════════════════════════════════════
+   FLIGHT PATH DISPLAY
+════════════════════════════════════════════════════ */
+function displayPathOnMap() {
+  if(pathPolyline)fmvMap.removeLayer(pathPolyline);
+  if(pathTraced)fmvMap.removeLayer(pathTraced);
+  if(startMarker)fmvMap.removeLayer(startMarker);
+  if(endMarker)fmvMap.removeLayer(endMarker);
+  if(currentDotLayer)fmvMap.removeLayer(currentDotLayer);
+  pathPolyline=pathTraced=startMarker=endMarker=currentDotLayer=null;
+  if(videoPath.length<2)return;
+  const coords=videoPath.map(w=>[w.lat,w.lon]);
+  pathPolyline=L.polyline(coords,{color:'rgba(0,160,224,0.4)',weight:2.5,dashArray:'6,4'}).addTo(fmvMap);
+  pathTraced=L.polyline([],{color:'#00c8ff',weight:3}).addTo(fmvMap);
+  const sp=videoPath[0];
+  startMarker=L.marker([sp.lat,sp.lon],{icon:L.divIcon({className:'',html:'<div style="width:18px;height:18px;border-radius:50%;background:#00e5a0;border:2px solid #fff;box-shadow:0 0 10px rgba(0,229,160,.9);display:flex;align-items:center;justify-content:center;font-size:8px;font-weight:900;color:#030;font-family:monospace;">S</div>',iconSize:[18,18],iconAnchor:[9,9]})}).addTo(fmvMap).bindPopup('START: '+sp.lat.toFixed(6)+', '+sp.lon.toFixed(6));
+  const ep=videoPath[videoPath.length-1];
+  endMarker=L.marker([ep.lat,ep.lon],{icon:L.divIcon({className:'',html:'<div style="width:18px;height:18px;border-radius:50%;background:#cc2200;border:2px solid #fff;box-shadow:0 0 10px rgba(204,34,0,.9);display:flex;align-items:center;justify-content:center;font-size:8px;font-weight:900;color:#fff;font-family:monospace;">E</div>',iconSize:[18,18],iconAnchor:[9,9]})}).addTo(fmvMap).bindPopup('END: '+ep.lat.toFixed(6)+', '+ep.lon.toFixed(6));
+  currentDotLayer=L.circleMarker([sp.lat,sp.lon],{radius:7,color:'#fff',fillColor:'#00c8ff',fillOpacity:1,weight:2}).addTo(fmvMap);
+  fmvMap.fitBounds(L.latLngBounds(coords),{padding:[40,40]});
+  document.getElementById('sbWaypoints').textContent=videoPath.length+' waypoints';
+}
+
+/* ════════════════════════════════════════════════════
+   VIDEO EVENTS
+════════════════════════════════════════════════════ */
+function onVideoLoaded() {
+  syncCanvas();
+  document.getElementById('videoEmpty').style.display='none';
+  document.getElementById('sbStatus').textContent='LOADED';
+  updateAbsTimestamps();
+  if(videoPath.length>0){reassignPathTimes();displayPathOnMap();}
+}
+
+function onTimeUpdate() {
+  if(liveStream&&liveStreamLocation) updateLiveStreamTelemetry();
+  else if(videoPath.length>0) updateHUDFromPath();
+  updateProgress();
+}
+
+function updateAbsTimestamps() {
+  if(!video.duration)return;
+  const dur=video.duration;
+  document.getElementById('vcEndTime').textContent=fmt(dur);
+  document.getElementById('vcMidTime').textContent=fmt(dur/2);
+  document.getElementById('vcAbsEnd').textContent=fmt(dur);
+}
+
+function reassignPathTimes() {
+  const dur=video.duration;
+  const mx=videoPath[videoPath.length-1].time;
+  if(mx<=0)videoPath.forEach((wp,i)=>wp.time=i*dur/(videoPath.length-1));
+}
+
+/* ════════════════════════════════════════════════════
+   CONTROLS
+════════════════════════════════════════════════════ */
+function videoControl(action) {
+  if(action==='play'){
+    if(video.paused){video.play();$('#playPauseBtn').html('<i class="fas fa-pause"></i>');}
+    else{video.pause();$('#playPauseBtn').html('<i class="fas fa-play"></i>');}
+  }else if(action==='backward'){video.currentTime=Math.max(0,video.currentTime-5);}
+  else if(action==='forward'){video.currentTime=Math.min(video.duration||0,video.currentTime+5);}
+  else if(action==='start'){video.currentTime=0;}
+  else if(action==='end'){video.currentTime=video.duration||0;}
+}
+
+function setRate(r) {
+  video.playbackRate=r;
+  document.querySelectorAll('.vc-rate').forEach(b=>{
+    const rateMap={'1/8':0.125,'1/4':0.25,'1/2':0.5,'1':1,'2':2,'4':4,'8':8};
+    b.classList.toggle('active', rateMap[b.textContent]===r);
+  });
+}
+
+function seekVideo(v) { if(video.duration)video.currentTime=(v/100)*video.duration; }
+function seekFromClick(e) {
+  const rect=e.currentTarget.getBoundingClientRect();
+  const pct=(e.clientX-rect.left)/rect.width;
+  if(video.duration)video.currentTime=pct*video.duration;
+}
+
+function updateProgress() {
+  if(!video.duration)return;
+  const pct=(video.currentTime/video.duration)*100;
+  document.getElementById('videoProgress').value=pct;
+  document.getElementById('vcTrackFill').style.width=pct+'%';
+  document.getElementById('vcThumb').style.left=pct+'%';
+  document.getElementById('videoTime').textContent=fmt(video.currentTime)+' / '+fmt(video.duration);
+  document.getElementById('vcCurAbsTime').textContent='2012-09-19 '+fmtAbs(video.currentTime);
+}
+
+function fmt(s) {
+  const m=Math.floor(s/60),sec=Math.floor(s%60),ms=Math.round((s%1)*1000);
+  return `${String(m).padStart(2,'0')}:${String(sec).padStart(2,'0')}.${String(ms).padStart(3,'0')}`;
+}
+function fmtAbs(s) {
+  const base=new Date('2012-09-19T20:43:33Z').getTime()+s*1000;
+  return new Date(base).toISOString().slice(11,23)+'Z';
+}
+
+function toggleFullscreen() {
+  document.fullscreenElement?document.exitFullscreen():document.getElementById('videoWrapper').requestFullscreen();
+}
+
+/* ════════════════════════════════════════════════════
+   ANNOTATION
+════════════════════════════════════════════════════ */
+function toggleAnnotation() {
+  isAnnotating=!isAnnotating;
+  canvas.classList.toggle('drawing',isAnnotating);
+  document.getElementById('vt-annotate').classList.toggle('active',isAnnotating);
+  document.getElementById('annotateRibbonBtn').classList.toggle('active',isAnnotating);
+  notify(isAnnotating?'Annotation mode ON':'Annotation mode OFF',isAnnotating?'info':'warning');
+}
+
+function syncCanvas() {
+  if(!video.videoWidth)return;
+  canvas.width=video.videoWidth; canvas.height=video.videoHeight;
+  canvas.style.width='100%'; canvas.style.height='100%';
+}
+
+function getCanvasPos(e) {
+  const rect=canvas.getBoundingClientRect();
+  return{x:(e.clientX-rect.left)*canvas.width/rect.width, y:(e.clientY-rect.top)*canvas.height/rect.height};
+}
+function startAnnotation(e){if(!isAnnotating)return;currentAnnotation=[getCanvasPos(e)];}
+function drawAnnotation(e){if(!isAnnotating||!currentAnnotation.length)return;currentAnnotation.push(getCanvasPos(e));redrawAnnotations();}
+function endAnnotation(){if(!isAnnotating||!currentAnnotation.length)return;annotations.push([...currentAnnotation]);currentAnnotation=[];redrawAnnotations();notify('Annotation saved','success');}
+function redrawAnnotations(){ctx.clearRect(0,0,canvas.width,canvas.height);annotations.forEach(a=>drawPath(a,'#cc2200'));if(currentAnnotation.length>1)drawPath(currentAnnotation,'#00e5a0');}
+function drawPath(pts,color){if(pts.length<2)return;ctx.strokeStyle=color;ctx.lineWidth=2.5;ctx.lineCap='round';ctx.lineJoin='round';ctx.beginPath();ctx.moveTo(pts[0].x,pts[0].y);pts.slice(1).forEach(p=>ctx.lineTo(p.x,p.y));ctx.stroke();[pts[0],pts[pts.length-1]].forEach(p=>{ctx.fillStyle=color;ctx.beginPath();ctx.arc(p.x,p.y,4,0,Math.PI*2);ctx.fill();});}
+function clearAnnotations(){annotations=[];currentAnnotation=[];ctx.clearRect(0,0,canvas.width,canvas.height);notify('Annotations cleared','warning');}
+
+/* ════════════════════════════════════════════════════
+   IMAGE TOOLS
+════════════════════════════════════════════════════ */
+function applyFilters() {
+  const b=document.getElementById('ribbonBrightness').value;
+  const c=document.getElementById('ribbonContrast').value;
+  const inv=invertColor?'invert(1)':'';
+  video.style.filter=`brightness(${b}%) contrast(${c}%) ${inv}`;
+}
+function applyZoom(v){ video.style.transform=`scale(${v/100})`; }
+function toggleInvertColor(){ invertColor=!invertColor; applyFilters(); notify('Color invert: '+( invertColor?'ON':'OFF'),invertColor?'info':'warning'); }
+function toggleVMTI(){ vmtiEnabled=!vmtiEnabled; document.getElementById('displayVMTI').classList.toggle('active',vmtiEnabled); notify('VMTI: '+(vmtiEnabled?'ON':'OFF'),vmtiEnabled?'info':'warning'); }
+function excludeWB(){ notify('Exclude windowbox activated','info'); }
+
+/* ════════════════════════════════════════════════════
+   FRAME CAPTURE
+════════════════════════════════════════════════════ */
+function captureFrame() {
+  if(!video.videoWidth){notify('No video loaded','warning');return;}
+  const c=document.createElement('canvas');
+  c.width=video.videoWidth; c.height=video.videoHeight;
+  c.getContext('2d').drawImage(video,0,0);
+  const data=c.toDataURL('image/png');
+  const list=document.getElementById('frameCaptureList');
+  const em=list.querySelector('#framesEmptyMsg');
+  if(em)em.remove();
+  const img=document.createElement('img');
+  img.src=data; img.className='frame-thumb-img';
+  img.title='Frame at '+fmt(video.currentTime);
+  img.onclick=()=>downloadData(data,'frame_'+Date.now()+'.png');
+  list.appendChild(img);
+  capturedFrames.push(data); frameCount++;
+  notify('Frame captured','success');
+}
+function downloadData(url,name){const a=Object.assign(document.createElement('a'),{href:url,download:name});a.click();}
+
+/* ════════════════════════════════════════════════════
+   RECORDING
+════════════════════════════════════════════════════ */
+function startRecording() {
+  const btn=document.getElementById('vt-record');
+  if(!isRecording){
+    recordedChunks=[];
+    const stream=canvas.captureStream(30);
+    mediaRecorder=new MediaRecorder(stream);
+    mediaRecorder.ondataavailable=e=>{if(e.data.size)recordedChunks.push(e.data);};
+    mediaRecorder.onstop=()=>{downloadData(URL.createObjectURL(new Blob(recordedChunks,{type:'video/webm'})),'recording_'+Date.now()+'.webm');};
+    mediaRecorder.start(); isRecording=true;
+    btn.classList.add('active');
+    document.getElementById('sbStatus').textContent='RECORDING';
+    notify('Recording started','success');
+  }else{
+    mediaRecorder.stop(); isRecording=false;
+    btn.classList.remove('active');
+    document.getElementById('sbStatus').textContent='READY';
+    notify('Recording saved','info');
+  }
+}
+
+/* ════════════════════════════════════════════════════
+   EXPORT
+════════════════════════════════════════════════════ */
+function exportAnalysis() {
+  const data={timestamp:new Date().toISOString(),telemetrySource,waypoints:videoPath.length,annotations:annotations.length,capturedFrames:capturedFrames.length};
+  downloadData(URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'})),'fmv_analysis_'+Date.now()+'.json');
+  notify('Analysis exported','success');
+}
+function exportPathGPX() {
+  if(!videoPath.length){notify('No path to export','warning');return;}
+  let gpx='<?xml version="1.0"?>\n<gpx version="1.1" creator="KDF GEOINT">\n<trk><name>Drone Path</name><trkseg>\n';
+  videoPath.forEach(wp=>gpx+=`<trkpt lat="${wp.lat}" lon="${wp.lon}"><ele>${wp.alt}</ele></trkpt>\n`);
+  gpx+='</trkseg></trk>\n</gpx>';
+  downloadData(URL.createObjectURL(new Blob([gpx],{type:'application/gpx+xml'})),'flight_path_'+Date.now()+'.gpx');
+  notify('GPX exported','success');
+}
+
+/* ════════════════════════════════════════════════════
+   MAP HELPERS
+════════════════════════════════════════════════════ */
+function fitMapToPath() {
+  if(videoPath.length<1){
+    fmvMap.setView([41.1484,-104.7852],15);
+    notify('Zoomed to video footprint','info'); return;
+  }
+  fmvMap.fitBounds(L.latLngBounds(videoPath.map(w=>[w.lat,w.lon])),{padding:[40,40],maxZoom:18});
+  notify('Map fitted to path','success');
+}
+function toggleZoomToVideo() { fitMapToPath(); }
+function toggleNorthArrow() { notify('North arrow toggled','info'); }
+function showMetadataPanel() { notify('Metadata: '+document.getElementById('sbVideoInfo').textContent,'info'); }
+function toggleCoordPicker() { notify('Click on map to pick coordinates','info'); }
+function copyPathAsGeoJSON() {
+  if(!videoPath.length){notify('No path loaded','warning');return;}
+  const fc={type:'FeatureCollection',features:videoPath.map((wp,i)=>({type:'Feature',geometry:{type:'Point',coordinates:[wp.lon,wp.lat]},properties:{index:i,alt:wp.alt,time:wp.time}}))};
+  navigator.clipboard.writeText(JSON.stringify(fc,null,2)).then(()=>notify('GeoJSON copied','success'));
+}
+
+function calcHeading(i){
+  if(i>=videoPath.length-1)return videoPath.length>1?calcHeading(i-1):0;
+  const c=videoPath[i],n=videoPath[i+1],dL=(n.lon-c.lon)*Math.PI/180;
+  const y=Math.sin(dL)*Math.cos(n.lat*Math.PI/180);
+  const x=Math.cos(c.lat*Math.PI/180)*Math.sin(n.lat*Math.PI/180)-Math.sin(c.lat*Math.PI/180)*Math.cos(n.lat*Math.PI/180)*Math.cos(dL);
+  return(Math.atan2(y,x)*180/Math.PI+360)%360;
+}
+function calcSpeed(i){
+  if(i===0||videoPath.length<2)return 0;
+  const p=videoPath[i-1],c=videoPath[i];
+  const R=6371000,r=Math.PI/180;
+  const dLat=(c.lat-p.lat)*r,dLon=(c.lon-p.lon)*r;
+  const a=Math.sin(dLat/2)**2+Math.cos(p.lat*r)*Math.cos(c.lat*r)*Math.sin(dLon/2)**2;
+  const dist=R*2*Math.atan2(Math.sqrt(a),Math.sqrt(1-a));
+  return(dist/Math.max(c.time-p.time,0.001))*3.6;
+}
+
+function setRecordingLocation(lat,lon) {
+  recordingLocation={lat,lon};
+  if(videoMarker)fmvMap.removeLayer(videoMarker);
+  videoMarker=L.marker([lat,lon],{icon:droneIcon(true)}).addTo(fmvMap).bindPopup(`Recording Location<br>Lat: ${lat.toFixed(6)}<br>Lon: ${lon.toFixed(6)}`).openPopup();
+  fmvMap.setView([lat,lon],14);
+  hudBaseLat=lat; hudBaseLon=lon;
+}
+
+function toggleMeasurement(type) {
+  measurementMode=measurementMode===type?null:type;
+  document.getElementById('vt-measure').classList.toggle('active',measurementMode==='distance');
+  document.getElementById('vt-area').classList.toggle('active',measurementMode==='area');
+  notify(measurementMode?'Measurement: '+measurementMode:'Measurement off',measurementMode?'info':'warning');
+}
+
+/* ════════════════════════════════════════════════════
+   LIVE STREAM
+════════════════════════════════════════════════════ */
+function startLiveStream() {
+  if(!navigator.mediaDevices){notify('Camera requires HTTPS','danger');return;}
+  notify('Requesting camera…','info');
+  navigator.mediaDevices.getUserMedia({video:{width:{ideal:1280},height:{ideal:720}},audio:true}).then(stream=>{
+    liveStream=stream; video.srcObject=stream;
+    video.onloadedmetadata=function(){
+      video.play().then(()=>{
+        document.getElementById('livePill').style.display='inline';
+        document.getElementById('sbStatus').textContent='LIVE';
+        document.getElementById('videoEmpty').style.display='none';
+        syncCanvas(); notify('Live stream active','success');
+        startLiveGPS();
+      });
+    };
+    stream.getVideoTracks()[0].onended=()=>{stopLiveStream();notify('Stream ended','warning');};
+  }).catch(err=>notify('Camera: '+err.message,'danger'));
+}
+function stopLiveStream() {
+  if(liveStream){liveStream.getTracks().forEach(t=>t.stop());liveStream=null;}
+  if(liveStreamGPSWatch!==null){navigator.geolocation.clearWatch(liveStreamGPSWatch);liveStreamGPSWatch=null;}
+  video.srcObject=null;
+  document.getElementById('livePill').style.display='none';
+  document.getElementById('sbStatus').textContent='READY';
+  document.getElementById('videoEmpty').style.display='flex';
+  document.getElementById('videoSource').value='';
+  notify('Live stream stopped','info');
+}
+function startLiveGPS() {
+  if(!navigator.geolocation){liveStreamLocation={lat:0.0236,lon:37.9062,alt:100,heading:0,speed:0};return;}
+  const ok=pos=>{const c=pos.coords;liveStreamLocation={lat:c.latitude,lon:c.longitude,alt:c.altitude||100,heading:c.heading||0,speed:c.speed||0};setRecordingLocation(c.latitude,c.longitude);};
+  const fail=()=>{liveStreamLocation={lat:0.0236,lon:37.9062,alt:100,heading:0,speed:0};};
+  liveStreamGPSWatch=navigator.geolocation.watchPosition(ok,fail,{enableHighAccuracy:true,timeout:10000,maximumAge:0});
+  navigator.geolocation.getCurrentPosition(ok,fail,{enableHighAccuracy:true});
+}
+function updateLiveStreamTelemetry() {
+  if(!liveStreamLocation)return;
+  document.getElementById('hudAcftLat').textContent=Math.abs(liveStreamLocation.lat).toFixed(5)+(liveStreamLocation.lat>=0?'N':'S');
+  document.getElementById('hudAcftLon').textContent=Math.abs(liveStreamLocation.lon).toFixed(5)+(liveStreamLocation.lon>=0?'E':'W');
+  document.getElementById('hudAlt').textContent=Math.round(liveStreamLocation.alt*3.281)+'FT';
+  document.getElementById('hudHdg').textContent=Math.round(liveStreamLocation.heading);
+  document.getElementById('hudGS').textContent=Math.round(liveStreamLocation.speed*3.6);
+  document.getElementById('hudTime').textContent=new Date().toTimeString().slice(0,8);
+}
+
+/* ════════════════════════════════════════════════════
+   LAYER TREE
+════════════════════════════════════════════════════ */
+function toggleGroup(id, hdr) {
+  const el=document.getElementById(id);
+  const arrow=hdr.querySelector('.tree-toggle');
+  if(el.style.display==='none'){el.style.display='';arrow.classList.add('open');}
+  else{el.style.display='none';arrow.classList.remove('open');}
+}
+function expandAllGroups() {
+  document.querySelectorAll('.tree-children').forEach(el=>{el.style.display='';});
+  document.querySelectorAll('.tree-toggle').forEach(el=>{el.classList.add('open');});
+}
+function collapseAllGroups() {
+  document.querySelectorAll('.tree-children').forEach(el=>{el.style.display='none';});
+  document.querySelectorAll('.tree-toggle').forEach(el=>{el.classList.remove('open');});
+}
+function filterLayers(q) {
+  document.querySelectorAll('.tree-item,.tree-group-hdr').forEach(el=>{
+    el.style.display=!q||el.textContent.toLowerCase().includes(q.toLowerCase())?'':'none';
+  });
+}
+function activateVideoLayer(name) {
+  notify('Active feed: '+name,'info');
+}
+function toggleContentsPanel() {
+  const p=document.getElementById('contentsPanel');
+  p.style.display=p.style.display==='none'?'':'none';
+  setTimeout(()=>fmvMap.invalidateSize(),200);
+}
+
+/* ════════════════════════════════════════════════════
+   RESIZE HANDLES
+════════════════════════════════════════════════════ */
+function initResizers() {
+  setupResizer('leftResizer', 'contentsPanel', true);
+  setupResizer('rightResizer', 'videoPanel', false);
+}
+function setupResizer(handleId, panelId, isLeft) {
+  const handle=document.getElementById(handleId);
+  const panel=document.getElementById(panelId);
+  let dragging=false, startX=0, startW=0;
+  handle.addEventListener('mousedown', e=>{
+    dragging=true; startX=e.clientX; startW=panel.offsetWidth;
+    document.body.style.cursor='col-resize'; document.body.style.userSelect='none';
+  });
+  document.addEventListener('mousemove', e=>{
+    if(!dragging)return;
+    const dx=e.clientX-startX;
+    const nw=isLeft?Math.max(160,Math.min(400,startW+dx)):Math.max(280,Math.min(700,startW-dx));
+    panel.style.width=nw+'px';
+    fmvMap.invalidateSize();
+  });
+  document.addEventListener('mouseup', ()=>{
+    if(dragging){dragging=false;document.body.style.cursor='';document.body.style.userSelect='';}
+  });
+}
+
+/* ════════════════════════════════════════════════════
+   NOTIFICATIONS
+════════════════════════════════════════════════════ */
+function notify(msg, type='info') {
+  const icons={success:'✓',warning:'⚠',danger:'✕',info:'ℹ'};
+  const container=document.getElementById('toastContainer');
+  const toast=document.createElement('div');
+  toast.className='toast-msg '+type;
+  toast.innerHTML=`<span>${icons[type]||'ℹ'}</span><span>${msg}</span>`;
+  container.appendChild(toast);
+  setTimeout(()=>{toast.style.opacity='0';toast.style.transition='opacity .3s';setTimeout(()=>toast.remove(),300);},3000);
+}
+</script>
+</body>
+</html>

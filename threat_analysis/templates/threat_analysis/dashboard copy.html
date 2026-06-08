@@ -1,0 +1,232 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Threat Analysis Dashboard - KDF GEOINT</title>
+    <link rel="stylesheet" href="{% static 'kaiadmin-lite-1.2.0/assets/css/bootstrap.min.css' %}">
+    <link rel="stylesheet" href="{% static 'kaiadmin-lite-1.2.0/assets/css/kaiadmin.min.css' %}">
+    <link rel="stylesheet" href="{% static 'css/threat_analysis.css' %}">
+    <style>
+        :root {
+            --bg-deep:    #050a0f;
+            --bg-panel:   #0b1520;
+            --bg-card:    #0f1e2e;
+            --bg-card2:   #112030;
+            --border:     #1a3a52;
+            --border-glow:#1e5f8a;
+            --accent:     #00d4ff;
+            --accent2:    #00ff9f;
+            --accent3:    #ff4d6a;
+            --accent4:    #ffaa00;
+            --text-pri:   #e8f4fd;
+            --text-sec:   #7ba8c4;
+            --text-dim:   #3d6b88;
+        }
+        
+        body {
+            background: var(--bg-deep);
+            color: var(--text-pri);
+        }
+        
+        .threat-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 20px;
+            margin-bottom: 20px;
+            position: relative;
+            overflow: hidden;
+            transition: box-shadow 0.3s, transform 0.2s;
+        }
+        
+        .threat-card:hover {
+            box-shadow: 0 0 20px rgba(0, 212, 255, 0.15);
+            transform: translateY(-5px);
+        }
+        
+        .threat-level-critical {
+            border-left: 4px solid #ff4d6a;
+        }
+        
+        .threat-level-high {
+            border-left: 4px solid #ffaa00;
+        }
+        
+        .threat-level-medium {
+            border-left: 4px solid #00d4ff;
+        }
+        
+        .threat-level-low {
+            border-left: 4px solid #00ff9f;
+        }
+        
+        .threat-score {
+            font-size: 32px;
+            font-weight: bold;
+            color: var(--accent);
+        }
+        
+        .anomaly-badge {
+            display: inline-block;
+            padding: 5px 12px;
+            border-radius: 20px;
+            font-size: 12px;
+            margin: 5px 5px 5px 0;
+            background: rgba(255, 77, 106, 0.2);
+            border: 1px solid #ff4d6a;
+            color: #ff4d6a;
+        }
+        
+        .pattern-badge {
+            display: inline-block;
+            padding: 5px 12px;
+            border-radius: 20px;
+            font-size: 12px;
+            margin: 5px 5px 5px 0;
+            background: rgba(0, 212, 255, 0.2);
+            border: 1px solid var(--accent);
+            color: var(--accent);
+        }
+    </style>
+</head>
+<body>
+    <div class="wrapper">
+        {% include 'dashboard/includes/sidebar.html' %}
+        
+        <div class="main-panel">
+            {% include 'dashboard/includes/header.html' %}
+            
+            <div class="container-fluid">
+                <div class="page-inner">
+                    <!-- Page Header -->
+                    <div class="d-flex align-items-left align-items-md-center flex-column flex-md-row pt-2 pb-4">
+                        <div>
+                            <h3 class="fw-bold mb-3">Threat Analysis Dashboard</h3>
+                            <h6 class="op-7 mb-2">Real-time Anomaly Detection & Threat Assessment</h6>
+                        </div>
+                        <div class="ms-md-auto py-2 py-md-0">
+                            <button class="btn btn-label-info btn-round me-2" onclick="refreshThreatData()">
+                                <i class="fa fa-sync-alt"></i> Refresh
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <!-- Threat Summary Cards -->
+                    <div class="row mb-4">
+                        <div class="col-md-3">
+                            <div class="threat-card threat-level-critical">
+                                <h6 class="text-secondary">Critical Threats</h6>
+                                <div id="criticalCount" class="threat-score">0</div>
+                                <small class="text-secondary">Require immediate action</small>
+                            </div>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="threat-card threat-level-high">
+                                <h6 class="text-secondary">High Risk Entities</h6>
+                                <div id="highRiskCount" class="threat-score">0</div>
+                                <small class="text-secondary">Under monitoring</small>
+                            </div>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="threat-card threat-level-medium">
+                                <h6 class="text-secondary">Anomalies Detected</h6>
+                                <div id="anomalyCount" class="threat-score">0</div>
+                                <small class="text-secondary">Last 24 hours</small>
+                            </div>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="threat-card threat-level-low">
+                                <h6 class="text-secondary">Patterns Identified</h6>
+                                <div id="patternCount" class="threat-score">0</div>
+                                <small class="text-secondary">Behavioral changes</small>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Anomaly Detection Section -->
+                    <div class="row mb-4">
+                        <div class="col-lg-6">
+                            <div class="threat-card">
+                                <h4 class="mb-3">
+                                    <i class="fas fa-exclamation-circle" style="color: #ff4d6a;"></i> 
+                                    Detected Anomalies
+                                </h4>
+                                <div id="anomalyList" class="list-group">
+                                    <div class="text-center text-secondary py-4">
+                                        <i class="fas fa-spinner fa-spin"></i> Loading anomalies...
+                                    </div>
+                                </div>
+                                <button class="btn btn-sm btn-info mt-3" onclick="runAnomalyDetection()">
+                                    <i class="fas fa-search"></i> Run Detection
+                                </button>
+                            </div>
+                        </div>
+                        
+                        <!-- Behavioral Patterns Section -->
+                        <div class="col-lg-6">
+                            <div class="threat-card">
+                                <h4 class="mb-3">
+                                    <i class="fas fa-chart-line" style="color: #00d4ff;"></i> 
+                                    Behavioral Patterns
+                                </h4>
+                                <div id="patternList" class="list-group">
+                                    <div class="text-center text-secondary py-4">
+                                        <i class="fas fa-spinner fa-spin"></i> Loading patterns...
+                                    </div>
+                                </div>
+                                <button class="btn btn-sm btn-info mt-3" onclick="runBehaviorAnalysis()">
+                                    <i class="fas fa-glasses"></i> Analyze Behavior
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Threat Reports Section -->
+                    <div class="row">
+                        <div class="col-lg-12">
+                            <div class="threat-card">
+                                <h4 class="mb-3">
+                                    <i class="fas fa-file-alt" style="color: #00ff9f;"></i> 
+                                    Entity Threat Reports
+                                </h4>
+                                <div id="threatReportsList" class="table-responsive">
+                                    <table class="table table-hover" style="color: var(--text-pri);">
+                                        <thead>
+                                            <tr>
+                                                <th>Entity Name</th>
+                                                <th>Threat Level</th>
+                                                <th>Threat Score</th>
+                                                <th>Last Updated</th>
+                                                <th>Actions</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody id="threatReportsBody">
+                                            <tr>
+                                                <td colspan="5" class="text-center text-secondary py-4">
+                                                    <i class="fas fa-spinner fa-spin"></i> Loading reports...
+                                                </td>
+                                            </tr>
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <script src="{% static 'kaiadmin-lite-1.2.0/assets/js/core/jquery-3.7.1.min.js' %}"></script>
+    <script src="{% static 'kaiadmin-lite-1.2.0/assets/js/core/bootstrap.bundle.min.js' %}"></script>
+    <script src="{% static 'js/threat_analysis.js' %}"></script>
+    <script>
+        // Initialize dashboard on page load
+        document.addEventListener('DOMContentLoaded', function() {
+            loadThreatData();
+        });
+    </script>
+</body>
+</html>

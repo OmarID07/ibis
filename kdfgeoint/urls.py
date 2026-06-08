@@ -29,7 +29,8 @@ urlpatterns = [
     path("audio/", include("audio_recognition.urls")),
     path("green-garden/", include("green_garden.urls")),
     path('map/', include('geoint_map.urls', namespace='geoint_map')),
-    
+    path('api/cesium/', include('cesium_tools.urls', namespace='cesium_tools')),
+  
     # ArcGIS AllSource APIs
     path('api/intelligence/', include('intelligence.urls')),
     path('api/fusion/', include('data_fusion.urls')),
@@ -38,6 +39,8 @@ urlpatterns = [
     
     # REST Framework
     path('api/auth/', include('rest_framework.urls')),
+    # FMV API
+    path('api/fmv/', include('fmv_api.urls')),
     
     # API Documentation
     path('api/schema/', SpectacularAPIView.as_view(), name='schema'),

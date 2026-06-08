@@ -1,0 +1,1239 @@
+{% load static %}
+
+{% block title %}3D Cesium Map — KDFGEOINT{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="https://cesium.com/downloads/cesiumjs/releases/1.114/Build/Cesium/Widgets/widgets.css">
+<style>
+  /* ── Base Reset ──────────────────────────────────────────────── */
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg:        #080c18;
+    --bg-panel:  rgba(8, 12, 24, 0.93);
+    --bg-card:   rgba(14, 20, 38, 0.95);
+    --sky:       #38bdf8;
+    --sky-dim:   rgba(56, 189, 248, 0.18);
+    --sky-glow:  rgba(56, 189, 248, 0.08);
+    --border:    rgba(56, 189, 248, 0.16);
+    --border-hi: rgba(56, 189, 248, 0.40);
+    --text-1:    #e2e8f0;
+    --text-2:    #94a3b8;
+    --text-3:    #4b6070;
+    --red:       #ef4444;
+    --amber:     #f59e0b;
+    --green:     #10b981;
+    --purple:    #8b5cf6;
+    --cyan:      #06b6d4;
+    --font:      'JetBrains Mono', 'Courier New', monospace;
+    --r:         6px;
+    --r-lg:      10px;
+    --panel-w:   230px;
+    --right-w:   250px;
+    --bar-h:     30px;
+  }
+
+  html, body { height: 100%; overflow: hidden; background: var(--bg); font-family: var(--font); color: var(--text-1); }
+
+  /* ── Outer container ─────────────────────────────────────────── */
+  #geo-shell {
+    position: relative;
+    width: 100%;
+    height: calc(100vh - 56px);
+    overflow: hidden;
+    background: var(--bg);
+  }
+
+  #cesiumContainer { width: 100%; height: 100%; }
+
+  /* ── Utility ─────────────────────────────────────────────────── */
+  .hide { display: none !important; }
+  .scroll-thin { scrollbar-width: thin; scrollbar-color: var(--sky-dim) transparent; }
+  .scroll-thin::-webkit-scrollbar { width: 3px; }
+  .scroll-thin::-webkit-scrollbar-thumb { background: var(--sky-dim); border-radius: 2px; }
+
+  .sep-v { width: 1px; height: 18px; background: var(--border); flex-shrink: 0; }
+  .sep-h { height: 1px; background: var(--border); margin: 8px 0; }
+
+  /* ── Typography ──────────────────────────────────────────────── */
+  .label-xs   { font-size: 9px; text-transform: uppercase; letter-spacing: 1.5px; color: var(--text-3); font-weight: 500; }
+  .label-sm   { font-size: 10px; text-transform: uppercase; letter-spacing: 1.2px; color: var(--sky); font-weight: 600; }
+  .val-lg     { font-size: 22px; font-weight: 700; color: var(--text-1); line-height: 1; }
+  .muted      { color: var(--text-2); font-size: 11px; }
+
+  /* ── Top header bar ──────────────────────────────────────────── */
+  #header-bar {
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 44px;
+    z-index: 200;
+    background: var(--bg-panel);
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    padding: 0 12px;
+    gap: 8px;
+  }
+
+  .hb-brand {
+    display: flex; align-items: center; gap: 8px;
+    font-size: 12px; font-weight: 700; letter-spacing: 2px;
+    color: var(--sky); text-transform: uppercase;
+    padding-right: 12px; border-right: 1px solid var(--border);
+    white-space: nowrap;
+  }
+  .hb-brand .dot {
+    width: 8px; height: 8px; border-radius: 50%;
+    background: var(--sky); animation: pulse-dot 2s infinite;
+  }
+  @keyframes pulse-dot {
+    0%,100% { opacity: 1; box-shadow: 0 0 0 0 rgba(56,189,248,0.4); }
+    50%      { opacity: .7; box-shadow: 0 0 0 5px rgba(56,189,248,0); }
+  }
+
+  /* Geocoder in header */
+  #geocoder-wrap {
+    display: flex; align-items: center; gap: 6px;
+    flex: 0 0 auto;
+  }
+  .geo-icon { color: var(--text-3); font-size: 13px; }
+  #geocoder-input {
+    background: transparent;
+    border: none; outline: none;
+    color: var(--text-1); font-family: var(--font);
+    font-size: 11px; width: 180px;
+    caret-color: var(--sky);
+  }
+  #geocoder-input::placeholder { color: var(--text-3); }
+  #geocoder-wrap { background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--r); padding: 5px 10px; }
+  #geocoder-wrap:focus-within { border-color: var(--border-hi); }
+  #geocoder-btn { background: none; border: none; cursor: pointer; color: var(--sky); font-size: 11px; padding: 0; font-family: var(--font); }
+
+  /* Toolbar buttons */
+  .hb-group { display: flex; align-items: center; gap: 3px; }
+  .tb { background: transparent; border: 1px solid transparent; border-radius: var(--r); padding: 4px 9px; font-size: 10px; font-family: var(--font); color: var(--text-2); cursor: pointer; transition: all .15s; white-space: nowrap; letter-spacing: .5px; }
+  .tb:hover  { background: var(--sky-dim); border-color: var(--border); color: var(--text-1); }
+  .tb.on     { background: var(--sky-dim); border-color: var(--sky); color: var(--sky); }
+  .tb-icon   { padding: 4px 7px; font-size: 12px; }
+  .tb-danger { color: var(--red) !important; }
+  .tb-danger:hover { background: rgba(239,68,68,.12) !important; border-color: rgba(239,68,68,.3) !important; }
+
+  #header-right { margin-left: auto; display: flex; align-items: center; gap: 6px; }
+
+  /* Mode badge */
+  .mode-badge {
+    font-size: 9px; letter-spacing: 1.5px; text-transform: uppercase; padding: 3px 8px; border-radius: 3px;
+    border: 1px solid var(--border); color: var(--text-3); font-weight: 600;
+  }
+  .mode-badge.armed { border-color: rgba(239,68,68,.4); color: var(--red); background: rgba(239,68,68,.08); }
+
+  /* ── Side panels ─────────────────────────────────────────────── */
+  .side-panel {
+    position: absolute;
+    top: 44px;
+    bottom: var(--bar-h);
+    z-index: 150;
+    width: var(--panel-w);
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+    overflow-y: auto;
+    background: transparent;
+    pointer-events: none;
+  }
+  #panel-left  { left: 0; }
+  #panel-right { right: 0; width: var(--right-w); }
+  .side-panel > * { pointer-events: all; }
+
+  /* Panel card */
+  .pc {
+    background: var(--bg-card);
+    border-right: 1px solid var(--border);
+    padding: 10px 12px;
+  }
+  #panel-right .pc { border-right: none; border-left: 1px solid var(--border); }
+
+  .pc-head {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-bottom: 10px;
+  }
+  .pc-title { font-size: 9px; text-transform: uppercase; letter-spacing: 1.8px; color: var(--sky); font-weight: 700; }
+  .pc-toggle { background: none; border: none; cursor: pointer; color: var(--text-3); font-size: 14px; line-height: 1; padding: 0; }
+  .pc-toggle:hover { color: var(--text-1); }
+  .pc-body.collapsed { display: none; }
+
+  /* Layer rows */
+  .ly-row {
+    display: flex; align-items: center; gap: 7px;
+    padding: 5px 0;
+    border-bottom: 1px solid rgba(56,189,248,0.05);
+    font-size: 11px; color: var(--text-2);
+    cursor: pointer;
+    transition: color .15s;
+  }
+  .ly-row:last-child { border-bottom: none; }
+  .ly-row:hover { color: var(--text-1); }
+  .ly-row input[type=checkbox] { accent-color: var(--sky); flex-shrink: 0; cursor: pointer; }
+  .ly-dot { width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0; }
+  .ly-row .ly-badge { margin-left: auto; font-size: 9px; background: var(--sky-glow); color: var(--text-3); border-radius: 3px; padding: 1px 5px; }
+
+  /* Scene sliders */
+  .sl-row { display: grid; grid-template-columns: 70px 1fr 28px; align-items: center; gap: 6px; margin-bottom: 5px; }
+  .sl-row label { font-size: 10px; color: var(--text-3); }
+  .sl-row span { font-size: 10px; color: var(--sky); text-align: right; }
+  input[type=range] { accent-color: var(--sky); width: 100%; height: 2px; }
+
+  /* Toggle rows */
+  .tg-row { display: flex; align-items: center; gap: 7px; font-size: 11px; color: var(--text-2); padding: 3px 0; }
+  .tg-row input[type=checkbox] { accent-color: var(--sky); }
+
+  /* Fly-to buttons */
+  .fly-btn { width: 100%; text-align: left; background: transparent; border: none; border-radius: var(--r); padding: 5px 8px; font-size: 11px; font-family: var(--font); color: var(--text-2); cursor: pointer; transition: background .15s, color .15s; }
+  .fly-btn:hover { background: var(--sky-dim); color: var(--text-1); }
+
+  /* Stat grid */
+  .stat-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; }
+  .stat-box { border-radius: var(--r); padding: 8px 10px; text-align: center; border: 1px solid; }
+  .stat-box .sv  { font-size: 20px; font-weight: 700; line-height: 1.2; }
+  .stat-box .sl  { font-size: 9px; text-transform: uppercase; letter-spacing: 1px; margin-top: 2px; }
+  .stat-box.red    { background: rgba(239,68,68,.07); border-color: rgba(239,68,68,.2); }
+  .stat-box.red .sv { color: var(--red); }
+  .stat-box.amber  { background: rgba(245,158,11,.07); border-color: rgba(245,158,11,.2); }
+  .stat-box.amber .sv { color: var(--amber); }
+  .stat-box.green  { background: rgba(16,185,129,.07); border-color: rgba(16,185,129,.2); }
+  .stat-box.green .sv { color: var(--green); }
+  .stat-box.purple { background: rgba(139,92,246,.07); border-color: rgba(139,92,246,.2); }
+  .stat-box.purple .sv { color: var(--purple); }
+
+  /* Analysis tool buttons */
+  .tool-btn {
+    width: 100%; background: transparent; border: 1px solid var(--border); border-radius: var(--r); padding: 6px 10px;
+    font-size: 10px; font-family: var(--font); color: var(--text-2); cursor: pointer; text-align: left;
+    transition: all .15s; display: flex; align-items: center; gap: 7px; letter-spacing: .4px;
+  }
+  .tool-btn:hover { background: var(--sky-dim); border-color: var(--sky); color: var(--text-1); }
+  .tool-btn.active { background: var(--sky-dim); border-color: var(--sky); color: var(--sky); }
+  .tool-btn .tb-dot { width: 6px; height: 6px; border-radius: 50%; background: currentColor; flex-shrink: 0; }
+
+  /* Time controls */
+  .time-row { display: flex; gap: 4px; flex-wrap: wrap; }
+  .time-btn { flex: 1; min-width: 50px; background: transparent; border: 1px solid var(--border); border-radius: var(--r); padding: 4px 0; font-size: 9px; font-family: var(--font); color: var(--text-2); cursor: pointer; text-align: center; transition: all .15s; letter-spacing: .3px; }
+  .time-btn:hover { background: var(--sky-dim); color: var(--text-1); }
+  .time-btn.play { border-color: rgba(16,185,129,.3); color: var(--green); }
+  .time-btn.play:hover { background: rgba(16,185,129,.1); }
+
+  /* Unreal bridge panel */
+  .ue-status {
+    display: flex; align-items: center; gap: 7px; padding: 8px 10px;
+    border-radius: var(--r); border: 1px solid; margin-bottom: 8px;
+    font-size: 11px;
+  }
+  .ue-status.online  { border-color: rgba(16,185,129,.3); background: rgba(16,185,129,.07); color: var(--green); }
+  .ue-status.offline { border-color: rgba(239,68,68,.2); background: rgba(239,68,68,.05); color: var(--red); }
+  .ue-status.checking{ border-color: rgba(245,158,11,.2); background: rgba(245,158,11,.05); color: var(--amber); }
+  .ue-pulse { width: 7px; height: 7px; border-radius: 50%; background: currentColor; flex-shrink: 0; animation: pulse-dot 1.5s infinite; }
+  .ue-feed { max-height: 100px; overflow-y: auto; font-size: 10px; color: var(--text-3); }
+  .ue-line { padding: 3px 0; border-bottom: 1px solid rgba(56,189,248,.04); }
+  .ue-line .ts { color: var(--text-3); margin-right: 5px; }
+  .ue-line .ev { color: var(--sky); }
+
+  /* Ion asset list */
+  #ion-asset-list { max-height: 150px; overflow-y: auto; }
+  .ion-item { padding: 5px 0; border-bottom: 1px solid rgba(56,189,248,.05); cursor: pointer; font-size: 10px; color: var(--text-2); display: flex; align-items: center; gap: 5px; transition: color .15s; }
+  .ion-item:hover { color: var(--sky); }
+  .ion-item .iid { color: var(--text-3); min-width: 32px; }
+  .ion-badge { font-size: 8px; padding: 1px 5px; border-radius: 2px; background: var(--sky-glow); color: var(--sky); border: 1px solid var(--border); flex-shrink: 0; }
+
+  /* Import actions */
+  .import-row { display: flex; gap: 5px; }
+  .import-row .tool-btn { flex: 1; justify-content: center; text-align: center; }
+
+  /* ── Analysis overlay (floating) ──────────────────────────────── */
+  #analysis-overlay {
+    position: absolute;
+    top: 52px; left: 50%;
+    transform: translateX(-50%);
+    background: var(--bg-card);
+    border: 1px solid var(--border-hi);
+    border-radius: var(--r-lg);
+    padding: 14px 16px;
+    z-index: 300;
+    min-width: 300px; max-width: 420px;
+    color: var(--text-1); font-size: 11px;
+    display: none;
+  }
+  .ao-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+  .ao-title { font-size: 11px; font-weight: 700; color: var(--sky); letter-spacing: .5px; }
+  .ao-close { background: none; border: none; cursor: pointer; color: var(--text-3); font-size: 16px; padding: 0; line-height: 1; }
+  .ao-close:hover { color: var(--text-1); }
+  .ar-row { display: flex; justify-content: space-between; padding: 4px 0; border-bottom: 1px solid rgba(56,189,248,.05); }
+  .ar-row:last-child { border-bottom: none; }
+  .ar-l { color: var(--text-3); }
+  .ar-v { color: var(--sky); font-weight: 600; }
+  .ar-warn { color: var(--amber); font-size: 10px; margin-top: 6px; }
+
+  /* Chart area */
+  #ao-chart-wrap { margin-top: 10px; }
+  #ao-chart { width: 100%; height: 80px; display: block; }
+
+  /* ── Entity popup ──────────────────────────────────────────────── */
+  #entity-popup {
+    position: absolute;
+    bottom: calc(var(--bar-h) + 10px);
+    left: 50%; transform: translateX(-50%);
+    background: var(--bg-card);
+    border: 1px solid var(--sky);
+    border-radius: var(--r-lg);
+    padding: 12px 16px;
+    color: var(--text-1); font-size: 11px;
+    z-index: 250; min-width: 220px; max-width: 360px;
+    display: none;
+  }
+  .ep-head { display: flex; align-items: flex-start; justify-content: space-between; margin-bottom: 8px; gap: 10px; }
+  .ep-title { font-size: 13px; font-weight: 700; color: var(--sky); }
+  .ep-close { background: none; border: none; cursor: pointer; color: var(--text-3); font-size: 16px; padding: 0; flex-shrink: 0; }
+  .ep-close:hover { color: var(--text-1); }
+  .ep-row { display: flex; justify-content: space-between; padding: 3px 0; border-bottom: 1px solid rgba(56,189,248,.06); font-size: 10px; }
+  .ep-row:last-child { border-bottom: none; }
+  .ep-lbl { color: var(--text-3); }
+  .ep-val { color: var(--text-1); max-width: 200px; text-align: right; word-break: break-word; }
+
+  /* ── Status bar ──────────────────────────────────────────────── */
+  #status-bar {
+    position: absolute; bottom: 0; left: 0; right: 0;
+    height: var(--bar-h);
+    background: var(--bg-panel);
+    border-top: 1px solid var(--border);
+    display: flex; align-items: center;
+    padding: 0 12px; gap: 16px;
+    font-size: 10px; color: var(--text-3);
+    z-index: 200; letter-spacing: .3px;
+    white-space: nowrap;
+  }
+  .sb-field { display: flex; gap: 5px; align-items: center; }
+  .sb-key { color: var(--text-3); }
+  .sb-val { color: var(--sky); font-weight: 600; }
+  #sb-mode { margin-left: 2px; padding: 2px 7px; border-radius: 2px; font-size: 9px; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; background: var(--sky-glow); color: var(--sky); border: 1px solid var(--border); }
+  #sb-mode.measure { background: rgba(245,158,11,.1); color: var(--amber); border-color: rgba(245,158,11,.3); }
+  .sb-right { margin-left: auto; color: var(--text-3); font-size: 9px; letter-spacing: .5px; }
+
+  /* ── Token banner ────────────────────────────────────────────── */
+  #token-banner {
+    position: absolute; top: 44px; left: 50%; transform: translateX(-50%);
+    background: rgba(245,158,11,.1); border: 1px solid rgba(245,158,11,.35);
+    border-radius: var(--r); padding: 5px 14px; color: #fbbf24;
+    font-size: 10px; z-index: 400; letter-spacing: .3px;
+    display: none; white-space: nowrap;
+  }
+
+  /* ── Loading indicator ───────────────────────────────────────── */
+  #loading-ring {
+    position: absolute; top: 50%; left: 50%; transform: translate(-50%,-50%);
+    z-index: 500; display: flex; flex-direction: column; align-items: center; gap: 12px;
+  }
+  .ring { width: 36px; height: 36px; border: 2px solid var(--border); border-top-color: var(--sky); border-radius: 50%; animation: spin .7s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .loading-text { font-size: 10px; color: var(--text-3); letter-spacing: 1.5px; text-transform: uppercase; }
+
+  /* ── Crosshair cursor ────────────────────────────────────────── */
+  .measure-cursor #cesiumContainer { cursor: crosshair !important; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div id="geo-shell">
+
+  <!-- Loading ring (hidden after init) -->
+  <div id="loading-ring">
+    <div class="ring"></div>
+    <div class="loading-text">Initialising 3D Globe…</div>
+  </div>
+
+  <!-- Token warning -->
+  <div id="token-banner">▲ No Cesium Ion token — satellite imagery disabled. Set CESIUM_ION_TOKEN in settings.py</div>
+
+  <!-- ── Header bar ──────────────────────────────────────────── -->
+  <div id="header-bar">
+    <div class="hb-brand"><div class="dot"></div>KDFGEOINT · 3D MAP</div>
+
+    <!-- Geocoder -->
+    <div id="geocoder-wrap">
+      <span class="geo-icon">⌕</span>
+      <input id="geocoder-input" type="text" placeholder="Search location…" autocomplete="off" spellcheck="false">
+      <button id="geocoder-btn" title="Fly to location">↵</button>
+    </div>
+
+    <!-- Imagery group -->
+    <div class="hb-group">
+      <span class="label-xs" style="padding:0 4px">IMAGERY</span>
+      <button class="tb on" id="img-osm"    onclick="setImagery('osm')">OSM</button>
+      <button class="tb"    id="img-esri"   onclick="setImagery('esri')">ESRI SAT</button>
+      <button class="tb"    id="img-bing"   onclick="setImagery('bing')">BING AERIAL</button>
+      <button class="tb"    id="img-google" onclick="setImagery('google')">GOOGLE 3D</button>
+    </div>
+    <div class="sep-v"></div>
+
+    <!-- Terrain group -->
+    <div class="hb-group">
+      <button class="tb on" id="trn-world" onclick="setTerrain('world')">WORLD TERRAIN</button>
+      <button class="tb"    id="trn-flat"  onclick="setTerrain('flat')">FLAT</button>
+    </div>
+    <div class="sep-v"></div>
+
+    <!-- View tools -->
+    <div class="hb-group">
+      <button class="tb tb-icon" onclick="viewer.camera.flyHome(1.5)" title="Home">⌂</button>
+      <button class="tb tb-icon" onclick="takeScreenshot()" title="Screenshot">⬙</button>
+      <button class="tb tb-icon" onclick="toggleFullscreen()" title="Fullscreen">⛶</button>
+    </div>
+
+    <div id="header-right">
+      <div class="mode-badge" id="mode-badge">OBSERVE</div>
+    </div>
+  </div>
+
+  <!-- ── Cesium canvas ───────────────────────────────────────── -->
+  <div id="cesiumContainer"></div>
+
+  <!-- ── Left panel ─────────────────────────────────────────── -->
+  <div id="panel-left" class="side-panel scroll-thin">
+
+    <!-- Layers -->
+    <div class="pc">
+      <div class="pc-head"><span class="pc-title">Layers</span><button class="pc-toggle" onclick="toggleCard(this)">−</button></div>
+      <div class="pc-body">
+        <div class="ly-row" onclick="toggleLayer('incidents',this.querySelector('input'))">
+          <input type="checkbox" checked onclick="event.stopPropagation();toggleLayer('incidents',this)">
+          <span class="ly-dot" style="background:var(--red)"></span>
+          <span>Incidents</span>
+          <span class="ly-badge" id="lyr-incidents-ct">0</span>
+        </div>
+        <div class="ly-row" onclick="toggleLayer('locations',this.querySelector('input'))">
+          <input type="checkbox" checked onclick="event.stopPropagation();toggleLayer('locations',this)">
+          <span class="ly-dot" style="background:var(--amber)"></span>
+          <span>Locations</span>
+        </div>
+        <div class="ly-row" onclick="toggleLayer('assets',this.querySelector('input'))">
+          <input type="checkbox" checked onclick="event.stopPropagation();toggleLayer('assets',this)">
+          <span class="ly-dot" style="background:var(--green)"></span>
+          <span>3D Assets</span>
+          <span class="ly-badge" id="lyr-assets-ct">0</span>
+        </div>
+        <div class="ly-row" onclick="toggleLayer('heatmap',this.querySelector('input'))">
+          <input type="checkbox" id="lyr-heatmap-chk" onclick="event.stopPropagation();toggleLayer('heatmap',this)">
+          <span class="ly-dot" style="background:var(--purple)"></span>
+          <span>Heatmap</span>
+        </div>
+        <div class="ly-row" onclick="toggleLayer('buildings',this.querySelector('input'))">
+          <input type="checkbox" id="lyr-bldg-chk" onclick="event.stopPropagation();toggleLayer('buildings',this)">
+          <span class="ly-dot" style="background:var(--cyan)"></span>
+          <span>OSM Buildings</span>
+        </div>
+        <div class="ly-row" onclick="toggleLayer('annotations',this.querySelector('input'))">
+          <input type="checkbox" checked onclick="event.stopPropagation();toggleLayer('annotations',this)">
+          <span class="ly-dot" style="background:#818cf8"></span>
+          <span>Annotations</span>
+        </div>
+        <!-- Server terrain layers from Django context -->
+        {% for layer in terrain_layers %}
+        <div class="ly-row">
+          <input type="checkbox" onclick="toggleTerrainLayer('{{ layer.id }}',this.checked)">
+          <span class="ly-dot" style="background:#67e8f9"></span>
+          <span>{{ layer.name }}</span>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+
+    <!-- Scene controls -->
+    <div class="pc">
+      <div class="pc-head"><span class="pc-title">Scene</span><button class="pc-toggle" onclick="toggleCard(this)">−</button></div>
+      <div class="pc-body">
+        <div class="sl-row">
+          <label>Brightness</label>
+          <input type="range" min="0.2" max="2" step="0.05" value="1" oninput="setLayerBrightness(+this.value);this.nextElementSibling.textContent=(+this.value).toFixed(1)">
+          <span>1.0</span>
+        </div>
+        <div class="sl-row">
+          <label>Contrast</label>
+          <input type="range" min="0.2" max="2" step="0.05" value="1" oninput="setLayerContrast(+this.value);this.nextElementSibling.textContent=(+this.value).toFixed(1)">
+          <span>1.0</span>
+        </div>
+        <div class="sl-row">
+          <label>Fog</label>
+          <input type="range" min="0" max="1" step="0.05" value="0" oninput="viewer.scene.fog.density=+this.value/1000;this.nextElementSibling.textContent=this.value">
+          <span>0</span>
+        </div>
+        <div class="sep-h"></div>
+        <div class="tg-row"><input type="checkbox" checked onchange="viewer.scene.globe.enableLighting=this.checked"><span>Globe lighting</span></div>
+        <div class="tg-row"><input type="checkbox" checked onchange="viewer.scene.skyAtmosphere.show=this.checked"><span>Atmosphere</span></div>
+        <div class="tg-row"><input type="checkbox" onchange="viewer.shadows=this.checked"><span>Shadows</span></div>
+        <div class="tg-row"><input type="checkbox" onchange="viewer.scene.globe.translucency.enabled=this.checked"><span>Underground mode</span></div>
+        <div class="tg-row"><input type="checkbox" onchange="viewer.scene.globe.showGroundAtmosphere=this.checked" checked><span>Ground atmosphere</span></div>
+      </div>
+    </div>
+
+    <!-- Time animation -->
+    <div class="pc">
+      <div class="pc-head"><span class="pc-title">Time</span><button class="pc-toggle" onclick="toggleCard(this)">−</button></div>
+      <div class="pc-body">
+        <div class="time-row">
+          <button class="time-btn play" onclick="viewer.clock.shouldAnimate=true">▶ Play</button>
+          <button class="time-btn" onclick="viewer.clock.shouldAnimate=false">⏸ Pause</button>
+          <button class="time-btn" onclick="viewer.clock.currentTime=Cesium.JulianDate.now()">⟳ Now</button>
+        </div>
+        <div class="sl-row" style="margin-top:8px">
+          <label>Speed</label>
+          <input type="range" min="1" max="3600" step="10" value="1" oninput="viewer.clock.multiplier=+this.value;this.nextElementSibling.textContent=this.value+'×'">
+          <span style="min-width:32px">1×</span>
+        </div>
+      </div>
+    </div>
+
+  </div><!-- /panel-left -->
+
+  <!-- ── Right panel ─────────────────────────────────────────── -->
+  <div id="panel-right" class="side-panel scroll-thin">
+
+    <!-- Stats -->
+    <div class="pc">
+      <div class="pc-head"><span class="pc-title">Statistics</span><button class="pc-toggle" onclick="toggleCard(this)">−</button></div>
+      <div class="pc-body">
+        <div class="stat-grid">
+          <div class="stat-box red"><div class="sv" id="st-incidents">—</div><div class="sl" style="color:var(--red)">Incidents</div></div>
+          <div class="stat-box amber"><div class="sv" id="st-locations">—</div><div class="sl" style="color:var(--amber)">Locations</div></div>
+          <div class="stat-box green"><div class="sv" id="st-assets">—</div><div class="sl" style="color:var(--green)">3D Assets</div></div>
+          <div class="stat-box purple"><div class="sv" id="st-entities">—</div><div class="sl" style="color:var(--purple)">Entities</div></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Quick fly-to -->
+    <div class="pc">
+      <div class="pc-head"><span class="pc-title">Quick Fly-To</span><button class="pc-toggle" onclick="toggleCard(this)">−</button></div>
+      <div class="pc-body">
+        <button class="fly-btn" onclick="flyTo(36.8219,-1.2921,50000)">↗ Nairobi, Kenya</button>
+        <button class="fly-btn" onclick="flyTo(36.8219,-1.2921,500000)">↗ East Africa</button>
+        <button class="fly-btn" onclick="flyTo(34.7519,0.2827,300000)">↗ Eldoret</button>
+        <button class="fly-btn" onclick="flyTo(39.6682,-4.0435,100000)">↗ Mombasa</button>
+        <button class="fly-btn" onclick="flyTo(20,0,8000000)">↗ Africa Overview</button>
+        <button class="fly-btn" onclick="viewer.camera.flyHome(1.5)">↗ Globe Home</button>
+      </div>
+    </div>
+
+    <!-- Analysis tools -->
+    <div class="pc">
+      <div class="pc-head"><span class="pc-title">Analysis Tools</span><button class="pc-toggle" onclick="toggleCard(this)">−</button></div>
+      <div class="pc-body" style="display:flex;flex-direction:column;gap:4px">
+        <button class="tool-btn" id="tool-dist"     onclick="activateTool('distance')"><div class="tb-dot"></div>Measure Distance</button>
+        <button class="tool-btn" id="tool-area"     onclick="activateTool('area')"><div class="tb-dot"></div>Measure Area</button>
+        <button class="tool-btn" id="tool-elev"     onclick="activateTool('elevation')"><div class="tb-dot"></div>Elevation Sample</button>
+        <button class="tool-btn" id="tool-profile"  onclick="activateTool('profile')"><div class="tb-dot"></div>Elevation Profile</button>
+        <button class="tool-btn" id="tool-viewshed" onclick="activateTool('viewshed')"><div class="tb-dot"></div>Viewshed Analysis</button>
+        <button class="tool-btn" id="tool-slope"    onclick="activateTool('slope')"><div class="tb-dot"></div>Slope / Aspect</button>
+        <div class="sep-h"></div>
+        <button class="tool-btn tb-danger" onclick="clearAll()"><div class="tb-dot" style="background:var(--red)"></div>Clear All</button>
+      </div>
+    </div>
+
+    <!-- Import -->
+    <div class="pc">
+      <div class="pc-head"><span class="pc-title">Import Assets</span><button class="pc-toggle" onclick="toggleCard(this)">−</button></div>
+      <div class="pc-body">
+        <div class="import-row" style="margin-bottom:5px">
+          <button class="tool-btn" onclick="document.getElementById('gltf-file').click()">↑ Import GLTF/GLB</button>
+          <input type="file" id="gltf-file" accept=".gltf,.glb" style="display:none" onchange="importGLTF(this)">
+          <button class="tool-btn" onclick="loadOSMBuildings()">⊕ OSM Buildings</button>
+        </div>
+        <button class="tool-btn" onclick="toggleIonPanel()" id="ion-panel-btn">☁ Cesium Ion Assets</button>
+        <div id="ion-panel" class="hide" style="margin-top:8px">
+          <div id="ion-asset-list" class="scroll-thin"></div>
+          <div id="ion-status" class="muted" style="padding:4px 0">—</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Annotations -->
+    <div class="pc">
+      <div class="pc-head"><span class="pc-title">Annotations</span><button class="pc-toggle" onclick="toggleCard(this)">−</button></div>
+      <div class="pc-body">
+        <div style="display:flex;gap:4px;flex-wrap:wrap;margin-bottom:6px">
+          <button class="tool-btn" onclick="activateTool('ann-point')"><div class="tb-dot" style="background:#818cf8"></div>Point</button>
+          <button class="tool-btn" onclick="activateTool('ann-line')"><div class="tb-dot" style="background:#818cf8"></div>Line</button>
+          <button class="tool-btn" onclick="activateTool('ann-polygon')"><div class="tb-dot" style="background:#818cf8"></div>Polygon</button>
+        </div>
+        <div style="display:flex;gap:4px">
+          <button class="tool-btn" onclick="saveAnnotations()">↓ Save</button>
+          <button class="tool-btn" onclick="loadAnnotations()">↑ Load</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Unreal Engine bridge -->
+    <div class="pc">
+      <div class="pc-head"><span class="pc-title">Unreal Bridge</span><button class="pc-toggle" onclick="toggleCard(this)">−</button></div>
+      <div class="pc-body">
+        <div class="ue-status checking" id="ue-status"><div class="ue-pulse"></div><span id="ue-status-text">Checking…</span></div>
+        <div class="ue-feed scroll-thin" id="ue-feed"></div>
+        <div class="sep-h"></div>
+        <div style="display:flex;gap:4px">
+          <button class="tool-btn" onclick="ueSync('camera')">Sync Camera</button>
+          <button class="tool-btn" onclick="ueSync('assets')">Sync Assets</button>
+        </div>
+      </div>
+    </div>
+
+  </div><!-- /panel-right -->
+
+  <!-- ── Analysis overlay ────────────────────────────────────── -->
+  <div id="analysis-overlay">
+    <div class="ao-head">
+      <span class="ao-title" id="ao-title">MEASUREMENT</span>
+      <button class="ao-close" onclick="closeAnalysis()">✕</button>
+    </div>
+    <div id="ao-body"></div>
+    <div id="ao-chart-wrap" class="hide">
+      <canvas id="ao-chart" height="80"></canvas>
+    </div>
+  </div>
+
+  <!-- ── Entity popup ────────────────────────────────────────── -->
+  <div id="entity-popup">
+    <div class="ep-head">
+      <span class="ep-title" id="ep-title">Entity</span>
+      <button class="ep-close" onclick="this.closest('#entity-popup').style.display='none'">✕</button>
+    </div>
+    <div id="ep-body"></div>
+  </div>
+
+  <!-- ── Status bar ─────────────────────────────────────────── -->
+  <div id="status-bar">
+    <div class="sb-field"><span class="sb-key">LON</span><span class="sb-val" id="sb-lon">—</span></div>
+    <div class="sb-field"><span class="sb-key">LAT</span><span class="sb-val" id="sb-lat">—</span></div>
+    <div class="sb-field"><span class="sb-key">ALT</span><span class="sb-val" id="sb-alt">—</span></div>
+    <div class="sb-field"><span class="sb-key">CAM</span><span class="sb-val" id="sb-cam">—</span></div>
+    <div class="sb-field"><span class="sb-key">IMAGERY</span><span class="sb-val" id="sb-img">OSM</span></div>
+    <div id="sb-mode">OBSERVE</div>
+    <div class="sb-right">CesiumJS 1.114 · KDFGEOINT</div>
+  </div>
+
+</div><!-- /geo-shell -->
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://cesium.com/downloads/cesiumjs/releases/1.114/Build/Cesium/Cesium.js"></script>
+<script>
+/* ──────────────────────────────────────────────────────────────────────────
+   CONFIG
+   ────────────────────────────────────────────────────────────────────────── */
+const ION_TOKEN  = '{{ cesium_token|default:"" }}';
+const HAS_TOKEN  = ION_TOKEN && ION_TOKEN.length > 20 && !ION_TOKEN.includes('YOUR_TOKEN');
+const API_BASE   = '';   // same origin
+const CSRF       = () => document.cookie.split('; ').reduce((v,c) => c.startsWith('csrftoken=') ? c.split('=')[1] : v, '');
+
+/* ── Fetch helpers ────────────────────────────────────────────────────────── */
+const api = {
+  get:  (url) => fetch(API_BASE + url).then(r => r.json()),
+  post: (url, body) => fetch(API_BASE + url, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'X-CSRFToken': CSRF() },
+    body: JSON.stringify(body),
+  }).then(r => r.json()),
+};
+
+/* ──────────────────────────────────────────────────────────────────────────
+   VIEWER INIT
+   ────────────────────────────────────────────────────────────────────────── */
+if (HAS_TOKEN) Cesium.Ion.defaultAccessToken = ION_TOKEN;
+else { document.getElementById('token-banner').style.display = 'block'; setTimeout(()=>{ document.getElementById('token-banner').style.display='none'; }, 8000); }
+
+const viewer = new Cesium.Viewer('cesiumContainer', {
+  imageryProvider:    false,
+  terrainProvider:    new Cesium.EllipsoidTerrainProvider(),
+  baseLayerPicker:    false,
+  navigationHelpButton: false,
+  homeButton:         false,
+  sceneModePicker:    true,
+  geocoder:           false,
+  animation:          false,
+  timeline:           false,
+  fullscreenButton:   false,
+  shadows:            false,
+  shouldAnimate:      false,
+});
+viewer.cesiumWidget.creditContainer.style.display = 'none';
+viewer.scene.globe.enableLighting = true;
+viewer.scene.globe.depthTestAgainstTerrain = true;
+viewer.scene.fog.enabled = true; viewer.scene.fog.density = 0.0002;
+viewer.scene.skyAtmosphere.show = true;
+viewer.scene.screenSpaceCameraController.enableCollisionDetection = true;
+
+/* Terrain async */
+(async () => {
+  try {
+    viewer.terrainProvider = HAS_TOKEN
+      ? await Cesium.createWorldTerrainAsync({ requestWaterMask: true, requestVertexNormals: true })
+      : new Cesium.EllipsoidTerrainProvider();
+  } catch { viewer.terrainProvider = new Cesium.EllipsoidTerrainProvider(); }
+  document.getElementById('loading-ring').style.display = 'none';
+})();
+
+/* Home camera */
+viewer.camera.flyTo({ destination: Cesium.Cartesian3.fromDegrees(36.8219,-1.2921,300000), orientation: { heading: 0, pitch: Cesium.Math.toRadians(-45), roll: 0 }, duration: 3 });
+
+/* ── Data sources ─────────────────────────────────────────────────────────── */
+const DS = {};
+['incidents','locations','assets','measure','annotations','heatmap'].forEach(n => {
+  DS[n] = new Cesium.CustomDataSource(n);
+  viewer.dataSources.add(DS[n]);
+});
+
+/* ──────────────────────────────────────────────────────────────────────────
+   PLATFORM CAPABILITIES  (fetches /api/cesium/capabilities/)
+   ────────────────────────────────────────────────────────────────────────── */
+let capabilities = {};
+(async () => {
+  try {
+    capabilities = await api.get('/cesium/api/cesium/capabilities/');
+    if (capabilities.viewer_defaults) {
+      const d = capabilities.viewer_defaults;
+      viewer.camera.flyTo({ destination: Cesium.Cartesian3.fromDegrees(d.home_lon, d.home_lat, d.home_alt), duration: 0 });
+    }
+    if (capabilities.features) {
+      const f = capabilities.features;
+      if (!f.unreal_bridge) document.querySelector('[onclick="ueSync(\'camera\')"]').closest('.pc').style.opacity = '0.4';
+    }
+  } catch(e) { console.warn('capabilities fetch failed:', e); }
+})();
+
+/* ──────────────────────────────────────────────────────────────────────────
+   IMAGERY
+   ────────────────────────────────────────────────────────────────────────── */
+let activeImageryLayer = null;
+const imgBtns = { osm:'img-osm', esri:'img-esri', bing:'img-bing', google:'img-google' };
+const imgLabels = { osm:'OSM', esri:'ESRI SAT', bing:'BING AERIAL', google:'GOOGLE 3D' };
+
+async function setImagery(type) {
+  Object.values(imgBtns).forEach(id => document.getElementById(id)?.classList.remove('on'));
+  if (activeImageryLayer) { viewer.imageryLayers.remove(activeImageryLayer); activeImageryLayer = null; }
+
+  if (type === 'osm') {
+    activeImageryLayer = viewer.imageryLayers.addImageryProvider(new Cesium.OpenStreetMapImageryProvider({ url: 'https://tile.openstreetmap.org/', credit: '© OpenStreetMap' }));
+  } else if (type === 'esri') {
+    activeImageryLayer = viewer.imageryLayers.addImageryProvider(new Cesium.UrlTemplateImageryProvider({ url: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', credit: '© Esri' }));
+  } else if (type === 'bing') {
+    if (!HAS_TOKEN) { alert('Bing Aerial requires a Cesium Ion token.\nFalling back to ESRI.'); setImagery('esri'); return; }
+    try { activeImageryLayer = viewer.imageryLayers.addImageryProvider(await Cesium.IonImageryProvider.fromAssetId(2)); }
+    catch { setImagery('esri'); return; }
+  } else if (type === 'google') {
+    if (!HAS_TOKEN) { alert('Google 3D requires a Cesium Ion token.\nFalling back to ESRI.'); setImagery('esri'); return; }
+    try { activeImageryLayer = viewer.imageryLayers.addImageryProvider(await Cesium.IonImageryProvider.fromAssetId(2275207)); }
+    catch { setImagery('esri'); return; }
+  }
+  document.getElementById(imgBtns[type])?.classList.add('on');
+  document.getElementById('sb-img').textContent = imgLabels[type] || type.toUpperCase();
+}
+setImagery('osm');
+
+function setLayerBrightness(v) { if (activeImageryLayer) activeImageryLayer.brightness = v; }
+function setLayerContrast(v)   { if (activeImageryLayer) activeImageryLayer.contrast = v; }
+
+/* ──────────────────────────────────────────────────────────────────────────
+   TERRAIN SWITCHER
+   ────────────────────────────────────────────────────────────────────────── */
+async function setTerrain(type) {
+  ['trn-world','trn-flat'].forEach(id => document.getElementById(id)?.classList.remove('on'));
+  if (type === 'world') {
+    try { viewer.terrainProvider = HAS_TOKEN ? await Cesium.createWorldTerrainAsync({requestWaterMask:true,requestVertexNormals:true}) : new Cesium.EllipsoidTerrainProvider(); }
+    catch { viewer.terrainProvider = new Cesium.EllipsoidTerrainProvider(); }
+    document.getElementById('trn-world').classList.add('on');
+  } else {
+    viewer.terrainProvider = new Cesium.EllipsoidTerrainProvider();
+    document.getElementById('trn-flat').classList.add('on');
+  }
+}
+
+/* ──────────────────────────────────────────────────────────────────────────
+   LAYER TOGGLES
+   ────────────────────────────────────────────────────────────────────────── */
+let osmBldgTileset = null;
+function toggleLayer(name, cbOrInput) {
+  const visible = typeof cbOrInput === 'boolean' ? cbOrInput : cbOrInput.checked;
+  if (DS[name]) DS[name].show = visible;
+  if (name === 'heatmap' && visible) loadHeatmap();
+  if (name === 'buildings') {
+    if (visible) loadOSMBuildings();
+    else if (osmBldgTileset) { viewer.scene.primitives.remove(osmBldgTileset); osmBldgTileset = null; }
+  }
+}
+function toggleTerrainLayer(id, visible) { /* extend with server terrain layer logic */ }
+
+async function loadOSMBuildings() {
+  if (osmBldgTileset) return;
+  try {
+    osmBldgTileset = await Cesium.createOsmBuildingsAsync();
+    viewer.scene.primitives.add(osmBldgTileset);
+    document.getElementById('lyr-bldg-chk').checked = true;
+  } catch(e) { console.warn('OSM buildings:', e); }
+}
+
+/* ──────────────────────────────────────────────────────────────────────────
+   DATA LOADERS  (use new API endpoints)
+   ────────────────────────────────────────────────────────────────────────── */
+function mkMarker(color, letter) {
+  const c = document.createElement('canvas'); c.width = 32; c.height = 40;
+  const cx = c.getContext('2d');
+  cx.beginPath(); cx.arc(16,14,12,0,Math.PI*2); cx.fillStyle = color; cx.fill();
+  cx.strokeStyle='white'; cx.lineWidth=2; cx.stroke();
+  cx.beginPath(); cx.moveTo(10,22); cx.lineTo(22,22); cx.lineTo(16,38); cx.closePath();
+  cx.fillStyle = color; cx.fill();
+  cx.fillStyle='white'; cx.font='bold 12px sans-serif'; cx.textAlign='center'; cx.textBaseline='middle';
+  cx.fillText(letter, 16, 14);
+  return c;
+}
+
+async function loadIncidents() {
+  try {
+    const geojson = await api.get('/api/incidents-geojson/');
+    DS.incidents.entities.removeAll();
+    const features = geojson.features || [];
+    document.getElementById('st-incidents').textContent = features.length;
+    document.getElementById('lyr-incidents-ct').textContent = features.length;
+    const colors = { urgent:'#ef4444', high:'#f97316', medium:'#f59e0b', low:'#22c55e' };
+    features.forEach(f => {
+      if (!f.geometry?.coordinates) return;
+      const [lng,lat] = f.geometry.coordinates;
+      const p = f.properties || {};
+      const col = colors[p.priority] || '#64748b';
+      DS.incidents.entities.add({
+        position: Cesium.Cartesian3.fromDegrees(lng,lat,0),
+        billboard: { image: mkMarker(col,(p.priority||'?')[0].toUpperCase()), verticalOrigin: Cesium.VerticalOrigin.BOTTOM, heightReference: Cesium.HeightReference.CLAMP_TO_GROUND, scale:.9, disableDepthTestDistance:Number.POSITIVE_INFINITY },
+        label: { text: p.title||'', font:'11px monospace', fillColor:Cesium.Color.WHITE, outlineColor:Cesium.Color.BLACK, outlineWidth:2, style:Cesium.LabelStyle.FILL_AND_OUTLINE, verticalOrigin:Cesium.VerticalOrigin.BOTTOM, pixelOffset:new Cesium.Cartesian2(0,-40), show:false, heightReference:Cesium.HeightReference.CLAMP_TO_GROUND, disableDepthTestDistance:Number.POSITIVE_INFINITY },
+        properties: p, id: 'incident_'+(p.id||Math.random()),
+      });
+    });
+  } catch(e) { console.warn('incidents:', e); }
+}
+
+async function loadLocations() {
+  try {
+    const data = await api.get('/api/locations/');
+    DS.locations.entities.removeAll();
+    const locs = data.locations||data.results||(Array.isArray(data)?data:[]);
+    document.getElementById('st-locations').textContent = locs.length;
+    locs.forEach(loc => {
+      if (!loc.coordinates) return;
+      const parts = loc.coordinates.split(',').map(Number);
+      if (parts.length<2||parts.some(isNaN)) return;
+      const [lat,lng] = parts;
+      DS.locations.entities.add({
+        position: Cesium.Cartesian3.fromDegrees(lng,lat,0),
+        point: { pixelSize:10, color:Cesium.Color.fromCssColorString('#f59e0b').withAlpha(.9), outlineColor:Cesium.Color.WHITE, outlineWidth:2, heightReference:Cesium.HeightReference.CLAMP_TO_GROUND, disableDepthTestDistance:Number.POSITIVE_INFINITY },
+        label: { text:loc.name||'', font:'10px monospace', fillColor:Cesium.Color.fromCssColorString('#fbbf24'), outlineColor:Cesium.Color.BLACK, outlineWidth:2, style:Cesium.LabelStyle.FILL_AND_OUTLINE, verticalOrigin:Cesium.VerticalOrigin.BOTTOM, pixelOffset:new Cesium.Cartesian2(0,-14), heightReference:Cesium.HeightReference.CLAMP_TO_GROUND, disableDepthTestDistance:Number.POSITIVE_INFINITY },
+        properties: loc, id: 'loc_'+(loc.id||Math.random()),
+      });
+    });
+  } catch(e) { console.warn('locations:', e); }
+}
+
+/* Uses the new /api/assets/ endpoint from updated views.py */
+async function loadAssets() {
+  try {
+    const data = await api.get('/cesium/api/assets/');
+    DS.assets.entities.removeAll();
+    const assets = data.results||(Array.isArray(data)?data:[]);
+    document.getElementById('st-assets').textContent = assets.length;
+    document.getElementById('lyr-assets-ct').textContent = assets.length;
+    assets.forEach(a => {
+      if (!a.position_lon||!a.position_lat) return;
+      const gltfUrl = a.gltf_url || a.gltf_file;
+      if (!gltfUrl) return;
+      DS.assets.entities.add({
+        position: Cesium.Cartesian3.fromDegrees(+a.position_lon,+a.position_lat,+a.altitude||0),
+        model: { uri:gltfUrl, scale:+a.scale||1, minimumPixelSize:32, maximumScale:20000 },
+        properties: a, id: 'asset_'+a.id,
+      });
+    });
+  } catch(e) { console.warn('assets:', e); }
+}
+
+async function loadEntityStats() {
+  try {
+    const d = await api.get('/api/intelligence/entities/?format=json&limit=1');
+    document.getElementById('st-entities').textContent = d.count||'—';
+  } catch { document.getElementById('st-entities').textContent = '—'; }
+}
+
+async function loadHeatmap() {
+  DS.heatmap.entities.removeAll();
+  try {
+    const geojson = await api.get('/api/incidents-geojson/');
+    (geojson.features||[]).forEach(f => {
+      if (!f.geometry) return;
+      const [lng,lat] = f.geometry.coordinates;
+      ['#ef4444','#f97316','#fbbf24'].forEach((col,r) => {
+        DS.heatmap.entities.add({ position:Cesium.Cartesian3.fromDegrees(lng,lat,0), ellipse: { semiMajorAxis:(3-r)*25000, semiMinorAxis:(3-r)*25000, material:Cesium.Color.fromCssColorString(col).withAlpha(.04+r*.04), heightReference:Cesium.HeightReference.CLAMP_TO_GROUND } });
+      });
+    });
+  } catch(e) { console.warn('heatmap:', e); }
+}
+
+/* Load saved annotations from new /api/annotations/ endpoint */
+async function loadAnnotations() {
+  try {
+    const data = await api.get('/cesium/api/annotations/');
+    (data.annotations||[]).forEach(ann => {
+      if (!ann.coordinates) return;
+      const coords = typeof ann.coordinates === 'string' ? JSON.parse(ann.coordinates) : ann.coordinates;
+      if (coords.lon && coords.lat) {
+        DS.annotations.entities.add({ position: Cesium.Cartesian3.fromDegrees(coords.lon,coords.lat,0), billboard: { image:mkMarker('#818cf8','★'), verticalOrigin:Cesium.VerticalOrigin.BOTTOM, heightReference:Cesium.HeightReference.CLAMP_TO_GROUND, disableDepthTestDistance:Number.POSITIVE_INFINITY }, label: { text:ann.label||'', font:'11px monospace', fillColor:Cesium.Color.WHITE, outlineColor:Cesium.Color.BLACK, outlineWidth:2, style:Cesium.LabelStyle.FILL_AND_OUTLINE, verticalOrigin:Cesium.VerticalOrigin.BOTTOM, pixelOffset:new Cesium.Cartesian2(0,-42), heightReference:Cesium.HeightReference.CLAMP_TO_GROUND, disableDepthTestDistance:Number.POSITIVE_INFINITY } });
+      }
+    });
+  } catch(e) { console.warn('annotations load:', e); }
+}
+
+/* ──────────────────────────────────────────────────────────────────────────
+   ANALYSIS TOOLS  (use new terrain analysis endpoints)
+   ────────────────────────────────────────────────────────────────────────── */
+let activeTool = null;
+let measurePts  = [];
+
+const toolMeta = {
+  distance: { label:'DISTANCE MEASUREMENT', cursor:true },
+  area:     { label:'AREA MEASUREMENT',      cursor:true },
+  elevation:{ label:'ELEVATION SAMPLE',      cursor:true },
+  profile:  { label:'ELEVATION PROFILE',     cursor:true },
+  viewshed: { label:'VIEWSHED ANALYSIS',     cursor:true },
+  slope:    { label:'SLOPE / ASPECT',        cursor:true },
+  'ann-point':   { label:'ADD POINT ANNOTATION', cursor:true },
+  'ann-line':    { label:'ADD LINE ANNOTATION',  cursor:true },
+  'ann-polygon': { label:'ADD POLYGON ANNOTATION', cursor:true },
+};
+
+function activateTool(name) {
+  clearAll(true);
+  activeTool = name;
+  const meta = toolMeta[name]||{};
+  document.getElementById('geo-shell').classList.toggle('measure-cursor', !!meta.cursor);
+  document.getElementById('sb-mode').textContent = meta.label||name.toUpperCase();
+  document.getElementById('sb-mode').className = 'measure';
+  document.getElementById('mode-badge').textContent = (meta.label||name).split(' ')[0];
+  document.getElementById('mode-badge').classList.add('armed');
+  document.querySelectorAll('.tool-btn').forEach(b=>b.classList.remove('active'));
+  document.getElementById('tool-'+name)?.classList.add('active');
+  showAnalysis(meta.label||name, `<div class="ar-warn">Click on the terrain to begin.</div>`);
+}
+
+function clearAll(soft) {
+  DS.measure.entities.removeAll();
+  measurePts = [];
+  if (!soft) {
+    activeTool = null;
+    document.getElementById('geo-shell').classList.remove('measure-cursor');
+    document.getElementById('sb-mode').textContent = 'OBSERVE';
+    document.getElementById('sb-mode').className = '';
+    document.getElementById('mode-badge').textContent = 'OBSERVE';
+    document.getElementById('mode-badge').classList.remove('armed');
+    document.querySelectorAll('.tool-btn').forEach(b=>b.classList.remove('active'));
+    closeAnalysis();
+  }
+}
+
+function closeAnalysis() {
+  document.getElementById('analysis-overlay').style.display = 'none';
+  document.getElementById('ao-chart-wrap').classList.add('hide');
+}
+
+function showAnalysis(title, html) {
+  document.getElementById('ao-title').textContent = title;
+  document.getElementById('ao-body').innerHTML = html;
+  document.getElementById('analysis-overlay').style.display = 'block';
+}
+
+function ar(label, value) { return `<div class="ar-row"><span class="ar-l">${label}</span><span class="ar-v">${value}</span></div>`; }
+
+/* ──────────────────────────────────────────────────────────────────────────
+   CLICK HANDLER
+   ────────────────────────────────────────────────────────────────────────── */
+const evh = new Cesium.ScreenSpaceEventHandler(viewer.scene.canvas);
+
+evh.setInputAction(async (click) => {
+  /* ── If a tool is active ───────────────────────────────────────────────── */
+  if (activeTool) {
+    const ray = viewer.camera.getPickRay(click.position);
+    const pos = viewer.scene.globe.pick(ray, viewer.scene);
+    if (!pos) return;
+    const c = Cesium.Cartographic.fromCartesian(pos);
+    const lon = Cesium.Math.toDegrees(c.longitude);
+    const lat = Cesium.Math.toDegrees(c.latitude);
+    const alt = c.height;
+
+    measurePts.push({ lon, lat, alt, cart: pos });
+    DS.measure.entities.add({ position:pos, point:{ pixelSize:7, color:Cesium.Color.CYAN, outlineColor:Cesium.Color.WHITE, outlineWidth:1 } });
+
+    /* Distance */
+    if (activeTool === 'distance' && measurePts.length >= 2) {
+      const a = measurePts[measurePts.length-2], b = measurePts[measurePts.length-1];
+      const seg = Cesium.Cartesian3.distance(a.cart,b.cart)/1000;
+      const total = measurePts.slice(1).reduce((s,p,i) => s + Cesium.Cartesian3.distance(measurePts[i].cart,p.cart)/1000, 0);
+      DS.measure.entities.add({ polyline:{ positions:[a.cart,b.cart], width:2, material:new Cesium.PolylineDashMaterialProperty({color:Cesium.Color.CYAN}), clampToGround:true } });
+      showAnalysis('DISTANCE MEASUREMENT', ar('Last segment', seg.toFixed(3)+' km') + ar('Total', total.toFixed(3)+' km') + ar('Points', measurePts.length) + ar('Lat / Lon', `${lat.toFixed(5)}° / ${lon.toFixed(5)}°`));
+    }
+
+    /* Elevation sample */
+    if (activeTool === 'elevation') {
+      showAnalysis('ELEVATION SAMPLE', ar('Elevation',alt.toFixed(1)+' m') + ar('Latitude',lat.toFixed(6)+'°') + ar('Longitude',lon.toFixed(6)+'°'));
+    }
+
+    /* Elevation profile — needs 2 points, then calls API */
+    if (activeTool === 'profile' && measurePts.length === 2) {
+      const [s,e] = measurePts;
+      showAnalysis('ELEVATION PROFILE', '<div class="ar-warn">Fetching profile from server…</div>');
+      try {
+        /* call /cesium/api/analysis/profile/ from updated views.py */
+        const layerId = capabilities?.terrain_layers?.[0]?.id;
+        if (!layerId) throw new Error('No terrain layer configured on server.');
+        const result = await api.post('/cesium/api/analysis/profile/', { layer_id:layerId, start:{lon:s.lon,lat:s.lat}, end:{lon:e.lon,lat:e.lat}, samples:80 });
+        const pts = result.points||result;
+        const elevs = pts.map(p=>+p.elevation||0);
+        const minE = Math.min(...elevs).toFixed(0), maxE = Math.max(...elevs).toFixed(0);
+        const dist  = Cesium.Cartesian3.distance(s.cart,e.cart)/1000;
+        showAnalysis('ELEVATION PROFILE', ar('Distance',dist.toFixed(3)+' km') + ar('Min elevation',minE+' m') + ar('Max elevation',maxE+' m') + ar('Points sampled',elevs.length));
+        drawProfileChart(elevs);
+      } catch(err) { showAnalysis('ELEVATION PROFILE', `<div class="ar-warn">Error: ${err.message}</div>`); }
+      activeTool = null;
+    }
+
+    /* Viewshed — single point, calls API */
+    if (activeTool === 'viewshed') {
+      showAnalysis('VIEWSHED ANALYSIS', '<div class="ar-warn">Computing viewshed…</div>');
+      try {
+        const layerId = capabilities?.terrain_layers?.[0]?.id;
+        if (!layerId) throw new Error('No terrain layer on server.');
+        const result = await api.post('/cesium/api/analysis/viewshed/', { layer_id:layerId, observer:{lon,lat}, observer_height_m:1.8, radius_m:5000 });
+        showAnalysis('VIEWSHED ANALYSIS', ar('Observer',`${lat.toFixed(4)}° / ${lon.toFixed(4)}°`) + ar('Height','1.8 m') + ar('Radius','5 km') + (result.visible_area_km2 ? ar('Visible area',result.visible_area_km2.toFixed(2)+' km²') : ''));
+      } catch(err) {
+        showAnalysis('VIEWSHED ANALYSIS', ar('Observer',`${lat.toFixed(4)}° / ${lon.toFixed(4)}°`) + ar('Elevation',alt.toFixed(1)+' m') + `<div class="ar-warn">⚠ Full GPU viewshed available with PostGIS terrain layers.</div>`);
+      }
+      activeTool = null;
+    }
+
+    /* Slope / Aspect — calls API */
+    if (activeTool === 'slope') {
+      showAnalysis('SLOPE / ASPECT', '<div class="ar-warn">Sampling terrain…</div>');
+      try {
+        const layerId = capabilities?.terrain_layers?.[0]?.id;
+        if (!layerId) throw new Error('No terrain layer on server.');
+        const [sr, ar2] = await Promise.all([
+          api.post('/cesium/api/analysis/slope/',  { layer_id:layerId, lon, lat }),
+          api.post('/cesium/api/analysis/aspect/', { layer_id:layerId, lon, lat }),
+        ]);
+        showAnalysis('SLOPE / ASPECT', ar('Slope',sr.slope_degrees?.toFixed(2)+'°') + ar('Aspect',ar2.aspect_degrees?.toFixed(1)+'°') + ar('Position',`${lat.toFixed(5)}° / ${lon.toFixed(5)}°`));
+      } catch(err) { showAnalysis('SLOPE / ASPECT', `<div class="ar-warn">Error: ${err.message}</div>`); }
+      activeTool = null;
+    }
+
+    /* Annotations */
+    if (activeTool === 'ann-point') {
+      const label = prompt('Annotation label:') || 'Annotation';
+      DS.annotations.entities.add({ position:pos, billboard:{ image:mkMarker('#818cf8','★'), verticalOrigin:Cesium.VerticalOrigin.BOTTOM, heightReference:Cesium.HeightReference.CLAMP_TO_GROUND, disableDepthTestDistance:Number.POSITIVE_INFINITY }, label:{ text:label, font:'11px monospace', fillColor:Cesium.Color.WHITE, outlineColor:Cesium.Color.BLACK, outlineWidth:2, style:Cesium.LabelStyle.FILL_AND_OUTLINE, verticalOrigin:Cesium.VerticalOrigin.BOTTOM, pixelOffset:new Cesium.Cartesian2(0,-42), heightReference:Cesium.HeightReference.CLAMP_TO_GROUND, disableDepthTestDistance:Number.POSITIVE_INFINITY } });
+      clearAll(false);
+    }
+    return;
+  }
+
+  /* ── Entity click → popup ─────────────────────────────────────────────── */
+  const picked = viewer.scene.pick(click.position);
+  if (!Cesium.defined(picked)) { document.getElementById('entity-popup').style.display='none'; return; }
+  const entity = picked.id;
+  if (!entity?.properties) return;
+  const p = entity.properties.getValue(Cesium.JulianDate.now());
+  const fields = ['priority','status','event_type','date','casualties','description','source','confidence_score','address','phone'];
+  const title = p.name||p.title||p.location_name||'Entity';
+  const rows = fields.filter(f=>p[f]!=null&&p[f]!=='').map(f=>`<div class="ep-row"><span class="ep-lbl">${f.replace(/_/g,' ')}</span><span class="ep-val">${p[f]}</span></div>`).join('') || '<span class="muted">No additional properties.</span>';
+  document.getElementById('ep-title').textContent = title;
+  document.getElementById('ep-body').innerHTML = rows;
+  document.getElementById('entity-popup').style.display = 'block';
+}, Cesium.ScreenSpaceEventType.LEFT_CLICK);
+
+/* ── Mouse move → status bar ─────────────────────────────────────────────── */
+evh.setInputAction((move) => {
+  const ray = viewer.camera.getPickRay(move.endPosition);
+  const pos = viewer.scene.globe.pick(ray, viewer.scene);
+  if (pos) {
+    const c = Cesium.Cartographic.fromCartesian(pos);
+    document.getElementById('sb-lon').textContent = Cesium.Math.toDegrees(c.longitude).toFixed(5)+'°';
+    document.getElementById('sb-lat').textContent = Cesium.Math.toDegrees(c.latitude).toFixed(5)+'°';
+    document.getElementById('sb-alt').textContent = c.height.toFixed(0)+' m';
+  }
+  document.getElementById('sb-cam').textContent = (viewer.camera.positionCartographic.height/1000).toFixed(1)+' km';
+}, Cesium.ScreenSpaceEventType.MOUSE_MOVE);
+
+/* ──────────────────────────────────────────────────────────────────────────
+   GEOCODER  (Nominatim — no API key)
+   ────────────────────────────────────────────────────────────────────────── */
+document.getElementById('geocoder-btn').onclick = geocode;
+document.getElementById('geocoder-input').onkeydown = e => { if(e.key==='Enter') geocode(); };
+
+async function geocode() {
+  const q = document.getElementById('geocoder-input').value.trim();
+  if (!q) return;
+  try {
+    const data = await fetch(`https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(q)}&limit=1`, {headers:{'Accept-Language':'en'}}).then(r=>r.json());
+    if (!data.length) { alert('Location not found: '+q); return; }
+    flyTo(+data[0].lon, +data[0].lat, 50000);
+    showEntityPopup('📍 '+q, data[0].display_name);
+  } catch { alert('Geocoding failed.'); }
+}
+
+/* ──────────────────────────────────────────────────────────────────────────
+   ANNOTATIONS SAVE  (calls /cesium/api/annotations/ POST)
+   ────────────────────────────────────────────────────────────────────────── */
+async function saveAnnotations() {
+  const entities = DS.annotations.entities.values;
+  const anns = Array.from(entities).map(e => {
+    const pos = e.position?.getValue(Cesium.JulianDate.now());
+    if (!pos) return null;
+    const c = Cesium.Cartographic.fromCartesian(pos);
+    return { label: e.label?.text?.getValue(Cesium.JulianDate.now())||'', geometry_type:'Point', coordinates:{lon:Cesium.Math.toDegrees(c.longitude),lat:Cesium.Math.toDegrees(c.latitude)}, properties:{} };
+  }).filter(Boolean);
+  try {
+    const result = await api.post('/cesium/api/annotations/', { annotations: anns });
+    alert(`Saved ${result.count} annotations.`);
+  } catch { alert('Save failed.'); }
+}
+
+/* ──────────────────────────────────────────────────────────────────────────
+   CESIUM ION ASSETS  (proxied via /cesium/api/cesium/ion-assets/)
+   ────────────────────────────────────────────────────────────────────────── */
+let ionPanelOpen = false;
+function toggleIonPanel() {
+  ionPanelOpen = !ionPanelOpen;
+  document.getElementById('ion-panel').classList.toggle('hide', !ionPanelOpen);
+  document.getElementById('ion-panel-btn').classList.toggle('on', ionPanelOpen);
+  if (ionPanelOpen) fetchIonAssets();
+}
+async function fetchIonAssets() {
+  const list = document.getElementById('ion-asset-list');
+  const status = document.getElementById('ion-status');
+  list.innerHTML = ''; status.textContent = 'Loading…';
+  if (!HAS_TOKEN) { status.textContent = 'No Ion token configured.'; return; }
+  try {
+    const data = await api.get('/cesium/api/cesium/ion-assets/');
+    const items = data.items||[];
+    if (!items.length) { status.textContent = 'No assets found.'; return; }
+    list.innerHTML = items.slice(0,15).map(a =>
+      `<div class="ion-item" onclick="loadIonAsset(${a.id},'${a.type||''}')">
+         <span class="iid">[${a.id}]</span>
+         <span style="flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${a.name||'Unnamed'}</span>
+         <span class="ion-badge">${(a.type||'?').replace('_','').substring(0,6)}</span>
+       </div>`
+    ).join('');
+    status.textContent = `${items.length} assets`;
+  } catch { status.textContent = 'Failed to load.'; }
+}
+
+async function loadIonAsset(id, type) {
+  try {
+    if (type === '3DTILES') {
+      const ts = await Cesium.Cesium3DTileset.fromIonAssetId(id);
+      viewer.scene.primitives.add(ts);
+      viewer.zoomTo(ts);
+    } else {
+      viewer.imageryLayers.addImageryProvider(await Cesium.IonImageryProvider.fromAssetId(id));
+    }
+  } catch(e) { alert('Failed to load asset '+id+': '+e.message); }
+}
+
+/* ──────────────────────────────────────────────────────────────────────────
+   GLTF IMPORT
+   ────────────────────────────────────────────────────────────────────────── */
+function importGLTF(input) {
+  const file = input.files[0]; if (!file) return;
+  const url = URL.createObjectURL(file);
+  const c = viewer.camera.positionCartographic;
+  DS.assets.entities.add({ position: Cesium.Cartesian3.fromRadians(c.longitude,c.latitude,Math.max(c.height*.1,100)), model:{ uri:url, scale:1, minimumPixelSize:32 }, id:'imported_'+Date.now() });
+  showEntityPopup('GLTF Imported', `File: <b>${file.name}</b><br>Placed at camera position.`);
+}
+
+/* ──────────────────────────────────────────────────────────────────────────
+   UNREAL ENGINE BRIDGE
+   ────────────────────────────────────────────────────────────────────────── */
+const ueFeed = [];
+function addUEFeed(event, detail) {
+  const ts = new Date().toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit',second:'2-digit'});
+  ueFeed.unshift({ts,event:event.toUpperCase(),detail});
+  if (ueFeed.length>20) ueFeed.pop();
+  const el = document.getElementById('ue-feed');
+  el.innerHTML = ueFeed.map(l=>`<div class="ue-line"><span class="ts">${l.ts}</span><span class="ev">${l.event}</span> ${l.detail||''}</div>`).join('');
+}
+
+async function checkUnrealHealth() {
+  const statusEl = document.getElementById('ue-status');
+  const textEl = document.getElementById('ue-status-text');
+  try {
+    const data = await api.get('/cesium/api/health/');
+    if (data.unreal_bridge) {
+      statusEl.className = 'ue-status online'; textEl.textContent = 'Bridge Online';
+      addUEFeed('HEALTH','Bridge connected');
+    } else {
+      statusEl.className = 'ue-status offline'; textEl.textContent = 'Bridge Disabled';
+    }
+  } catch {
+    statusEl.className = 'ue-status offline'; textEl.textContent = 'Unavailable';
+  }
+}
+
+async function ueSync(type) {
+  if (type === 'camera') {
+    const c = viewer.camera.positionCartographic;
+    const payload = { event:'camera_moved', payload:{ lon:Cesium.Math.toDegrees(c.longitude), lat:Cesium.Math.toDegrees(c.latitude), altitude:c.height } };
+    try { await api.post('/cesium/api/unreal/webhook/', payload); addUEFeed('CAMERA_SYNC','Sent camera position'); }
+    catch { addUEFeed('CAMERA_SYNC','Failed'); }
+  }
+  if (type === 'assets') {
+    try { await loadAssets(); addUEFeed('ASSET_SYNC','Reloaded 3D assets from server'); }
+    catch { addUEFeed('ASSET_SYNC','Failed'); }
+  }
+}
+
+/* Poll for Unreal events (long-poll in production; here we poll health endpoint) */
+setInterval(checkUnrealHealth, 30000);
+checkUnrealHealth();
+
+/* ──────────────────────────────────────────────────────────────────────────
+   PROFILE CHART  (simple canvas sparkline, no library dependency)
+   ────────────────────────────────────────────────────────────────────────── */
+function drawProfileChart(elevs) {
+  document.getElementById('ao-chart-wrap').classList.remove('hide');
+  const canvas = document.getElementById('ao-chart');
+  const W = canvas.offsetWidth||300, H = 80;
+  canvas.width = W; canvas.height = H;
+  const ctx = canvas.getContext('2d');
+  ctx.clearRect(0,0,W,H);
+  const mn = Math.min(...elevs), mx = Math.max(...elevs), rng = mx-mn||1;
+  const pts = elevs.map((e,i)=>[i/(elevs.length-1)*W, H-(e-mn)/rng*(H-10)-5]);
+  ctx.beginPath(); ctx.moveTo(...pts[0]);
+  pts.slice(1).forEach(p=>ctx.lineTo(...p));
+  ctx.strokeStyle='#38bdf8'; ctx.lineWidth=1.5; ctx.stroke();
+  ctx.lineTo(W,H); ctx.lineTo(0,H); ctx.closePath();
+  ctx.fillStyle='rgba(56,189,248,0.08)'; ctx.fill();
+}
+
+/* ──────────────────────────────────────────────────────────────────────────
+   MISC HELPERS
+   ────────────────────────────────────────────────────────────────────────── */
+function flyTo(lng,lat,h) { viewer.camera.flyTo({ destination:Cesium.Cartesian3.fromDegrees(lng,lat,h), orientation:{heading:0,pitch:Cesium.Math.toRadians(-45),roll:0}, duration:2 }); }
+function takeScreenshot() { viewer.render(); const a=document.createElement('a'); a.download='kdfgeoint_'+Date.now()+'.png'; a.href=viewer.scene.canvas.toDataURL(); a.click(); }
+function toggleFullscreen() { const el=document.getElementById('geo-shell'); if(!document.fullscreenElement) el.requestFullscreen().catch(()=>{}); else document.exitFullscreen(); }
+function showEntityPopup(title,html) { document.getElementById('ep-title').textContent=title; document.getElementById('ep-body').innerHTML=html; document.getElementById('entity-popup').style.display='block'; }
+function toggleCard(btn) { const body=btn.closest('.pc').querySelector('.pc-body'); body.classList.toggle('collapsed'); btn.textContent=body.classList.contains('collapsed')?'+':'−'; }
+
+/* ──────────────────────────────────────────────────────────────────────────
+   INIT
+   ────────────────────────────────────────────────────────────────────────── */
+(async () => {
+  await Promise.allSettled([ loadIncidents(), loadLocations(), loadAssets(), loadEntityStats(), loadAnnotations() ]);
+})();
+</script>
+{% endblock %}
