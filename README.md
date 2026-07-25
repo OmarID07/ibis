@@ -1,5 +1,5 @@
 # GIS/SW/Graphic 
-- welcom to GIS,  at the moment am Attached at NMCC in GIS
+- welcom to at the moment am Attached at NMCC in GIS
  intrade and i have specility in Software Develpoment
 -  by the help of GIS team we have Develope the GEO Int web application which can help to solve some of the inteligence proble in real time
 
