@@ -2,31 +2,31 @@
 <!DOCTYPE html>
 <html>
 <head>
-    <title>GEOINT Dashboard</title>
+    <title>IBIS Dashboard</title>
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
         <style>
             :root {
-                --bg-deep:    #050a0f;
-                --bg-panel:   #0b1520;
-                --bg-card:    #0f1e2e;
-                --bg-card2:   #112030;
-                --border:     #1a3a52;
-                --border-glow:#1e5f8a;
-                --accent:     #00d4ff;
-                --accent2:    #00ff9f;
-                --accent3:    #ff4d6a;
-                --accent4:    #ffaa00;
-                --text-pri:   #e8f4fd;
-                --text-sec:   #7ba8c4;
-                --text-dim:   #3d6b88;
-                --font-head:  'Rajdhani', sans-serif;
-                --font-mono:  'Share Tech Mono', monospace;
-                --radius:     4px;
-                --radius-lg:  8px;
-                --glow:       0 0 20px rgba(0, 212, 255, 0.15);
-                --glow-strong:0 0 30px rgba(0, 212, 255, 0.3);
+                --bg-deep:    #f5f5f5;
+                --bg-panel:   #ffffff;
+                --bg-card:    #ffffff;
+                --bg-card2:   #f8fafc;
+                --border:     #d1d5db;
+                --border-glow:#cbd5e1;
+                --accent:     #111827;
+                --accent2:    #374151;
+                --accent3:    #6b7280;
+                --accent4:    #111827;
+                --text-pri:   #111827;
+                --text-sec:   #4b5563;
+                --text-dim:   #6b7280;
+                --font-head:  'Segoe UI', Arial, sans-serif;
+                --font-mono:  'Segoe UI', Arial, sans-serif;
+                --radius:     8px;
+                --radius-lg:  12px;
+                --glow:       0 5px 16px rgba(17, 24, 39, 0.06);
+                --glow-strong:0 12px 24px rgba(17, 24, 39, 0.08);
             }
             body {
                 background: var(--bg-deep);
@@ -34,19 +34,7 @@
                 font-family: var(--font-head);
             }
             body::before {
-                content: '';
-                position: fixed;
-                top: 0; left: 0;
-                width: 100%; height: 100%;
-                background: repeating-linear-gradient(
-                    0deg,
-                    transparent,
-                    transparent 2px,
-                    rgba(0, 212, 255, 0.015) 2px,
-                    rgba(0, 212, 255, 0.015) 4px
-                );
-                pointer-events: none;
-                z-index: 9999;
+                content: none;
             }
             .row, .col-md, .col-md-6 {
                 background: none;
@@ -130,7 +118,7 @@
     <div class="row">
         <div class="col-md">
             <select class="form-select" id="filterEventType">
-                <option value="">All Event Types</option>
+                <option value="">All Treaty Types</option>
                 {% for et in event_types %}
                   <option value="{{ et.id }}">{{ et.name }}</option>
                 {% endfor %}
@@ -138,7 +126,7 @@
         </div>
         <div class="col-md">
             <select class="form-select" id="filterFit">
-                <option value="">All FITs</option>
+                <option value="">All Office</option>
                 {% for fit in fits %}
                   <option value="{{ fit.id }}">{{ fit.name }}</option>
                 {% endfor %}
@@ -146,7 +134,7 @@
         </div>
         <div class="col-md">
             <select class="form-select" id="filterLocation">
-                <option value="">All Locations</option>
+                <option value="">All Boundary Pillars</option>
                 {% for loc in locations %}
                   <option value="{{ loc.id }}">{{ loc.name }}</option>
                 {% endfor %}

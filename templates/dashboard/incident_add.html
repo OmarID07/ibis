@@ -33,29 +33,29 @@
     <link href="https://cdn.quilljs.com/1.3.7/quill.snow.css" rel="stylesheet" />
 
     <style>
-      /* ── DESIGN TOKENS (ORIGINAL + EXTENSIONS) ────────────────── */
+      /* ── DESIGN TOKENS (NEUTRAL ADMIN STYLE) ────────────────── */
       :root {
-        --bg-root:       #060d14;
-        --bg-base:       #08111a;
-        --bg-surface:    #0c1923;
-        --bg-raised:     #0f2030;
-        --bg-hover:      #122535;
-        --border-dim:    rgba(0,180,220,0.10);
-        --border-mid:    rgba(0,180,220,0.22);
-        --border-bright: rgba(0,180,220,0.45);
-        --accent:        #00c8ef;
-        --accent-dim:    rgba(0,200,239,0.12);
-        --accent-glow:   rgba(0,200,239,0.06);
-        --success:       #00e5a0;
-        --success-dim:   rgba(0,229,160,0.10);
-        --danger:        #ff4f6e;
-        --danger-dim:    rgba(255,79,110,0.10);
-        --warning:       #f5a623;
-        --warning-dim:   rgba(245,166,35,0.10);
-        --text-primary:  #ddeef8;
-        --text-secondary:#6a97b5;
-        --text-muted:    #2e5570;
-        --font-display:  'Rajdhani', sans-serif;
+        --bg-root:       #f4f4f5;
+        --bg-base:       #ffffff;
+        --bg-surface:    #ffffff;
+        --bg-raised:     #f3f4f6;
+        --bg-hover:      #e5e7eb;
+        --border-dim:    rgba(17, 24, 39, 0.10);
+        --border-mid:    rgba(17, 24, 39, 0.20);
+        --border-bright: rgba(17, 24, 39, 0.35);
+        --accent:        #111827;
+        --accent-dim:    rgba(17, 24, 39, 0.08);
+        --accent-glow:   rgba(17, 24, 39, 0.06);
+        --success:       #0f766e;
+        --success-dim:   rgba(15, 118, 110, 0.10);
+        --danger:        #b91c1c;
+        --danger-dim:    rgba(185, 28, 28, 0.10);
+        --warning:       #b45309;
+        --warning-dim:   rgba(180, 83, 9, 0.10);
+        --text-primary:  #111827;
+        --text-secondary:#4b5563;
+        --text-muted:    #6b7280;
+        --font-display:  'Inter', sans-serif;
         --font-body:     'Inter', sans-serif;
         --font-mono:     'JetBrains Mono', monospace;
         --radius-sm:     3px;
@@ -76,15 +76,6 @@
         font-size: 14px;
         line-height: 1.6;
         -webkit-font-smoothing: antialiased;
-      }
-
-      body::before {
-        content: '';
-        position: fixed;
-        inset: 0;
-        background: repeating-linear-gradient(0deg, transparent, transparent 3px, rgba(0,200,239,0.012) 3px, rgba(0,200,239,0.012) 4px);
-        pointer-events: none;
-        z-index: 9998;
       }
 
       .main-panel  { background: var(--bg-root); }
@@ -259,8 +250,8 @@
       .tab-btn:hover { color: var(--text-primary); background: var(--bg-hover); }
       .tab-btn.active {
         background: var(--accent);
-        color: #060d14;
-        box-shadow: 0 2px 12px rgba(0,200,239,0.3);
+        color: #ffffff;
+        box-shadow: 0 2px 12px rgba(17, 24, 39, 0.12);
       }
       .tab-btn i { font-size: 11px; }
 
@@ -316,7 +307,7 @@
       }
       .form-control:focus, .form-select:focus {
         border-color: var(--accent);
-        box-shadow: 0 0 0 3px rgba(0,200,239,0.12);
+        box-shadow: 0 0 0 3px rgba(17, 24, 39, 0.10);
         background: var(--bg-hover);
       }
       textarea.form-control { resize: vertical; min-height: 110px; }
@@ -345,11 +336,11 @@
       .btn-primary {
         background: var(--accent);
         border-color: var(--accent);
-        color: #060d14;
-        box-shadow: 0 2px 12px rgba(0,200,239,0.25);
+        color: #ffffff;
+        box-shadow: 0 2px 12px rgba(17, 24, 39, 0.12);
       }
       .btn-primary:hover {
-        background: #22d9ff;
+        background: #1f2937;
         transform: translateY(-1px);
       }
       .btn-secondary {
@@ -390,8 +381,8 @@
         position: relative;
       }
       .alert-info {
-        background: rgba(0,200,239,0.06);
-        border-color: rgba(0,200,239,0.2);
+        background: rgba(17, 24, 39, 0.04);
+        border-color: rgba(17, 24, 39, 0.16);
       }
       .alert-info .alert-icon { color: var(--accent); }
 
@@ -408,7 +399,7 @@
         font-size: 10px;
         letter-spacing: 2px;
         text-transform: uppercase;
-        color: var(--accent);
+        color: #111827;
         margin: 0 0 12px;
         display: flex;
         align-items: center;
@@ -503,7 +494,7 @@
       .ql-editor h2 { font-size: 1.5rem; margin: 0.4rem 0; font-weight: 500; }
       .ql-editor ul, .ql-editor ol { padding-left: 1.8rem; }
       .ql-editor blockquote {
-        border-left: 3px solid var(--accent);
+        border-left: 3px solid #111827;
         background: #f1f5f9;
         padding: 0.5rem 1rem;
         margin: 0.8rem 0;
@@ -723,15 +714,15 @@
         const style = document.createElement('style');
         style.textContent = `
           .ql-toolbar.ql-snow button.ql-active, .ql-toolbar.ql-snow .ql-picker-label.ql-active {
-            background-color: #e2e8f0;
-            color: #0f172a;
+            background-color: #e5e7eb;
+            color: #111827;
           }
           .ql-snow .ql-picker.ql-expanded .ql-picker-options {
             background: #ffffff;
             border-color: #cbd5e1;
           }
           .ql-editor blockquote {
-            border-left-color: #00c8ef;
+            border-left-color: #111827;
           }
         `;
         document.head.appendChild(style);

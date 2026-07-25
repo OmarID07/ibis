@@ -1,0 +1,74 @@
+{% extends "core/base.html" %}
+{% block title %}Treaties{% endblock %}
+{% block page_title %}<i class="bi bi-journal-bookmark me-2"></i>Treaty & Protocol Store{% endblock %}
+
+{% block content %}
+<div class="d-flex align-items-center justify-content-between mb-3">
+  <h5 class="fw-bold mb-0">All Treaties</h5>
+  <a href="{% url 'treaty_create' %}" class="btn-ibis"><i class="bi bi-plus-lg"></i>Add Treaty</a>
+</div>
+
+<div class="ibis-card mb-3">
+  <div class="p-3">
+    <form method="get" class="row g-2 align-items-end">
+      <div class="col-md-5">
+        <div class="search-bar">
+          <i class="bi bi-search"></i>
+          <input type="text" name="q" value="{{ q }}" class="form-control" placeholder="Search by title or signatory…"/>
+        </div>
+      </div>
+      <div class="col-md-3">
+        <select name="status" class="form-select" style="border-radius:8px;border:1px solid #d1d5db;font-size:.88rem">
+          <option value="">All Statuses</option>
+          <option value="in_force" {% if status == 'in_force' %}selected{% endif %}>In Force</option>
+          <option value="signed" {% if status == 'signed' %}selected{% endif %}>Signed</option>
+          <option value="ratified" {% if status == 'ratified' %}selected{% endif %}>Ratified</option>
+          <option value="superseded" {% if status == 'superseded' %}selected{% endif %}>Superseded</option>
+          <option value="pending" {% if status == 'pending' %}selected{% endif %}>Pending</option>
+        </select>
+      </div>
+      <div class="col-auto d-flex gap-2">
+        <button type="submit" class="btn-ibis"><i class="bi bi-funnel"></i>Filter</button>
+        <a href="{% url 'treaty_list' %}" class="btn-ibis-outline">Clear</a>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div class="ibis-card">
+  <div class="card-head">{{ treaties.count }} Treat{{ treaties.count|pluralize:"y,ies" }}</div>
+  <table class="ibis-table">
+    <thead>
+      <tr>
+        <th>Title</th>
+        <th>Type</th>
+        <th>Signatories</th>
+        <th>Signed</th>
+        <th>In Force</th>
+        <th>Status</th>
+        <th>Boundary</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for t in treaties %}
+      <tr>
+        <td style="font-weight:600;max-width:220px">{{ t.title|truncatechars:50 }}</td>
+        <td style="font-size:.82rem;color:#6b7280">{{ t.treaty_type|default:"—" }}</td>
+        <td style="font-size:.82rem">{{ t.signatory_countries|truncatechars:40 }}</td>
+        <td style="font-size:.82rem;color:#6b7280">{% if t.signed_date %}{{ t.signed_date|date:"d M Y" }}{% else %}—{% endif %}</td>
+        <td style="font-size:.82rem;color:#6b7280">{% if t.entry_into_force %}{{ t.entry_into_force|date:"d M Y" }}{% else %}—{% endif %}</td>
+        <td><span class="ibis-badge badge-{{ t.ratification_status }}">{{ t.get_ratification_status_display }}</span></td>
+        <td style="font-size:.82rem">{% if t.boundary %}<a href="{% url 'boundary_detail' t.boundary.pk %}" style="color:var(--ibis-accent);text-decoration:none">{{ t.boundary.name|truncatechars:25 }}</a>{% else %}<span class="text-muted">—</span>{% endif %}</td>
+      </tr>
+      {% empty %}
+      <tr>
+        <td colspan="7" class="text-center py-5">
+          <i class="bi bi-journal-x" style="font-size:2rem;color:#d1d5db;display:block;margin-bottom:8px"></i>
+          No treaties found. <a href="{% url 'treaty_create' %}">Add the first one →</a>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

@@ -1,0 +1,190 @@
+{% extends "core/base.html" %}
+{% block title %}Dashboard{% endblock %}
+{% block page_title %}<i class="bi bi-speedometer2 me-2"></i>Dashboard{% endblock %}
+
+{% block content %}
+<!-- Stats row -->
+<div class="row g-3 mb-4">
+  <div class="col-md-4 col-lg-2">
+    <div class="stat-card">
+      <div class="stat-icon" style="background:#dbeafe;color:#2e7dd1"><i class="bi bi-globe-americas"></i></div>
+      <div>
+        <div class="stat-value">{{ stats.boundaries }}</div>
+        <div class="stat-label">Boundaries</div>
+      </div>
+    </div>
+  </div>
+  <div class="col-md-4 col-lg-2">
+    <div class="stat-card">
+      <div class="stat-icon" style="background:#d1fae5;color:#059669"><i class="bi bi-geo-alt-fill"></i></div>
+      <div>
+        <div class="stat-value">{{ stats.beacons }}</div>
+        <div class="stat-label">Beacons</div>
+      </div>
+    </div>
+  </div>
+  <div class="col-md-4 col-lg-2">
+    <div class="stat-card">
+      <div class="stat-icon" style="background:#e0e7ff;color:#4f46e5"><i class="bi bi-file-earmark-text-fill"></i></div>
+      <div>
+        <div class="stat-value">{{ stats.documents }}</div>
+        <div class="stat-label">Documents</div>
+      </div>
+    </div>
+  </div>
+  <div class="col-md-4 col-lg-2">
+    <div class="stat-card">
+      <div class="stat-icon" style="background:#fef3c7;color:#d97706"><i class="bi bi-journal-bookmark-fill"></i></div>
+      <div>
+        <div class="stat-value">{{ stats.treaties }}</div>
+        <div class="stat-label">Treaties</div>
+      </div>
+    </div>
+  </div>
+  <div class="col-md-4 col-lg-2">
+    <div class="stat-card">
+      <div class="stat-icon" style="background:#d1fae5;color:#065f46"><i class="bi bi-check-circle-fill"></i></div>
+      <div>
+        <div class="stat-value">{{ stats.active_boundaries }}</div>
+        <div class="stat-label">Active</div>
+      </div>
+    </div>
+  </div>
+  <div class="col-md-4 col-lg-2">
+    <div class="stat-card">
+      <div class="stat-icon" style="background:#fee2e2;color:#dc2626"><i class="bi bi-exclamation-triangle-fill"></i></div>
+      <div>
+        <div class="stat-value">{{ stats.disputed_boundaries }}</div>
+        <div class="stat-label">Disputed</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Quick links banner -->
+<div class="row g-3 mb-4">
+  <div class="col-12">
+    <div style="background:linear-gradient(135deg,#1a2744,#1e3a6e);border-radius:14px;padding:24px 28px;color:#fff;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:14px;">
+      <div>
+        <div style="font-size:.72rem;letter-spacing:1.5px;opacity:.55;text-transform:uppercase">Welcome to</div>
+        <div style="font-size:1.5rem;font-weight:800;margin:2px 0">IBIS — International Boundaries Information System</div>
+        <div style="opacity:.65;font-size:.88rem">Unified platform for border beacons, treaties, documents and map management</div>
+      </div>
+      <div class="d-flex gap-2 flex-wrap">
+        <a href="{% url 'boundary_create' %}" class="btn-ibis"><i class="bi bi-plus-lg"></i>New Boundary</a>
+        <a href="{% url 'map_view' %}" class="btn-ibis-outline" style="border-color:rgba(255,255,255,.4);color:#fff"><i class="bi bi-map"></i>Open Map</a>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Module cards -->
+<div class="row g-3 mb-4">
+  <div class="col-md-3">
+    <div class="ibis-card h-100">
+      <div class="card-head"><span><i class="bi bi-globe-americas me-2 text-primary"></i>Boundaries</span>
+        <a href="{% url 'boundary_list' %}" style="font-size:.75rem;color:#6b7280">View all →</a></div>
+      <div class="p-3">
+        {% for b in boundaries %}
+        <div class="d-flex align-items-center justify-content-between py-2" style="border-bottom:1px solid #f0f3fa">
+          <div>
+            <div style="font-size:.86rem;font-weight:600">{{ b.name }}</div>
+            <div style="font-size:.74rem;color:#6b7280">{{ b.country_a }} / {{ b.country_b }}</div>
+          </div>
+          <span class="ibis-badge badge-{{ b.status }}">{{ b.get_status_display }}</span>
+        </div>
+        {% empty %}
+        <div class="text-center py-4 text-muted" style="font-size:.85rem">No boundaries yet. <a href="{% url 'boundary_create' %}">Add one →</a></div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+
+  <div class="col-md-5">
+    <div class="ibis-card mb-3">
+      <div class="card-head"><span><i class="bi bi-file-earmark-text me-2 text-indigo"></i>Recent Documents</span>
+        <a href="{% url 'document_list' %}" style="font-size:.75rem;color:#6b7280">View all →</a></div>
+      <table class="ibis-table">
+        <thead><tr><th>Title</th><th>Type</th><th>Added</th></tr></thead>
+        <tbody>
+          {% for d in recent_docs %}
+          <tr>
+            <td style="font-weight:500">{{ d.title|truncatechars:35 }}</td>
+            <td><span class="ibis-badge" style="background:#e0e7ff;color:#3730a3">{{ d.get_doc_type_display }}</span></td>
+            <td style="color:#6b7280;font-size:.8rem">{{ d.uploaded_at|date:"d M Y" }}</td>
+          </tr>
+          {% empty %}
+          <tr><td colspan="3" class="text-center text-muted py-3">No documents yet</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+
+    <div class="ibis-card">
+      <div class="card-head"><span><i class="bi bi-journal-bookmark me-2 text-warning"></i>Recent Treaties</span>
+        <a href="{% url 'treaty_list' %}" style="font-size:.75rem;color:#6b7280">View all →</a></div>
+      <table class="ibis-table">
+        <thead><tr><th>Title</th><th>Status</th><th>Signatories</th></tr></thead>
+        <tbody>
+          {% for t in recent_treaties %}
+          <tr>
+            <td style="font-weight:500">{{ t.title|truncatechars:35 }}</td>
+            <td><span class="ibis-badge badge-{{ t.ratification_status }}">{{ t.get_ratification_status_display }}</span></td>
+            <td style="font-size:.8rem;color:#6b7280">{{ t.signatory_countries|truncatechars:30 }}</td>
+          </tr>
+          {% empty %}
+          <tr><td colspan="3" class="text-center text-muted py-3">No treaties yet</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="col-md-4">
+    <!-- Workflow -->
+    <div class="ibis-card mb-3">
+      <div class="card-head"><i class="bi bi-diagram-3 me-2"></i>Operational Workflow</div>
+      <div class="p-3">
+        <div style="display:flex;flex-direction:column;gap:0">
+          {% for step in "123456" %}{% endfor %}
+          <div style="display:flex;align-items:center;gap:12px;padding:8px 0;border-bottom:1px solid #f0f3fa">
+            <div style="width:28px;height:28px;border-radius:50%;background:var(--ibis-accent);color:#fff;font-weight:800;font-size:.8rem;display:flex;align-items:center;justify-content:center;flex-shrink:0">1</div>
+            <div><div style="font-weight:600;font-size:.85rem">Define Boundary</div><div style="font-size:.75rem;color:#6b7280">Register name, countries and legal basis</div></div>
+          </div>
+          <div style="display:flex;align-items:center;gap:12px;padding:8px 0;border-bottom:1px solid #f0f3fa">
+            <div style="width:28px;height:28px;border-radius:50%;background:var(--ibis-accent);color:#fff;font-weight:800;font-size:.8rem;display:flex;align-items:center;justify-content:center;flex-shrink:0">2</div>
+            <div><div style="font-weight:600;font-size:.85rem">Add Beacons</div><div style="font-size:.75rem;color:#6b7280">Enter GPS coordinates for each pillar</div></div>
+          </div>
+          <div style="display:flex;align-items:center;gap:12px;padding:8px 0;border-bottom:1px solid #f0f3fa">
+            <div style="width:28px;height:28px;border-radius:50%;background:#6b7280;color:#fff;font-weight:800;font-size:.8rem;display:flex;align-items:center;justify-content:center;flex-shrink:0">3</div>
+            <div><div style="font-weight:600;font-size:.85rem">Upload Documents</div><div style="font-size:.75rem;color:#6b7280">Attach surveys and photographic evidence</div></div>
+          </div>
+          <div style="display:flex;align-items:center;gap:12px;padding:8px 0;border-bottom:1px solid #f0f3fa">
+            <div style="width:28px;height:28px;border-radius:50%;background:#6b7280;color:#fff;font-weight:800;font-size:.8rem;display:flex;align-items:center;justify-content:center;flex-shrink:0">4</div>
+            <div><div style="font-weight:600;font-size:.85rem">Link Treaties</div><div style="font-size:.75rem;color:#6b7280">Associate bilateral treaties and protocols</div></div>
+          </div>
+          <div style="display:flex;align-items:center;gap:12px;padding:8px 0;border-bottom:1px solid #f0f3fa">
+            <div style="width:28px;height:28px;border-radius:50%;background:#6b7280;color:#fff;font-weight:800;font-size:.8rem;display:flex;align-items:center;justify-content:center;flex-shrink:0">5</div>
+            <div><div style="font-weight:600;font-size:.85rem">Draw on Map</div><div style="font-size:.75rem;color:#6b7280">Digitise and publish boundary geometry</div></div>
+          </div>
+          <div style="display:flex;align-items:center;gap:12px;padding:8px 0">
+            <div style="width:28px;height:28px;border-radius:50%;background:#6b7280;color:#fff;font-weight:800;font-size:.8rem;display:flex;align-items:center;justify-content:center;flex-shrink:0">6</div>
+            <div><div style="font-weight:600;font-size:.85rem">Export & Report</div><div style="font-size:.75rem;color:#6b7280">Generate strip maps and CSV/GeoJSON exports</div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Quick actions -->
+    <div class="ibis-card">
+      <div class="card-head"><i class="bi bi-lightning me-2"></i>Quick Actions</div>
+      <div class="p-3 d-flex flex-column gap-2">
+        <a href="{% url 'boundary_create' %}" class="btn-ibis w-100 justify-content-center"><i class="bi bi-plus-circle"></i>Register Boundary</a>
+        <a href="{% url 'beacon_create' %}" class="btn-ibis-outline w-100 justify-content-center"><i class="bi bi-geo-alt"></i>Add Beacon</a>
+        <a href="{% url 'document_create' %}" class="btn-ibis-outline w-100 justify-content-center"><i class="bi bi-upload"></i>Upload Document</a>
+        <a href="{% url 'treaty_create' %}" class="btn-ibis-outline w-100 justify-content-center"><i class="bi bi-journal-plus"></i>Add Treaty</a>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

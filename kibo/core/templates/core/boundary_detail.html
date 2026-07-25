@@ -1,0 +1,186 @@
+{% extends "core/base.html" %}
+{% block title %}{{ boundary.name }}{% endblock %}
+{% block page_title %}<i class="bi bi-globe-americas me-2"></i>{{ boundary.name }}{% endblock %}
+
+{% block extra_head %}
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+<style>
+  #boundary-map { height: 320px; border-radius: 10px; }
+  .leaflet-container { border-radius: 10px; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="detail-hero">
+  <div class="hero-label">Boundary Record</div>
+  <h1>{{ boundary.name }}</h1>
+  <div class="hero-sub">{{ boundary.country_a }} ↔ {{ boundary.country_b }}</div>
+  <div class="hero-meta">
+    <div class="meta-item">
+      <span class="meta-val">{% if boundary.total_length_km %}{{ boundary.total_length_km|floatformat:1 }} km{% else %}—{% endif %}</span>
+      <span class="meta-lbl">Total Length</span>
+    </div>
+    <div class="meta-item">
+      <span class="meta-val">{{ beacons.count }}</span>
+      <span class="meta-lbl">Beacons</span>
+    </div>
+    <div class="meta-item">
+      <span class="meta-val">{{ documents.count }}</span>
+      <span class="meta-lbl">Documents</span>
+    </div>
+    <div class="meta-item">
+      <span class="meta-val">{{ treaties.count }}</span>
+      <span class="meta-lbl">Treaties</span>
+    </div>
+    <div class="meta-item">
+      <span class="meta-val">
+        <span class="ibis-badge badge-{{ boundary.status }}" style="font-size:.8rem">{{ boundary.get_status_display }}</span>
+      </span>
+      <span class="meta-lbl">Status</span>
+    </div>
+  </div>
+</div>
+
+<div class="row g-3">
+  <!-- Map -->
+  <div class="col-lg-7">
+    <div class="ibis-card mb-3">
+      <div class="card-head"><i class="bi bi-map me-2"></i>Beacon Map</div>
+      <div class="p-3">
+        <div id="boundary-map"></div>
+      </div>
+    </div>
+
+    <!-- Beacons table -->
+    <div class="ibis-card">
+      <div class="card-head">
+        <span><i class="bi bi-geo-alt me-2"></i>Beacons ({{ beacons.count }})</span>
+        <a href="{% url 'beacon_create' %}" class="btn-ibis" style="padding:5px 12px;font-size:.78rem"><i class="bi bi-plus"></i>Add</a>
+      </div>
+      <table class="ibis-table">
+        <thead><tr><th>Code</th><th>Latitude</th><th>Longitude</th><th>Material</th><th>Condition</th><th>Last Inspected</th></tr></thead>
+        <tbody>
+          {% for b in beacons %}
+          <tr>
+            <td><code style="background:#f0f9ff;padding:2px 7px;border-radius:4px;color:#0369a1">{{ b.beacon_code }}</code></td>
+            <td>{{ b.latitude }}</td>
+            <td>{{ b.longitude }}</td>
+            <td>{{ b.get_material_display }}</td>
+            <td><span class="ibis-badge badge-{{ b.condition }}">{{ b.get_condition_display }}</span></td>
+            <td style="color:#6b7280;font-size:.82rem">{% if b.last_inspected %}{{ b.last_inspected|date:"d M Y" }}{% else %}—{% endif %}</td>
+          </tr>
+          {% empty %}
+          <tr><td colspan="6" class="text-center text-muted py-3">No beacons registered yet</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Right column -->
+  <div class="col-lg-5">
+    <!-- Details -->
+    <div class="ibis-card mb-3">
+      <div class="card-head"><i class="bi bi-info-circle me-2"></i>Details</div>
+      <div class="p-3">
+        <div class="row g-2">
+          <div class="col-6">
+            <div style="font-size:.73rem;color:#9ca3af;font-weight:600;text-transform:uppercase;letter-spacing:.5px">Country A</div>
+            <div style="font-weight:600;margin-top:2px">{{ boundary.country_a }}</div>
+          </div>
+          <div class="col-6">
+            <div style="font-size:.73rem;color:#9ca3af;font-weight:600;text-transform:uppercase;letter-spacing:.5px">Country B</div>
+            <div style="font-weight:600;margin-top:2px">{{ boundary.country_b }}</div>
+          </div>
+          <div class="col-12 mt-2">
+            <div style="font-size:.73rem;color:#9ca3af;font-weight:600;text-transform:uppercase;letter-spacing:.5px">Legal Basis</div>
+            <div style="margin-top:2px;font-size:.88rem">{{ boundary.legal_basis|default:"—" }}</div>
+          </div>
+          <div class="col-6 mt-2">
+            <div style="font-size:.73rem;color:#9ca3af;font-weight:600;text-transform:uppercase;letter-spacing:.5px">Created</div>
+            <div style="margin-top:2px;font-size:.85rem">{{ boundary.created_at|date:"d M Y" }}</div>
+          </div>
+          <div class="col-6 mt-2">
+            <div style="font-size:.73rem;color:#9ca3af;font-weight:600;text-transform:uppercase;letter-spacing:.5px">Last Updated</div>
+            <div style="margin-top:2px;font-size:.85rem">{{ boundary.updated_at|date:"d M Y" }}</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Treaties -->
+    <div class="ibis-card mb-3">
+      <div class="card-head">
+        <span><i class="bi bi-journal-bookmark me-2"></i>Treaties ({{ treaties.count }})</span>
+        <a href="{% url 'treaty_create' %}" class="btn-ibis" style="padding:5px 12px;font-size:.78rem"><i class="bi bi-plus"></i>Add</a>
+      </div>
+      <div>
+        {% for t in treaties %}
+        <div style="padding:12px 16px;border-bottom:1px solid #f0f3fa">
+          <div style="font-weight:600;font-size:.86rem">{{ t.title }}</div>
+          <div style="font-size:.78rem;color:#6b7280;margin-top:3px">
+            <span class="ibis-badge badge-{{ t.ratification_status }}">{{ t.get_ratification_status_display }}</span>
+            {% if t.signed_date %} · Signed {{ t.signed_date|date:"d M Y" }}{% endif %}
+          </div>
+        </div>
+        {% empty %}
+        <div class="text-center text-muted py-3" style="font-size:.85rem">No treaties linked</div>
+        {% endfor %}
+      </div>
+    </div>
+
+    <!-- Documents -->
+    <div class="ibis-card">
+      <div class="card-head">
+        <span><i class="bi bi-file-earmark-text me-2"></i>Documents ({{ documents.count }})</span>
+        <a href="{% url 'document_create' %}" class="btn-ibis" style="padding:5px 12px;font-size:.78rem"><i class="bi bi-plus"></i>Add</a>
+      </div>
+      <div>
+        {% for d in documents %}
+        <div style="padding:12px 16px;border-bottom:1px solid #f0f3fa;display:flex;align-items:center;gap:12px">
+          <div style="width:34px;height:34px;border-radius:8px;background:#e0e7ff;color:#4f46e5;display:flex;align-items:center;justify-content:center;flex-shrink:0">
+            <i class="bi bi-file-pdf"></i>
+          </div>
+          <div>
+            <div style="font-weight:600;font-size:.86rem">{{ d.title|truncatechars:40 }}</div>
+            <div style="font-size:.76rem;color:#6b7280">{{ d.get_doc_type_display }} · v{{ d.version }}</div>
+          </div>
+        </div>
+        {% empty %}
+        <div class="text-center text-muted py-3" style="font-size:.85rem">No documents uploaded</div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+const geojson = {{ beacon_geojson|safe }};
+const map = L.map('boundary-map');
+L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+  attribution: '© OpenStreetMap contributors'
+}).addTo(map);
+
+const conditionColors = { good: '#059669', fair: '#d97706', damaged: '#dc2626', missing: '#6b7280', reinstated: '#2e7dd1' };
+
+if (geojson.features.length > 0) {
+  const markers = [];
+  geojson.features.forEach(f => {
+    const [lng, lat] = f.geometry.coordinates;
+    const color = conditionColors[f.properties.condition] || '#2e7dd1';
+    const marker = L.circleMarker([lat, lng], {
+      radius: 8, fillColor: color, color: '#fff', weight: 2, opacity: 1, fillOpacity: 0.9
+    }).addTo(map);
+    marker.bindPopup(`<strong>${f.properties.code}</strong><br>Condition: <em>${f.properties.condition}</em>`);
+    markers.push(marker);
+  });
+  const group = L.featureGroup(markers);
+  map.fitBounds(group.getBounds().pad(0.2));
+} else {
+  map.setView([0, 20], 3);
+}
+</script>
+{% endblock %}

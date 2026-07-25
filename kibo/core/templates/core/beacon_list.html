@@ -1,0 +1,84 @@
+{% extends "core/base.html" %}
+{% block title %}Beacons{% endblock %}
+{% block page_title %}<i class="bi bi-geo-alt me-2"></i>Beacon Management{% endblock %}
+
+{% block content %}
+<div class="d-flex align-items-center justify-content-between mb-3">
+  <h5 class="fw-bold mb-0">Boundary Beacons</h5>
+  <a href="{% url 'beacon_create' %}" class="btn-ibis"><i class="bi bi-plus-lg"></i>Add Beacon</a>
+</div>
+
+<div class="ibis-card mb-3">
+  <div class="p-3">
+    <form method="get" class="row g-2 align-items-end">
+      <div class="col-md-4">
+        <div class="search-bar">
+          <i class="bi bi-search"></i>
+          <input type="text" name="q" value="{{ q }}" class="form-control" placeholder="Search beacon code or boundary…"/>
+        </div>
+      </div>
+      <div class="col-md-3">
+        <select name="condition" class="form-select" style="border-radius:8px;border:1px solid #d1d5db;font-size:.88rem">
+          <option value="">All Conditions</option>
+          <option value="good" {% if condition == 'good' %}selected{% endif %}>Good</option>
+          <option value="fair" {% if condition == 'fair' %}selected{% endif %}>Fair</option>
+          <option value="damaged" {% if condition == 'damaged' %}selected{% endif %}>Damaged</option>
+          <option value="missing" {% if condition == 'missing' %}selected{% endif %}>Missing</option>
+          <option value="reinstated" {% if condition == 'reinstated' %}selected{% endif %}>Reinstated</option>
+        </select>
+      </div>
+      <div class="col-md-3">
+        <select name="boundary" class="form-select" style="border-radius:8px;border:1px solid #d1d5db;font-size:.88rem">
+          <option value="">All Boundaries</option>
+          {% for b in boundaries %}
+          <option value="{{ b.pk }}" {% if boundary_id == b.pk|stringformat:"s" %}selected{% endif %}>{{ b.name }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-auto d-flex gap-2">
+        <button type="submit" class="btn-ibis"><i class="bi bi-funnel"></i>Filter</button>
+        <a href="{% url 'beacon_list' %}" class="btn-ibis-outline">Clear</a>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div class="ibis-card">
+  <div class="card-head">{{ beacons.count }} Beacon{{ beacons.count|pluralize }}</div>
+  <table class="ibis-table">
+    <thead>
+      <tr>
+        <th>Beacon Code</th>
+        <th>Boundary</th>
+        <th>Latitude</th>
+        <th>Longitude</th>
+        <th>Elevation (m)</th>
+        <th>Material</th>
+        <th>Condition</th>
+        <th>Last Inspected</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for b in beacons %}
+      <tr>
+        <td><code style="background:#f0f9ff;padding:2px 8px;border-radius:4px;color:#0369a1;font-weight:600">{{ b.beacon_code }}</code></td>
+        <td><a href="{% url 'boundary_detail' b.boundary.pk %}" style="color:var(--ibis-accent);text-decoration:none;font-weight:500">{{ b.boundary.name }}</a></td>
+        <td>{{ b.latitude }}</td>
+        <td>{{ b.longitude }}</td>
+        <td>{% if b.elevation_m %}{{ b.elevation_m|floatformat:1 }}{% else %}<span class="text-muted">—</span>{% endif %}</td>
+        <td>{{ b.get_material_display }}</td>
+        <td><span class="ibis-badge badge-{{ b.condition }}">{{ b.get_condition_display }}</span></td>
+        <td style="font-size:.82rem;color:#6b7280">{% if b.last_inspected %}{{ b.last_inspected|date:"d M Y" }}{% else %}—{% endif %}</td>
+      </tr>
+      {% empty %}
+      <tr>
+        <td colspan="8" class="text-center py-5">
+          <i class="bi bi-geo-alt" style="font-size:2rem;color:#d1d5db;display:block;margin-bottom:8px"></i>
+          No beacons found. <a href="{% url 'beacon_create' %}">Add the first one →</a>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

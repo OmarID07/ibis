@@ -43,45 +43,45 @@
           <h4 class="text-section">GEOINT Operations</h4>
         </li>
 
-        <li class="nav-item" data-tooltip="Incident Management">
+        <li class="nav-item" data-tooltip="Treaty Management">
           <a data-bs-toggle="collapse" href="#incidents">
-            <i class="fas fa-exclamation-triangle"></i><p>Incidents</p><span class="caret"></span>
+            <i class="fas fa-exclamation-triangle"></i><p>Treaties</p><span class="caret"></span>
           </a>
           <div class="collapse" id="incidents">
             <ul class="nav nav-collapse">
-              <li><a href="{% url 'dashboard:incidents_list' %}"><span class="sub-item">All Incidents</span></a></li>
+              <li><a href="{% url 'dashboard:incidents_list' %}"><span class="sub-item">All Treaties</span></a></li>
               <li><a href="{% url 'dashboard:incident_add' %}"><span class="sub-item">Add New</span></a></li>
             </ul>
           </div>
         </li>
 
-        <li class="nav-item" data-tooltip="Location Tracking">
+        <li class="nav-item" data-tooltip="Boundary Pillar Tracking">
           <a data-bs-toggle="collapse" href="#locations">
-            <i class="fas fa-map-marker-alt"></i><p>Locations</p><span class="caret"></span>
+            <i class="fas fa-map-marker-alt"></i><p>Boundary Pillars</p><span class="caret"></span>
           </a>
           <div class="collapse" id="locations">
             <ul class="nav nav-collapse">
-              <li><a href="{% url 'dashboard:locations_list' %}"><span class="sub-item">All Locations</span></a></li>
+              <li><a href="{% url 'dashboard:locations_list' %}"><span class="sub-item">All Boundary Pillars</span></a></li>
               <li><a href="{% url 'dashboard:locations_list' %}"><span class="sub-item">Add New</span></a></li>
             </ul>
           </div>
         </li>
 
-        <li class="nav-item" data-tooltip="Event Classification">
+        <li class="nav-item" data-tooltip="Document Classification">
           <a data-bs-toggle="collapse" href="#eventtypes">
-            <i class="fas fa-list"></i><p>Event Types</p><span class="caret"></span>
+            <i class="fas fa-list"></i><p>Documents</p><span class="caret"></span>
           </a>
           <div class="collapse" id="eventtypes">
             <ul class="nav nav-collapse">
-              <li><a href="{% url 'dashboard:event_types_list' %}"><span class="sub-item">All Event Types</span></a></li>
+              <li><a href="{% url 'dashboard:event_types_list' %}"><span class="sub-item">All Documents</span></a></li>
               <li><a href="{% url 'dashboard:event_types_list' %}"><span class="sub-item">Add New</span></a></li>
             </ul>
           </div>
         </li>
 
-        <li class="nav-item" data-tooltip="Field Intelligence Teams">
+        <li class="nav-item" data-tooltip="MDA Office">
           <a href="{% url 'dashboard:fits_list' %}">
-            <i class="fas fa-users"></i><p>FITs</p>
+            <i class="fas fa-users"></i><p>MDA Office</p>
           </a>
         </li>
 
@@ -100,6 +100,11 @@
         <li class="nav-item" data-tooltip="Open Source Intelligence">
           <a href="{% url 'osint:dashboard' %}">
             <i class="fas fa-user-secret"></i><p>OSINT</p>
+          </a>
+        </li>
+        <li class="nav-item" data-tooltip="Kibo Boundary Management">
+          <a href="/kibo/">
+            <i class="fas fa-globe-africa"></i><p>Kibo</p>
           </a>
         </li>
         <li class="nav-item" data-tooltip="Audio Recognition System">
@@ -216,73 +221,39 @@
    Preserves all original toggle/minimize functionality
 ══════════════════════════════════════════════════════════ */
 
-/* ── TOKENS (Darker, More Intense) ───────────────────── */
+/* ── TOKENS (Professional neutral theme) ───────────────────── */
 :root {
-  --sb-bg:           #01060c;
-  --sb-bg-hover:     #07121f;
-  --sb-bg-active:    #0a1828;
-  --sb-border:       rgba(0, 230, 255, 0.18);
-  --sb-accent:       #00f0ff;
-  --sb-accent-dim:   rgba(0, 240, 255, 0.2);
-  --sb-accent-glow:  0 0 18px rgba(0, 240, 255, 0.7);
-  --sb-accent-glow-strong: 0 0 32px rgba(0, 240, 255, 0.95);
-  --sb-text:         #8aaec0;
-  --sb-text-hover:   #f0fcff;
-  --sb-text-section: #1e6a85;
-  --sb-icon:         #3c7f9c;
-  --sb-icon-hover:   #00f0ff;
-  --sb-icon-glow:    0 0 18px rgba(0, 240, 255, 0.8);
+  --sb-bg:           #ffffff;
+  --sb-bg-hover:     #f3f4f6;
+  --sb-bg-active:    #e5e7eb;
+  --sb-border:       rgba(15, 23, 42, 0.10);
+  --sb-accent:       #111827;
+  --sb-accent-dim:   rgba(17, 24, 39, 0.10);
+  --sb-accent-glow:  0 0 0 rgba(0, 0, 0, 0);
+  --sb-accent-glow-strong: 0 0 0 rgba(0, 0, 0, 0);
+  --sb-text:         #4b5563;
+  --sb-text-hover:   #111827;
+  --sb-text-section: #6b7280;
+  --sb-icon:         #6b7280;
+  --sb-icon-hover:   #111827;
+  --sb-icon-glow:    none;
   --sb-font-body:    'Inter', 'Public Sans', sans-serif;
-  --sb-font-mono:    'JetBrains Mono', monospace;
+  --sb-font-mono:    'Segoe UI', Arial, sans-serif;
   --sb-transition:   0.25s cubic-bezier(0.2, 0.9, 0.4, 1.1);
   --sb-width:        260px;
 }
 
-/* ── SIDEBAR SHELL (Always visible, no hidden transform) ─ */
+/* ── SIDEBAR SHELL (Neutral professional layout) ─ */
 .sidebar {
   background: var(--sb-bg) !important;
   border-right: 1px solid var(--sb-border);
   width: var(--sb-width) !important;
-  box-shadow: 6px 0 35px rgba(0, 0, 0, 0.8), inset -1px 0 0 rgba(0, 240, 255, 0.08);
+  box-shadow: 0 0 0 rgba(0, 0, 0, 0);
   font-family: var(--sb-font-body);
-  backdrop-filter: blur(2px);
-  /* Slide-in animation only on page load (no initial hidden state) */
-  animation: sidebarSlideIn 0.55s cubic-bezier(0.2, 0.9, 0.3, 1.1);
+  backdrop-filter: none;
 }
 
-@keyframes sidebarSlideIn {
-  0% {
-    transform: translateX(-100%);
-    opacity: 0;
-  }
-  100% {
-    transform: translateX(0);
-    opacity: 1;
-  }
-}
-
-/* Scanline texture overlay */
-.sidebar::before {
-  content: '';
-  position: fixed;
-  top: 0; left: 0;
-  width: var(--sb-width);
-  height: 100%;
-  background: repeating-linear-gradient(
-    0deg, transparent, transparent 3px,
-    rgba(0, 240, 255, 0.03) 3px, rgba(0, 240, 255, 0.03) 4px
-  );
-  pointer-events: none;
-  z-index: 0;
-  animation: scanMove 18s linear infinite;
-}
-
-@keyframes scanMove {
-  0% { background-position: 0 0; }
-  100% { background-position: 0 20px; }
-}
-
-/* ── TOOLTIP (Vivid Glow) ────────────────────────────── */
+/* ── TOOLTIP (Simple neutral) ────────────────────────────── */
 .nav-item {
   position: relative;
 }
@@ -293,10 +264,10 @@
   left: 100%;
   top: 50%;
   transform: translateY(-50%);
-  background: linear-gradient(135deg, #071221, #01060c);
-  color: var(--sb-accent);
-  padding: 6px 14px;
-  border-radius: 8px;
+  background: #111827;
+  color: #ffffff;
+  padding: 6px 12px;
+  border-radius: 6px;
   font-size: 12px;
   font-weight: 600;
   white-space: nowrap;
@@ -305,13 +276,10 @@
   visibility: hidden;
   transition: all 0.3s ease;
   margin-left: 12px;
-  border: 1px solid rgba(0, 240, 255, 0.5);
-  box-shadow: 0 0 18px rgba(0, 240, 255, 0.4);
-  letter-spacing: 0.5px;
-  backdrop-filter: blur(12px);
+  border: 1px solid rgba(17, 24, 39, 0.15);
+  letter-spacing: 0.3px;
   font-family: var(--sb-font-mono);
   pointer-events: none;
-  text-shadow: 0 0 5px rgba(0, 240, 255, 0.6);
 }
 
 .nav-item[data-tooltip]::after {
@@ -321,13 +289,12 @@
   top: 50%;
   transform: translateY(-50%);
   border: 6px solid transparent;
-  border-right-color: rgba(0, 240, 255, 0.8);
+  border-right-color: #111827;
   opacity: 0;
   visibility: hidden;
   transition: all 0.3s ease;
   margin-left: 0px;
   pointer-events: none;
-  filter: drop-shadow(0 0 4px cyan);
 }
 
 .nav-item[data-tooltip]:hover::before,
@@ -337,10 +304,10 @@
   transform: translateY(-50%) translateX(6px);
 }
 
-/* ── LOGO HEADER (Darker) ────────────────────────────── */
+/* ── LOGO HEADER (Clean white) ────────────────────────────── */
 .sidebar .logo-header,
 .sidebar .sidebar-logo .logo-header {
-  background: #01050a !important;
+  background: #ffffff !important;
   border-bottom: 1px solid var(--sb-border);
   padding: 0 18px;
   height: 64px;
@@ -352,39 +319,11 @@
 }
 
 .sidebar .logo-header::after {
-  content: '';
-  position: absolute; 
-  left: 0; 
-  bottom: 0;
-  width: 100%;
-  height: 2px;
-  background: linear-gradient(90deg, var(--sb-accent), rgba(0, 240, 255, 0.5), transparent);
-  transform: translateX(-100%);
-  animation: slideIn 1.4s ease-out forwards;
-}
-
-@keyframes slideIn {
-  0% { transform: translateX(-100%); }
-  100% { transform: translateX(0); }
+  content: none;
 }
 
 .sidebar .logo-header::before {
-  content: '';
-  position: absolute;
-  right: 20px;
-  top: 50%;
-  width: 7px;
-  height: 7px;
-  background: var(--sb-accent);
-  border-radius: 50%;
-  transform: translateY(-50%);
-  animation: pulseVivid 1.8s infinite;
-  box-shadow: 0 0 12px var(--sb-accent);
-}
-
-@keyframes pulseVivid {
-  0%, 100% { opacity: 1; transform: translateY(-50%) scale(1); box-shadow: 0 0 8px var(--sb-accent); }
-  50% { opacity: 0.5; transform: translateY(-50%) scale(0.85); box-shadow: 0 0 24px var(--sb-accent); }
+  content: none;
 }
 
 /* Role badge styling */
@@ -393,25 +332,25 @@
   margin-right: 12px;
 }
 .role-badge {
-  font-size: 23px;
-  font-weight: 600;
-  padding: 4px 56px;
-  border-radius: 40px;
+  font-size: 12px;
+  font-weight: 700;
+  padding: 4px 10px;
+  border-radius: 999px;
   letter-spacing: 0.3px;
-  /* background: rgba(0, 20, 30, 0.8); */
-  backdrop-filter: blur(4px);
-  /* border: 1px solid rgba(0, 240, 255, 0.3); */
+  background: #f3f4f6;
+  color: #111827;
   display: inline-flex;
   align-items: center;
   gap: 6px;
   transition: all 0.2s;
+  border: 1px solid #d1d5db;
 }
-.role-admin { color: #00f0ff; text-shadow: 0 0 6px cyan; border-color: #00f0ff; }
-.role-editor { color: #5bc0ff; border-color: #5bc0ff; }
-.role-viewer { color: #88c0ff; border-color: #88c0ff; }
+.role-admin { color: #111827; border-color: #d1d5db; }
+.role-editor { color: #374151; border-color: #d1d5db; }
+.role-viewer { color: #4b5563; border-color: #d1d5db; }
 .role-badge i { font-size: 10px; }
 
-/* ── NAVIGATION SECTIONS & ITEMS (Vivid Glow) ────────── */
+/* ── NAVIGATION SECTIONS & ITEMS (Neutral) ────────── */
 .sidebar .nav-section {
   padding: 22px 20px 8px;
   display: flex; 
@@ -423,14 +362,13 @@
 
 .sidebar .nav-section .text-section {
   font-family: var(--sb-font-mono);
-  font-size: 9px;
+  font-size: 10px;
   font-weight: 700;
-  letter-spacing: 3px;
+  letter-spacing: 1px;
   text-transform: uppercase;
   color: var(--sb-text-section);
   margin: 0;
   white-space: nowrap;
-  text-shadow: 0 0 4px rgba(0, 240, 255, 0.3);
 }
 
 .sidebar .nav-section::before {
@@ -440,7 +378,7 @@
   left: 16px; 
   right: 16px;
   height: 1px;
-  background: linear-gradient(90deg, transparent, var(--sb-border), var(--sb-accent-dim), var(--sb-border), transparent);
+  background: var(--sb-border);
   margin-top: -12px;
 }
 
@@ -466,44 +404,26 @@
   overflow: hidden;
 }
 
-/* Shine sweep */
+/* Hover state */
 .sidebar .nav.nav-secondary > .nav-item > a::before {
-  content: '';
-  position: absolute;
-  top: 0;
-  left: -100%;
-  width: 100%;
-  height: 100%;
-  background: linear-gradient(90deg, transparent, rgba(0, 240, 255, 0.2), transparent);
-  transition: left 0.55s ease;
-  z-index: -1;
-}
-
-.sidebar .nav.nav-secondary > .nav-item > a:hover::before {
-  left: 100%;
+  content: none;
 }
 
 .sidebar .nav.nav-secondary > .nav-item > a:hover {
   background: var(--sb-bg-hover) !important;
   color: var(--sb-text-hover) !important;
   border-color: var(--sb-border);
-  transform: translateX(5px);
-  box-shadow: 0 0 12px rgba(0, 240, 255, 0.3);
+  transform: translateX(2px);
+  box-shadow: none;
 }
 
-/* Active state - Super glow */
+/* Active state */
 .sidebar .nav.nav-secondary > .nav-item > a.active,
 .sidebar .nav.nav-secondary > .nav-item.active > a {
-  background: linear-gradient(135deg, #0a1828, #0d1f33) !important;
+  background: var(--sb-bg-active) !important;
   color: var(--sb-accent) !important;
-  border-color: rgba(0, 240, 255, 0.7);
-  box-shadow: inset 4px 0 0 var(--sb-accent), var(--sb-accent-glow-strong);
-  animation: activePulse 1.8s infinite;
-}
-
-@keyframes activePulse {
-  0%, 100% { box-shadow: inset 4px 0 0 var(--sb-accent), 0 0 18px rgba(0, 240, 255, 0.7); }
-  50% { box-shadow: inset 4px 0 0 var(--sb-accent), 0 0 38px rgba(0, 240, 255, 1); }
+  border-color: var(--sb-border);
+  box-shadow: inset 4px 0 0 var(--sb-accent);
 }
 
 /* Icons */
@@ -597,7 +517,7 @@
 }
 .sidebar .sidebar-wrapper::-webkit-scrollbar-thumb:hover {
   background: rgba(0, 240, 255, 0.9);
-  box-shadow: 0 0 12px cyan;
+  box-shadow: none;
 }
 
 /* Mini sidebar (collapsed) – keeps toggle functionality */

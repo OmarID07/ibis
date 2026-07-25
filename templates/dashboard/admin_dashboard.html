@@ -3,7 +3,7 @@
 <html lang="en">
   <head>
     <meta http-equiv="X-UA-Compatible" content="IE=edge" />
-    <title>KDF GEOINT - Admin Dashboard</title>
+    <title>IBIS - Admin Dashboard</title>
     <meta
       content="width=device-width, initial-scale=1.0, shrink-to-fit=no"
       name="viewport"
@@ -51,25 +51,34 @@
     
     <style>
       :root {
-        --bg-deep:    #050a0f;
-        --bg-panel:   #0b1520;
-        --bg-card:    #0f1e2e;
-        --bg-card2:   #112030;
-        --border:     #1a3a52;
-        --border-glow:#1e5f8a;
-        --accent:     #00d4ff;
-        --accent2:    #00ff9f;
-        --accent3:    #ff4d6a;
-        --accent4:    #ffaa00;
-        --text-pri:   #e8f4fd;
-        --text-sec:   #7ba8c4;
-        --text-dim:   #3d6b88;
-        --font-head:  'Rajdhani', sans-serif;
-        --font-mono:  'Share Tech Mono', monospace;
-        --radius:     4px;
-        --radius-lg:  8px;
-        --glow:       0 0 20px rgba(0, 212, 255, 0.15);
-        --glow-strong:0 0 30px rgba(0, 212, 255, 0.3);
+        --bg-deep:    #f5f5f5;
+        --bg-panel:   #ffffff;
+        --bg-card:    #ffffff;
+        --bg-card2:   #f8fafc;
+        --border:     #d1d5db;
+        --border-glow:#cbd5e1;
+        --accent:     #111827;
+        --accent2:    #374151;
+        --accent3:    #6b7280;
+        --accent4:    #111827;
+        --text-pri:   #111827;
+        --text-sec:   #4b5563;
+        --text-dim:   #6b7280;
+        --font-head:  'Segoe UI', Arial, sans-serif;
+        --font-mono:  'Segoe UI', Arial, sans-serif;
+        --radius:     8px;
+        --radius-lg:  12px;
+        --glow:       0 5px 16px rgba(17, 24, 39, 0.06);
+        --glow-strong:0 12px 24px rgba(17, 24, 39, 0.08);
+
+        /* Sidebar (dark) theme */
+        --sidebar-bg:         #1a1e30;
+        --sidebar-bg-hover:   #262b45;
+        --sidebar-text:       #8a90a8;
+        --sidebar-text-hover: #ffffff;
+        --sidebar-section:    #5b6178;
+        --sidebar-border:     rgba(255,255,255,0.06);
+        --sidebar-scrollbar:  #00b8d4;
       }
       body {
         background: var(--bg-deep);
@@ -77,25 +86,102 @@
         font-family: var(--font-head);
       }
       body::before {
-        content: '';
-        position: fixed;
-        top: 0; left: 0;
-        width: 100%; height: 100%;
-        background: repeating-linear-gradient(
-          0deg,
-          transparent,
-          transparent 2px,
-          rgba(0, 212, 255, 0.015) 2px,
-          rgba(0, 212, 255, 0.015) 4px
-        );
-        pointer-events: none;
-        z-index: 9999;
+        content: none;
       }
-      .main-panel, .wrapper, .sidebar, .sidebar-content { background: var(--bg-deep) !important; }
+      .main-panel, .wrapper { background: var(--bg-deep) !important; }
+
+      /* ================= SIDEBAR (dark theme) ================= */
+      .sidebar, .sidebar-wrapper, .sidebar-content {
+        background: var(--sidebar-bg) !important;
+        color: var(--sidebar-text) !important;
+        border-right: 1px solid var(--sidebar-border);
+      }
+      .sidebar .logo-header,
+      .sidebar .navbar-header {
+        background: var(--sidebar-bg) !important;
+        border-bottom: 1px solid var(--sidebar-border);
+      }
+      .sidebar .logo-header .logo,
+      .sidebar .logo-header a {
+        color: var(--sidebar-text-hover) !important;
+      }
+      .sidebar .nav-section h4,
+      .sidebar .nav-section .text-section {
+        color: var(--sidebar-section) !important;
+        font-size: 11px;
+        font-weight: 700;
+        letter-spacing: 1px;
+        text-transform: uppercase;
+        padding: 16px 20px 8px;
+        margin: 0;
+      }
+      .sidebar .nav .nav-item {
+        margin: 2px 8px;
+      }
+      .sidebar .nav .nav-item > a {
+        color: var(--sidebar-text) !important;
+        font-weight: 500;
+        font-size: 13.5px;
+        border-radius: var(--radius);
+        padding: 10px 12px;
+        display: flex;
+        align-items: center;
+        transition: background .2s, color .2s;
+      }
+      .sidebar .nav .nav-item > a i,
+      .sidebar .nav .nav-item > a .sidebar-mini-icon {
+        color: var(--sidebar-text) !important;
+        opacity: 0.85;
+        width: 20px;
+        text-align: center;
+        margin-right: 10px;
+      }
+      .sidebar .nav .nav-item.active > a,
+      .sidebar .nav .nav-item > a:hover {
+        background: var(--sidebar-bg-hover) !important;
+        color: var(--sidebar-text-hover) !important;
+      }
+      .sidebar .nav .nav-item.active > a i,
+      .sidebar .nav .nav-item > a:hover i {
+        color: var(--sidebar-text-hover) !important;
+        opacity: 1;
+      }
+      /* dropdown caret arrows next to collapsible items */
+      .sidebar .nav .nav-item > a[data-bs-toggle="collapse"]::after,
+      .sidebar .nav .nav-item > a .caret,
+      .sidebar .nav .nav-item > a .submenu-icon {
+        color: var(--sidebar-section) !important;
+        margin-left: auto;
+      }
+      /* nested submenu items */
+      .sidebar .nav-collapse,
+      .sidebar .collapse .nav {
+        background: transparent !important;
+      }
+      .sidebar .nav-collapse .nav-item > a,
+      .sidebar .collapse .nav-item > a {
+        color: var(--sidebar-text) !important;
+        opacity: 0.85;
+        padding-left: 44px;
+        font-size: 13px;
+      }
+      .sidebar .nav-collapse .nav-item > a:hover,
+      .sidebar .collapse .nav-item > a:hover {
+        color: var(--sidebar-text-hover) !important;
+        opacity: 1;
+        background: var(--sidebar-bg-hover) !important;
+      }
+      /* custom scrollbar accent line seen on right edge of sidebar */
+      .sidebar::-webkit-scrollbar-thumb,
+      .sidebar-content::-webkit-scrollbar-thumb {
+        background: var(--sidebar-scrollbar);
+      }
+      /* ================= end sidebar theme ================= */
+
       .stat-card {
         background: var(--bg-card);
         border: 1px solid var(--border);
-        border-left: 3px solid var(--accent);
+        border-left: 4px solid var(--accent);
         border-radius: var(--radius-lg);
         padding: 20px;
         margin-bottom: 20px;
@@ -103,37 +189,25 @@
         overflow: hidden;
         transition: box-shadow .3s, transform 0.2s;
       }
-      .stat-card:hover { box-shadow: var(--glow); transform: translateY(-5px); }
+      .stat-card:hover { box-shadow: var(--glow); transform: translateY(-3px); }
       .stat-card h6 {
-        font-family: var(--font-mono);
+        font-family: var(--font-head);
         font-size: 11px;
-        letter-spacing: 2px;
+        letter-spacing: 1px;
         text-transform: uppercase;
         color: var(--text-sec);
         margin-bottom: 8px;
       }
       .stat-card h2 {
         font-family: var(--font-head);
-        font-size: 42px;
+        font-size: 40px;
         font-weight: 700;
         color: var(--text-pri);
         margin: 0;
         line-height: 1;
       }
-      .stat-card small { font-family: var(--font-mono); font-size: 11px; color: var(--text-sec); }
-      .stat-card .fa { opacity: 0.12; font-size: 56px; }
-      .sidebar, .sidebar-wrapper, .sidebar-content {
-        background: var(--bg-panel) !important;
-        color: var(--text-pri) !important;
-      }
-      .sidebar .nav .nav-item.active > a, .sidebar .nav .nav-item > a:hover {
-        background: var(--bg-card2) !important;
-        color: var(--accent) !important;
-      }
-      .sidebar .nav .nav-item > a {
-        color: var(--text-sec) !important;
-      }
-      .sidebar .nav-section h4 { color: var(--accent); }
+      .stat-card small { font-family: var(--font-head); font-size: 11px; color: var(--text-sec); }
+      .stat-card .fa { opacity: 0.18; font-size: 56px; }
       .map-control-btn {
         background: var(--bg-card2);
         border: 2px solid var(--border);
@@ -228,15 +302,15 @@
               class="d-flex align-items-left align-items-md-center flex-column flex-md-row pt-2 pb-4"
             >
               <div>
-                <h3 class="fw-bold mb-3">GEOINT Dashboard</h3>
-                <h6 class="op-7 mb-2">Intelligence Operations & Analysis Center</h6>
+                <h3 class="fw-bold mb-3">KIBO Dashboard</h3>
+                <h6 class="op-7 mb-2">Treaties, Documents, MDA Offices & Boundary Pillars</h6>
               </div>
               <div class="ms-md-auto py-2 py-md-0">
                 <a href="#" class="btn btn-label-info btn-round me-2" onclick="refreshDashboard()">
                   <i class="fa fa-sync-alt"></i> Refresh
                 </a>
                 <a href="{% url 'dashboard:incident_add' %}" class="btn btn-primary btn-round">
-                  <i class="fa fa-plus"></i> Add Incident
+                  <i class="fa fa-plus"></i> Add Treaty
                 </a>
               </div>
             </div>
@@ -256,8 +330,8 @@
                       </div>
                       <div class="col col-stats ms-3 ms-sm-0">
                         <div class="numbers">
-                          <p class="card-category">Total Incidents</p>
-                          <h4 class="card-title text-white" id="totalIncidents">{{ total_incidents|default:0 }}</h4>
+                          <p class="card-category">Treaties</p>
+                          <h4 class="card-title text-black" id="totalIncidents">{{ total_incidents|default:0 }}</h4>
                         </div>
                       </div>
                     </div>
@@ -277,8 +351,8 @@
                       </div>
                       <div class="col col-stats ms-3 ms-sm-0">
                         <div class="numbers">
-                          <p class="card-category">Locations</p>
-                          <h4 class="card-title text-white" id="totalLocations">{{ locations.count|default:0 }}</h4>
+                          <p class="card-category">Boundary Pillars</p>
+                          <h4 class="card-title text-black" id="totalLocations">{{ locations.count|default:0 }}</h4>
                         </div>
                       </div>
                     </div>
@@ -298,8 +372,8 @@
                       </div>
                       <div class="col col-stats ms-3 ms-sm-0">
                         <div class="numbers">
-                          <p class="card-category">Event Types</p>
-                          <h4 class="card-title text-white" id="totalEventTypes">{{ event_types.count|default:0 }}</h4>
+                          <p class="card-category">Documents</p>
+                          <h4 class="card-title text-black" id="totalEventTypes">{{ event_types.count|default:0 }}</h4>
                         </div>
                       </div>
                     </div>
@@ -319,8 +393,8 @@
                       </div>
                       <div class="col col-stats ms-3 ms-sm-0">
                         <div class="numbers">
-                          <p class="card-category">Active FITs</p>
-                          <h4 class="card-title text-white" id="totalFits">{{ fits.count|default:0 }}</h4>
+                          <p class="card-category">MDA Office</p>
+                          <h4 class="card-title text-black" id="totalFits">{{ fits.count|default:0 }}</h4>
                         </div>
                       </div>
                     </div>
@@ -347,9 +421,9 @@
                     <div class="row">
                       <div class="col-md-3">
                         <div class="form-group">
-                          <label>Event Type</label>
+                          <label>Document Type</label>
                           <select class="form-select form-control" id="filterEventType">
-                            <option value="">All Event Types</option>
+                            <option value="">All Documents</option>
                             {% for et in event_types %}
                               <option value="{{ et.id }}">{{ et.name }}</option>
                             {% endfor %}
@@ -358,9 +432,9 @@
                       </div>
                       <div class="col-md-3">
                         <div class="form-group">
-                          <label>FIT</label>
+                          <label>Boundary Pillar</label>
                           <select class="form-select form-control" id="filterFit">
-                            <option value="">All FITs</option>
+                            <option value="">All Boundary Pillars</option>
                             {% for fit in fits %}
                               <option value="{{ fit.id }}">{{ fit.name }}</option>
                             {% endfor %}
@@ -369,9 +443,9 @@
                       </div>
                       <div class="col-md-3">
                         <div class="form-group">
-                          <label>Location</label>
+                          <label>MDA Office</label>
                           <select class="form-select form-control" id="filterLocation">
-                            <option value="">All Locations</option>
+                            <option value="">All MDA Offices</option>
                             {% for loc in locations %}
                               <option value="{{ loc.id }}">{{ loc.name }}</option>
                             {% endfor %}
@@ -398,7 +472,7 @@
                 <div class="card card-round">
                   <div class="card-header">
                     <div class="card-head-row">
-                      <div class="card-title">Incident Map</div>
+                      <div class="card-title">Boundary Pillar Map</div>
                       <div class="card-tools">
                         <button
                           class="btn btn-label-primary btn-round btn-sm me-2"
@@ -467,7 +541,7 @@
                 <div class="card card-round">
                   <div class="card-header">
                     <div class="card-head-row">
-                      <div class="card-title">Event Type Distribution</div>
+                      <div class="card-title">Document Distribution</div>
                       <div class="card-tools">
                         <div class="dropdown">
                           <button
@@ -519,7 +593,7 @@
                 <div class="card card-round">
                   <div class="card-header">
                     <div class="card-head-row">
-                      <div class="card-title">Incident Timeline</div>
+                      <div class="card-title">Treaty Timeline</div>
                       <div class="card-tools">
                         <button
                           class="btn btn-label-success btn-round btn-sm me-2"
@@ -553,7 +627,7 @@
                 <div class="card card-round">
                   <div class="card-header">
                     <div class="card-head-row card-tools-still-right">
-                      <h4 class="card-title">Recent Incidents</h4>
+                      <h4 class="card-title">Recent Treaties</h4>
                       <div class="card-tools">
                         <button
                           class="btn btn-icon btn-link btn-primary btn-xs"
@@ -573,9 +647,9 @@
                         <thead>
                           <tr>
                             <th>Date</th>
-                            <th>Event Type</th>
-                            <th>Location</th>
-                            <th>FIT</th>
+                            <th>Document</th>
+                            <th>MDA Office</th>
+                            <th>Boundary Pillar</th>
                             <th>Priority</th>
                             <th>Status</th>
                             <th>Actions</th>
@@ -604,7 +678,7 @@
                                   </span>
                                 </td>
                                 <td>
-                                  <button onclick="viewIncidentDetails({{ incident.id }})" class="btn btn-sm btn-primary" title="View Details">
+                                  <button class="btn btn-sm btn-primary view-incident-detail" data-incident-id="{{ incident.id }}" title="View Details">
                                     <i class="fa fa-eye"></i>
                                   </button>
                                 </td>
@@ -612,7 +686,7 @@
                             {% endfor %}
                           {% else %}
                             <tr>
-                              <td colspan="7" class="text-center text-muted">No incidents found</td>
+                              <td colspan="7" class="text-center text-muted">No treaties found</td>
                             </tr>
                           {% endif %}
                         </tbody>
@@ -632,7 +706,7 @@
             <div class="modal-content">
               <div class="modal-header">
                 <h5 class="modal-title text-black">
-                  <i class="fas fa-file-alt"></i> Incident Details
+                  <i class="fas fa-file-alt"></i> Treaty Details
                 </h5>
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
               </div>
@@ -881,15 +955,15 @@
         
         // Layer control
         const baseMaps = {
-          "�️ Satellite + Labels": satelliteWithLabels,
-          "🛰️ Satellite Only": satelliteLayer,
-          "🗺️ Street Map": streetLayer,
-          "⛰️ Topographic": topoLayer,
-          "🏔️ Terrain": terrainLayer,
-          "🌙 Dark Mode": darkModeLayer,
-          "🎨 Watercolor": waterColorLayer,
-          "🚑 Humanitarian": humanitarian,
-          "🚴 Cycling": cycleLayer
+          " Satellite + Labels": satelliteWithLabels,
+          " Satellite Only": satelliteLayer,
+          " Street Map": streetLayer,
+          " Topographic": topoLayer,
+          " Terrain": terrainLayer,
+          " Dark Mode": darkModeLayer,
+          " Watercolor": waterColorLayer,
+          " Humanitarian": humanitarian,
+          " Cycling": cycleLayer
         };
         
         // Initialize FeatureGroup for drawn items
@@ -923,11 +997,11 @@
         
         // Overlay layers
         const overlayMaps = {
-          "📍 Drawn Items": drawnItems,
-          "☁️ Clouds": weatherClouds,
-          "🌧️ Precipitation": weatherPrecipitation,
-          "🌡️ Temperature": weatherTemp,
-          "💨 Wind": weatherWind
+          " Drawn Items": drawnItems,
+          " Clouds": weatherClouds,
+          " Precipitation": weatherPrecipitation,
+          " Temperature": weatherTemp,
+          " Wind": weatherWind
         };
         
         L.control.layers(baseMaps, overlayMaps, { position: 'topright' }).addTo(map);
@@ -1426,12 +1500,18 @@
         location.reload();
       }
       
+      document.querySelectorAll('.view-incident-detail').forEach((button) => {
+        button.addEventListener('click', () => {
+          viewIncidentDetails(button.dataset.incidentId);
+        });
+      });
+
       function refreshIncidentsTable() {
         // Reload the table data
         loadIncidentMarkers();
         $.notify({
           icon: 'fas fa-sync',
-          message: 'Incidents refreshed'
+          message: 'Treaties refreshed'
         }, {
           type: 'success',
           placement: {

@@ -69,7 +69,7 @@
                       <div class="avatar-item bg-danger rounded-circle">
                         <i class="fas fa-plus"></i>
                       </div>
-                      <span class="text">New Incident</span>
+                      <span class="text">New Treaty</span>
                     </div>
                   </a>
                   <a class="col-6 col-md-4 p-0" href="{% url 'dashboard:dashboard' %}">
@@ -93,7 +93,7 @@
                       <div class="avatar-item bg-success rounded-circle">
                         <i class="fas fa-map-marker-alt"></i>
                       </div>
-                      <span class="text">Add Location</span>
+                      <span class="text">Add MDA Office</span>
                     </div>
                   </a>
                   <a class="col-6 col-md-4 p-0" href="{% url 'dashboard:analytics' %}">
@@ -157,3 +157,173 @@
     </div>
   </nav>
 </div>
+
+<div id="themePreferenceWidget" class="theme-widget" aria-label="Theme preference widget">
+  <button id="themeToggleWidget" class="theme-toggle-btn" type="button" title="Toggle light / dark mode">
+    <i class="fas fa-moon"></i>
+  </button>
+  <span id="themeWidgetLabel" class="theme-widget-label">Light</span>
+</div>
+
+<style>
+  .theme-widget {
+    position: fixed;
+    right: 18px;
+    bottom: 18px;
+    z-index: 2050;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 10px 8px 8px;
+    border-radius: 999px;
+    background: #ffffff;
+    border: 1px solid #cbd5e1;
+    box-shadow: 0 8px 28px rgba(17, 24, 39, 0.12);
+  }
+  .theme-toggle-btn {
+    width: 38px;
+    height: 38px;
+    border: none;
+    border-radius: 50%;
+    background: #111827;
+    color: #ffffff;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: transform 0.2s ease, opacity 0.2s ease;
+  }
+  .theme-toggle-btn:hover { transform: scale(1.04); }
+  .theme-widget-label {
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    color: #1f2937;
+  }
+  body[data-theme="dark"] {
+    --bg-root: #07111b;
+    --bg-base: #0c1723;
+    --bg-surface: #101b2a;
+    --bg-raised: #122233;
+    --bg-hover: #172a3b;
+    --border-dim: rgba(255,255,255,0.08);
+    --border-mid: rgba(255,255,255,0.14);
+    --border-bright: rgba(255,255,255,0.22);
+    --text-primary: #f3f4f6;
+    --text-secondary: #b4c0cf;
+    --text-muted: #7f8ea0;
+    background: #07111b !important;
+    color: #f3f4f6 !important;
+  }
+  body[data-theme="dark"] .main-panel,
+  body[data-theme="dark"] .main-header,
+  body[data-theme="dark"] .page-inner,
+  body[data-theme="dark"] .container,
+  body[data-theme="dark"] .card,
+  body[data-theme="dark"] .card-header,
+  body[data-theme="dark"] .card-body,
+  body[data-theme="dark"] .sidebar,
+  body[data-theme="dark"] .sidebar-wrapper,
+  body[data-theme="dark"] .sidebar-content,
+  body[data-theme="dark"] .dropdown-menu,
+  body[data-theme="dark"] .quick-actions,
+  body[data-theme="dark"] .notif-box,
+  body[data-theme="dark"] .modal-content,
+  body[data-theme="dark"] .modal-header,
+  body[data-theme="dark"] .modal-body,
+  body[data-theme="dark"] .dataTables_wrapper .top-bar,
+  body[data-theme="dark"] .dataTables_wrapper .bottom-bar {
+    background: #0f172a !important;
+    color: #f8fafc !important;
+  }
+  body[data-theme="dark"] .card,
+  body[data-theme="dark"] .card-header,
+  body[data-theme="dark"] .sidebar,
+  body[data-theme="dark"] .dropdown-menu,
+  body[data-theme="dark"] .modal-content,
+  body[data-theme="dark"] .table,
+  body[data-theme="dark"] .dataTables_wrapper .dataTables_length select,
+  body[data-theme="dark"] .dataTables_wrapper .dataTables_filter input,
+  body[data-theme="dark"] .form-control,
+  body[data-theme="dark"] textarea,
+  body[data-theme="dark"] input,
+  body[data-theme="dark"] select {
+    border-color: #334155 !important;
+  }
+  body[data-theme="dark"] .table,
+  body[data-theme="dark"] table,
+  body[data-theme="dark"] td,
+  body[data-theme="dark"] th,
+  body[data-theme="dark"] .dataTables_wrapper .dataTables_length label,
+  body[data-theme="dark"] .dataTables_wrapper .dataTables_filter label,
+  body[data-theme="dark"] .theme-widget-label,
+  body[data-theme="dark"] .profile-username,
+  body[data-theme="dark"] .topbar-nav .nav-link,
+  body[data-theme="dark"] .quick-actions .text,
+  body[data-theme="dark"] .notif-content,
+  body[data-theme="dark"] .u-text h4,
+  body[data-theme="dark"] .u-text p,
+  body[data-theme="dark"] .page-header h3,
+  body[data-theme="dark"] .card-title,
+  body[data-theme="dark"] .td-location,
+  body[data-theme="dark"] .td-fit,
+  body[data-theme="dark"] .dropdown-item,
+  body[data-theme="dark"] .nav-item a p,
+  body[data-theme="dark"] .sub-item,
+  body[data-theme="dark"] .text-section,
+  body[data-theme="dark"] .modal-title {
+    color: #f8fafc !important;
+  }
+  body[data-theme="dark"] .dataTables_wrapper .dataTables_filter input,
+  body[data-theme="dark"] .dataTables_wrapper .dataTables_length select,
+  body[data-theme="dark"] .form-control,
+  body[data-theme="dark"] textarea,
+  body[data-theme="dark"] input,
+  body[data-theme="dark"] select {
+    background: #0b1220 !important;
+    color: #f8fafc !important;
+  }
+  body[data-theme="dark"] .theme-widget {
+    background: #0f172a;
+    border-color: #243447;
+    box-shadow: 0 10px 28px rgba(2, 8, 23, 0.4);
+  }
+  body[data-theme="dark"] .theme-toggle-btn {
+    background: #f8fafc;
+    color: #111827;
+  }
+  body[data-theme="dark"] .theme-widget-label {
+    color: #f8fafc;
+  }
+</style>
+
+<script>
+  (function () {
+    const storageKey = 'ibis-theme-preference';
+    const body = document.body;
+    const toggle = document.getElementById('themeToggleWidget');
+    const label = document.getElementById('themeWidgetLabel');
+    const icon = toggle ? toggle.querySelector('i') : null;
+
+    function applyTheme(theme) {
+      if (!body) return;
+      body.dataset.theme = theme;
+      if (label) label.textContent = theme === 'dark' ? 'Dark' : 'Light';
+      if (icon) {
+        icon.className = theme === 'dark' ? 'fas fa-sun' : 'fas fa-moon';
+      }
+    }
+
+    const savedTheme = localStorage.getItem(storageKey) || 'light';
+    applyTheme(savedTheme);
+
+    if (toggle) {
+      toggle.addEventListener('click', function () {
+        const nextTheme = body.dataset.theme === 'dark' ? 'light' : 'dark';
+        localStorage.setItem(storageKey, nextTheme);
+        applyTheme(nextTheme);
+      });
+    }
+  })();
+</script>

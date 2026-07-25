@@ -24,134 +24,348 @@
     <link rel="stylesheet" href="{% static 'kaiadmin-lite-1.2.0/assets/css/kaiadmin.min.css' %}" />
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
 
-    <!-- Advanced Analytics Theme CSS Variables and Styles -->
+    <!-- Light Ops Theme CSS Variables and Styles -->
     <style>
       :root {
-        --bg-deep:    #050a0f;
-        --bg-panel:   #0b1520;
-        --bg-card:    #0f1e2e;
-        --bg-card2:   #112030;
-        --border:     #1a3a52;
-        --border-glow:#1e5f8a;
-        --accent:     #00d4ff;
-        --accent2:    #00ff9f;
-        --accent3:    #ff4d6a;
-        --accent4:    #ffaa00;
-        --text-pri:   #e8f4fd;
-        --text-sec:   #7ba8c4;
-        --text-dim:   #3d6b88;
-        --font-head:  'Rajdhani', sans-serif;
-        --font-mono:  'Share Tech Mono', monospace;
-        --radius:     4px;
-        --radius-lg:  8px;
-        --glow:       0 0 20px rgba(0, 212, 255, 0.15);
-        --glow-strong:0 0 30px rgba(0, 212, 255, 0.3);
+        --bg-deep:    #f5f6f8;
+        --bg-panel:   #ffffff;
+        --bg-card:    #ffffff;
+        --bg-card2:   #f8fafc;
+        --border:     #e2e5eb;
+        --border-glow:#d7dce4;
+        --accent:     #2f6fed;
+        --accent2:    #16a34a;
+        --accent3:    #e11d48;
+        --accent4:    #f59e0b;
+        --text-pri:   #111827;
+        --text-sec:   #4b5563;
+        --text-dim:   #6b7280;
+        --font-head:  'Public Sans', 'Segoe UI', Arial, sans-serif;
+        --font-mono:  'Public Sans', 'Segoe UI', Arial, sans-serif;
+        --radius:     8px;
+        --radius-lg:  14px;
+        --glow:       0 6px 18px rgba(17, 24, 39, 0.06);
+        --glow-strong:0 14px 28px rgba(17, 24, 39, 0.10);
+
+        /* banner (dark navy header block) */
+        --banner-bg-1: #16213e;
+        --banner-bg-2: #1f2f57;
+        --banner-text: #ffffff;
+        --banner-sub:  #b6c2de;
+        --banner-chip-bg: rgba(255,255,255,0.08);
+        --banner-chip-border: rgba(255,255,255,0.14);
+
+        /* Sidebar (dark) theme */
+        --sidebar-bg:         #1a1e30;
+        --sidebar-bg-hover:   #262b45;
+        --sidebar-text:       #8a90a8;
+        --sidebar-text-hover: #ffffff;
+        --sidebar-section:    #5b6178;
+        --sidebar-border:     rgba(255,255,255,0.06);
+        --sidebar-scrollbar:  #00b8d4;
       }
       body {
         background: var(--bg-deep);
         color: var(--text-pri);
         font-family: var(--font-head);
       }
-      body::before {
-        content: '';
-        position: fixed;
-        top: 0; left: 0;
-        width: 100%; height: 100%;
-        background: repeating-linear-gradient(
-          0deg,
-          transparent,
-          transparent 2px,
-          rgba(0, 212, 255, 0.015) 2px,
-          rgba(0, 212, 255, 0.015) 4px
-        );
-        pointer-events: none;
-        z-index: 9999;
-      }
-      .main-panel { background: var(--bg-deep); }
+      body::before { content: none; }
+      .main-panel, .wrapper { background: var(--bg-deep) !important; }
       .container  { max-width: 100% !important; padding: 0 24px; }
       .page-inner { padding: 20px 0; }
+
+      /* ================= SIDEBAR (dark theme) ================= */
+      .sidebar, .sidebar-wrapper, .sidebar-content {
+        background: var(--sidebar-bg) !important;
+        color: var(--sidebar-text) !important;
+        border-right: 1px solid var(--sidebar-border);
+      }
+      .sidebar .logo-header,
+      .sidebar .navbar-header {
+        background: var(--sidebar-bg) !important;
+        border-bottom: 1px solid var(--sidebar-border);
+      }
+      .sidebar .logo-header .logo,
+      .sidebar .logo-header a {
+        color: var(--sidebar-text-hover) !important;
+      }
+      .sidebar .nav-section h4,
+      .sidebar .nav-section .text-section {
+        color: var(--sidebar-section) !important;
+        font-size: 11px;
+        font-weight: 700;
+        letter-spacing: 1px;
+        text-transform: uppercase;
+        padding: 16px 20px 8px;
+        margin: 0;
+      }
+      .sidebar .nav .nav-item { margin: 2px 8px; }
+      .sidebar .nav .nav-item > a {
+        color: var(--sidebar-text) !important;
+        font-weight: 500;
+        font-size: 13.5px;
+        border-radius: var(--radius);
+        padding: 10px 12px;
+        display: flex;
+        align-items: center;
+        transition: background .2s, color .2s;
+      }
+      .sidebar .nav .nav-item > a i,
+      .sidebar .nav .nav-item > a .sidebar-mini-icon {
+        color: var(--sidebar-text) !important;
+        opacity: 0.85;
+        width: 20px;
+        text-align: center;
+        margin-right: 10px;
+      }
+      .sidebar .nav .nav-item.active > a,
+      .sidebar .nav .nav-item > a:hover {
+        background: var(--sidebar-bg-hover) !important;
+        color: var(--sidebar-text-hover) !important;
+      }
+      .sidebar .nav .nav-item.active > a i,
+      .sidebar .nav .nav-item > a:hover i {
+        color: var(--sidebar-text-hover) !important;
+        opacity: 1;
+      }
+      .sidebar .nav .nav-item > a[data-bs-toggle="collapse"]::after,
+      .sidebar .nav .nav-item > a .caret,
+      .sidebar .nav .nav-item > a .submenu-icon {
+        color: var(--sidebar-section) !important;
+        margin-left: auto;
+      }
+      .sidebar .nav-collapse, .sidebar .collapse .nav { background: transparent !important; }
+      .sidebar .nav-collapse .nav-item > a, .sidebar .collapse .nav-item > a {
+        color: var(--sidebar-text) !important;
+        opacity: 0.85;
+        padding-left: 44px;
+        font-size: 13px;
+      }
+      .sidebar .nav-collapse .nav-item > a:hover, .sidebar .collapse .nav-item > a:hover {
+        color: var(--sidebar-text-hover) !important;
+        opacity: 1;
+        background: var(--sidebar-bg-hover) !important;
+      }
+      .sidebar::-webkit-scrollbar-thumb, .sidebar-content::-webkit-scrollbar-thumb {
+        background: var(--sidebar-scrollbar);
+      }
+      /* ================= end sidebar theme ================= */
+
+      /* ================= PAGE HEADER BANNER ================= */
       .page-header {
-        border-bottom: 1px solid var(--border);
-        padding-bottom: 16px;
+        background: linear-gradient(120deg, var(--banner-bg-1), var(--banner-bg-2));
+        border: none;
+        border-radius: var(--radius-lg);
+        padding: 24px 28px;
         margin-bottom: 24px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 16px;
+        box-shadow: var(--glow-strong);
+        position: relative;
+        overflow: hidden;
+      }
+      .page-header::after {
+        content: '';
+        position: absolute;
+        inset: 0;
+        background-image: radial-gradient(rgba(255,255,255,0.05) 1px, transparent 1px);
+        background-size: 18px 18px;
+        pointer-events: none;
+      }
+      .page-header-left {
+        display: flex;
+        align-items: center;
+        gap: 16px;
+        position: relative;
+        z-index: 1;
+      }
+      .page-header-icon {
+        width: 52px;
+        height: 52px;
+        border-radius: 12px;
+        background: rgba(255,255,255,0.10);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 22px;
+        color: var(--banner-text);
+        flex-shrink: 0;
       }
       .page-header h3 {
         font-family: var(--font-head);
-        font-size: 28px;
+        font-size: 24px;
         font-weight: 700;
-        letter-spacing: 3px;
-        text-transform: uppercase;
-        color: var(--accent);
-        text-shadow: 0 0 20px rgba(0,212,255,0.5);
+        letter-spacing: 0.3px;
+        color: var(--banner-text);
         margin: 0;
       }
+      .page-header .page-subtitle {
+        color: var(--banner-sub);
+        font-size: 13px;
+        margin: 4px 0 0;
+        letter-spacing: 0.3px;
+      }
+      .page-header-right {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        position: relative;
+        z-index: 1;
+        flex-wrap: wrap;
+      }
+      .stat-chip {
+        background: var(--banner-chip-bg);
+        border: 1px solid var(--banner-chip-border);
+        border-radius: 10px;
+        padding: 8px 18px;
+        text-align: center;
+        min-width: 90px;
+      }
+      .stat-chip .stat-chip-num {
+        font-size: 20px;
+        font-weight: 700;
+        color: var(--banner-text);
+        line-height: 1.1;
+      }
+      .stat-chip .stat-chip-label {
+        font-size: 10px;
+        letter-spacing: 0.8px;
+        text-transform: uppercase;
+        color: var(--banner-sub);
+        margin-top: 2px;
+      }
+      .stat-chip.chip-warn .stat-chip-num { color: #ff8a80; }
+      .breadcrumbs {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        margin: 0;
+        padding: 0;
+        list-style: none;
+        color: var(--banner-sub);
+        font-size: 13px;
+      }
       .breadcrumbs .nav-home a,
-      .breadcrumbs .nav-item a { color: var(--text-sec); }
-      .breadcrumbs .separator { color: var(--text-dim); }
-      .page-header .text-muted { color: var(--text-sec) !important; font-family: var(--font-mono); font-size: 12px; }
+      .breadcrumbs .nav-item a { color: var(--banner-sub); text-decoration: none; }
+      .breadcrumbs .nav-home a:hover,
+      .breadcrumbs .nav-item a:hover { color: var(--banner-text); }
+      .breadcrumbs .separator { color: var(--banner-sub); opacity: 0.5; }
+      /* ================= end banner ================= */
+
       .card {
         background: var(--bg-card);
         border: 1px solid var(--border);
         border-radius: var(--radius-lg);
-        box-shadow: none;
+        box-shadow: var(--glow);
         margin-bottom: 20px;
       }
       .card-header {
-        background: var(--bg-card2);
+        background: var(--bg-card);
         border-bottom: 1px solid var(--border);
-        padding: 14px 20px;
+        padding: 18px 22px;
         display: flex;
         align-items: center;
         justify-content: space-between;
+        border-top-left-radius: var(--radius-lg);
+        border-top-right-radius: var(--radius-lg);
+      }
+      .card-header-icon {
+        width: 38px;
+        height: 38px;
+        border-radius: 10px;
+        background: #eaf1fe;
+        color: var(--accent);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        margin-right: 12px;
+        font-size: 16px;
       }
       .card-title {
         font-family: var(--font-head);
-        font-size: 15px;
-        font-weight: 600;
-        letter-spacing: 1.5px;
-        text-transform: uppercase;
-        color: var(--accent);
+        font-size: 16px;
+        font-weight: 700;
+        letter-spacing: 0.2px;
+        color: var(--text-pri);
         margin: 0;
       }
-      .table {
-        color: var(--text-pri);
-        font-family: var(--font-mono);
-        font-size: 13px;
+      .card-subtitle {
+        font-size: 12.5px;
+        color: var(--text-dim);
+        margin: 2px 0 0;
       }
-      .table thead th {
-        border-bottom: 1px solid var(--border-glow);
-        color: var(--accent);
-      }
-      .table-striped tbody tr:nth-of-type(odd) {
-        background: var(--bg-panel);
-      }
-      .table-hover tbody tr:hover {
-        background: var(--bg-card2);
-      }
-      .modal-content {
-        background: var(--bg-card);
-        color: var(--text-pri);
-        border: 1px solid var(--border-glow);
-        border-radius: var(--radius-lg);
-      }
-      .form-control, .form-select {
-        background: var(--bg-panel);
-        color: var(--text-pri);
-        border: 1px solid var(--border);
-      }
-      .form-control:focus, .form-select:focus {
-        border-color: var(--accent);
-        box-shadow: 0 0 0 2px rgba(0,212,255,0.15);
-      }
+      .card-body { padding: 22px; }
+
       .btn-primary {
         background: var(--accent);
         border-color: var(--accent);
-        color: #0b1520;
+        color: #fff;
+        border-radius: 999px;
+        font-weight: 600;
+        font-size: 13.5px;
+        padding: 8px 18px;
       }
       .btn-primary:hover, .btn-primary:focus {
-        background: var(--accent2);
-        border-color: var(--accent2);
-        color: #0b1520;
+        background: #2559c9;
+        border-color: #2559c9;
+        color: #fff;
+      }
+      .btn-round { border-radius: 999px; }
+
+      .table {
+        color: var(--text-pri);
+        font-family: var(--font-head);
+        font-size: 13.5px;
+      }
+      .table thead th {
+        border-bottom: 1px solid var(--border-glow);
+        color: var(--text-dim);
+        font-size: 11px;
+        letter-spacing: 0.8px;
+        text-transform: uppercase;
+        font-weight: 700;
+        padding-bottom: 12px;
+      }
+      .table-striped tbody tr:nth-of-type(odd) { background: var(--bg-card2); }
+      .table-hover tbody tr:hover { background: #eef2fb; }
+      .table td { vertical-align: middle; color: var(--text-sec); }
+      .table td strong { color: var(--text-pri); }
+      .table code {
+        background: var(--bg-card2);
+        border: 1px solid var(--border);
+        color: var(--accent);
+        padding: 2px 6px;
+        border-radius: 6px;
+        font-size: 12px;
+      }
+      .badge-id {
+        background: var(--bg-card2);
+        color: var(--text-sec);
+        border: 1px solid var(--border);
+        border-radius: 999px;
+        padding: 3px 10px;
+        font-size: 12px;
+        font-weight: 600;
+      }
+
+      .modal-content {
+        background: var(--bg-card);
+        color: var(--text-pri);
+        border: 1px solid var(--border);
+        border-radius: var(--radius-lg);
+      }
+      .form-control, .form-select {
+        background: #fff;
+        color: var(--text-pri);
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
+      }
+      .form-control:focus, .form-select:focus {
+        border-color: var(--accent);
+        box-shadow: 0 0 0 3px rgba(47,111,237,0.12);
       }
       .btn-danger {
         background: var(--accent3);
@@ -159,29 +373,63 @@
         color: #fff;
       }
       .btn-danger:hover, .btn-danger:focus {
-        background: #c82333;
-        border-color: #c82333;
+        background: #b91c3c;
+        border-color: #b91c3c;
       }
       .alert-info {
-        background: rgba(0,212,255,0.08);
-        color: var(--accent);
-        border-color: var(--accent);
+        background: #eaf1fe;
+        color: #1d4ed8;
+        border-color: #bfd6fb;
       }
       .alert-danger {
-        background: rgba(255,77,106,0.08);
+        background: #fdecef;
         color: var(--accent3);
-        border-color: var(--accent3);
+        border-color: #f6c6d0;
       }
       .alert-success {
-        background: rgba(0,255,159,0.08);
+        background: #eafaf0;
         color: var(--accent2);
-        border-color: var(--accent2);
+        border-color: #c3ecd4;
       }
-      .alert {
-        border-radius: var(--radius);
+      .alert { border-radius: var(--radius); }
+
+      /* DataTables search + length controls */
+      .dataTables_wrapper .dataTables_filter input {
+        background: #fff;
+        border: 1px solid var(--border);
+        border-radius: 999px;
+        padding: 6px 14px;
+        color: var(--text-pri);
+        margin-left: 8px;
       }
-      /* Leaflet dark theme overrides */
-      .leaflet-container { background: #060e18; }
+      .dataTables_wrapper .dataTables_length select {
+        background: #fff;
+        border: 1px solid var(--border);
+        border-radius: 6px;
+        color: var(--text-pri);
+        padding: 4px 8px;
+      }
+      .dataTables_wrapper .dataTables_info { color: var(--text-dim); font-size: 13px; }
+      .dataTables_wrapper .dataTables_paginate .paginate_button {
+        border-radius: 999px !important;
+        margin: 0 2px;
+        color: var(--text-sec) !important;
+        border: 1px solid transparent !important;
+      }
+      .dataTables_wrapper .dataTables_paginate .paginate_button.current {
+        background: var(--accent) !important;
+        color: #fff !important;
+        border-color: var(--accent) !important;
+      }
+      .dataTables_wrapper .dataTables_paginate .paginate_button:hover {
+        background: var(--bg-card2) !important;
+        color: var(--text-pri) !important;
+      }
+
+      .footer { color: var(--text-dim); }
+
+      /* Leaflet light-friendly overrides for the modal map */
+      .leaflet-container { background: #dfe6ee; }
       .leaflet-control-layers,
       .leaflet-control-zoom {
         background: var(--bg-card) !important;
@@ -191,18 +439,16 @@
         background: var(--bg-card) !important;
         color: var(--accent) !important;
         border-color: var(--border) !important;
-        font-family: var(--font-mono);
         font-size: 16px;
       }
       .leaflet-control-zoom a:hover { background: var(--bg-card2) !important; }
       .leaflet-control-layers-base label,
-      .leaflet-control-layers-overlays label { color: var(--text-pri); font-family: var(--font-mono); font-size: 12px; }
+      .leaflet-control-layers-overlays label { color: var(--text-pri); font-size: 12px; }
       .leaflet-control-layers { color: var(--text-pri); }
       .leaflet-control-scale-line {
-        background: rgba(5,10,15,0.7) !important;
-        color: var(--accent) !important;
-        border-color: var(--accent) !important;
-        font-family: var(--font-mono);
+        background: rgba(255,255,255,0.85) !important;
+        color: var(--text-pri) !important;
+        border-color: var(--border-glow) !important;
         font-size: 10px;
       }
       .leaflet-popup-content-wrapper {
@@ -213,16 +459,15 @@
         color: var(--text-pri) !important;
       }
       .leaflet-popup-tip { background: var(--bg-card) !important; }
-      .leaflet-popup-content h5 { color: var(--accent); font-family: var(--font-head); letter-spacing: 1px; }
-      .leaflet-popup-content td { color: var(--text-sec); font-family: var(--font-mono); font-size: 12px; padding: 2px 6px; }
+      .leaflet-popup-content h5 { color: var(--accent); letter-spacing: 1px; }
+      .leaflet-popup-content td { color: var(--text-sec); font-size: 12px; padding: 2px 6px; }
       .leaflet-popup-content strong { color: var(--text-pri); }
       .leaflet-tooltip {
-        background: rgba(5,10,15,0.9) !important;
+        background: rgba(255,255,255,0.95) !important;
         border: 1px solid var(--accent) !important;
-        color: var(--accent) !important;
-        font-family: var(--font-mono);
+        color: var(--text-pri) !important;
         font-size: 11px;
-        border-radius: 2px;
+        border-radius: 4px;
       }
       .leaflet-tooltip::before { display: none; }
     </style>
@@ -236,15 +481,35 @@
 
         <div class="container">
           <div class="page-inner">
+
+            <!-- Page Header Banner -->
             <div class="page-header">
-              <h3 class="fw-bold mb-3">Locations Management</h3>
-              <ul class="breadcrumbs mb-3">
-                <li class="nav-home"><a href="{% url 'dashboard:dashboard' %}"><i class="icon-home"></i></a></li>
-                <li class="separator"><i class="icon-arrow-right"></i></li>
-                <li class="nav-item"><a href="#">Locations</a></li>
-                <li class="separator"><i class="icon-arrow-right"></i></li>
-                <li class="nav-item"><a href="#">All Locations</a></li>
-              </ul>
+              <div class="page-header-left">
+                <div class="page-header-icon">
+                  <i class="fas fa-map-marker-alt"></i>
+                </div>
+                <div>
+                  <h3>Locations Management</h3>
+                  <p class="page-subtitle">GEOINT Operations &mdash; Location Registry</p>
+                </div>
+              </div>
+              <div class="page-header-right">
+                <div class="stat-chip">
+                  <div class="stat-chip-num">{{ locations|length|default:0 }}</div>
+                  <div class="stat-chip-label">Total Locations</div>
+                </div>
+                <div class="stat-chip">
+                  <div class="stat-chip-num">{{ countries|length|default:0 }}</div>
+                  <div class="stat-chip-label">Countries</div>
+                </div>
+                <ul class="breadcrumbs mb-0">
+                  <li class="nav-home"><a href="{% url 'dashboard:dashboard' %}"><i class="icon-home"></i></a></li>
+                  <li class="separator">/</li>
+                  <li class="nav-item"><a href="#">Locations</a></li>
+                  <li class="separator">/</li>
+                  <li class="nav-item"><a href="#">All</a></li>
+                </ul>
+              </div>
             </div>
 
             <div class="row">
@@ -252,7 +517,13 @@
                 <div class="card">
                   <div class="card-header">
                     <div class="d-flex align-items-center">
-                      <h4 class="card-title">All Locations</h4>
+                      <div class="card-header-icon">
+                        <i class="fas fa-location-dot"></i>
+                      </div>
+                      <div>
+                        <h4 class="card-title">Location Registry</h4>
+                        <p class="card-subtitle">Manage boundary reference points, elevation, and coordinates</p>
+                      </div>
                       <button class="btn btn-primary btn-round ms-auto" data-bs-toggle="modal" data-bs-target="#addLocationModal">
                         <i class="fa fa-plus"></i> Add Location
                       </button>
@@ -284,12 +555,12 @@
                         <tbody>
                           {% for location in locations %}
                           <tr>
-                            <td>{{ location.id }}</td>
+                            <td><span class="badge-id">#{{ location.id }}</span></td>
                             <td><strong>{{ location.name }}</strong></td>
                             <td>{{ location.country.name }}</td>
                             <td><code>{{ location.coordinates|default:"N/A" }}</code></td>
                             <td>{{ location.elevation|default:"N/A" }}</td>
-                            <td>{{ location.created_at|date:"Y-m-d" }}</td>
+                            <td><i class="fas fa-calendar text-muted me-1"></i>{{ location.created_at|date:"Y-m-d" }}</td>
                             <td>
                               <div class="form-button-action">
                                 <a href="{% url 'dashboard:location_edit' location.id %}" class="btn btn-link btn-primary btn-lg" title="Edit">
@@ -332,7 +603,7 @@
                       <!-- Map Container -->
                       <div class="form-group">
                         <label>Select Location on Map <span class="text-danger">*</span></label>
-                        <div id="locationMap" style="height: 350px; width: 100%; border: 2px solid #ddd; border-radius: 5px;"></div>
+                        <div id="locationMap" style="height: 350px; width: 100%; border: 1px solid var(--border); border-radius: var(--radius);"></div>
                       </div>
                       
                       <div class="form-group">

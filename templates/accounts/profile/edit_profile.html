@@ -264,6 +264,43 @@
         font-size: 11px; color: var(--text-muted);
         letter-spacing: 0.3px; line-height: 1.5;
       }
+      .photo-actions {
+        display: flex; justify-content: center; gap: 10px; flex-wrap: wrap;
+        margin-top: 8px;
+      }
+      .photo-action-btn {
+        display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+        padding: 8px 14px; border-radius: var(--radius);
+        background: var(--accent-dim); border: 1px solid var(--border-mid);
+        color: var(--accent); font-family: var(--font-mono); font-size: 10px;
+        letter-spacing: 1.2px; text-transform: uppercase; cursor: pointer;
+        transition: all var(--transition);
+      }
+      .photo-action-btn:hover {
+        background: rgba(0,200,239,0.18); border-color: var(--border-bright);
+      }
+      .photo-action-btn.secondary {
+        background: transparent; color: var(--text-secondary);
+      }
+      .photo-action-btn.secondary:hover {
+        background: var(--bg-hover); color: var(--text-primary);
+      }
+      .camera-shell {
+        position: fixed; inset: 0; z-index: 1100;
+        background: rgba(3, 8, 15, 0.95); display: flex; align-items: center; justify-content: center;
+        padding: 20px;
+      }
+      .camera-panel {
+        width: min(100%, 560px); border-radius: 16px; overflow: hidden;
+        border: 1px solid var(--border-mid); background: var(--bg-surface);
+        box-shadow: 0 20px 50px rgba(0,0,0,0.45);
+      }
+      .camera-panel video {
+        display: block; width: 100%; max-height: 70vh; background: #000;
+      }
+      .camera-controls {
+        display: flex; justify-content: center; gap: 10px; padding: 16px; background: var(--bg-raised);
+      }
       input[type="file"]#profile_picture { display: none; }
 
       /* ── LOCKED FIELD ─────────────────────────────────────────── */
@@ -548,11 +585,16 @@
                           </div>
                         </div>
                       </label>
-                      <label for="profile_picture" class="avatar-upload-label">
-                        <i class="fa fa-upload"></i> Upload Image
-                      </label>
+                      <div class="photo-actions">
+                        <label for="profile_picture" class="photo-action-btn">
+                          <i class="fa fa-upload"></i> Upload Photo
+                        </label>
+                        <button type="button" class="photo-action-btn secondary" onclick="openCamera()">
+                          <i class="fa fa-camera"></i> Take Selfie
+                        </button>
+                      </div>
                       <input type="file" id="profile_picture" name="profile_picture" accept="image/*" form="editProfileForm" onchange="previewImage(event)" />
-                      <div class="avatar-upload-hint">JPG or PNG · Max 5 MB</div>
+                      <div class="avatar-upload-hint">Choose a file or capture a selfie from your camera.</div>
                     </div>
                   </div>
                 </div>
@@ -673,7 +715,24 @@
     <script src="{% static 'kaiadmin-lite-1.2.0/assets/js/plugin/jquery-scrollbar/jquery.scrollbar.min.js' %}"></script>
     <script src="{% static 'kaiadmin-lite-1.2.0/assets/js/kaiadmin.min.js' %}"></script>
 
+    <div id="cameraShell" class="camera-shell" hidden>
+      <div class="camera-panel">
+        <video id="cameraVideo" autoplay playsinline muted></video>
+        <canvas id="cameraCanvas" hidden></canvas>
+        <div class="camera-controls">
+          <button type="button" class="btn btn-primary" onclick="captureSelfie()">
+            <i class="fa fa-camera"></i> Capture Selfie
+          </button>
+          <button type="button" class="btn btn-secondary" onclick="closeCamera()">
+            <i class="fa fa-times"></i> Cancel
+          </button>
+        </div>
+      </div>
+    </div>
+
     <script>
+      let cameraStream = null;
+
       function previewImage(event) {
         const file = event.target.files[0];
         if (!file) return;
@@ -682,6 +741,70 @@
           document.getElementById('profilePreview').src = reader.result;
         };
         reader.readAsDataURL(file);
+      }
+
+      async function openCamera() {
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+          alert('Camera access is not supported in this browser.');
+          return;
+        }
+
+        try {
+          cameraStream = await navigator.mediaDevices.getUserMedia({
+            video: { facingMode: 'user' },
+            audio: false
+          });
+
+          const video = document.getElementById('cameraVideo');
+          video.srcObject = cameraStream;
+          await video.play();
+          document.getElementById('cameraShell').hidden = false;
+        } catch (error) {
+          console.error('Camera error:', error);
+          alert('Unable to access the camera. Please allow camera permissions and try again.');
+        }
+      }
+
+      function closeCamera() {
+        const shell = document.getElementById('cameraShell');
+        const video = document.getElementById('cameraVideo');
+        if (cameraStream) {
+          cameraStream.getTracks().forEach(track => track.stop());
+          cameraStream = null;
+        }
+        if (video) {
+          video.srcObject = null;
+        }
+        shell.hidden = true;
+      }
+
+      function captureSelfie() {
+        const video = document.getElementById('cameraVideo');
+        const canvas = document.getElementById('cameraCanvas');
+        const fileInput = document.getElementById('profile_picture');
+
+        if (!video || !canvas || !fileInput) return;
+
+        const context = canvas.getContext('2d');
+        canvas.width = video.videoWidth || 640;
+        canvas.height = video.videoHeight || 480;
+        context.drawImage(video, 0, 0, canvas.width, canvas.height);
+
+        canvas.toBlob(function (blob) {
+          if (!blob) {
+            alert('Unable to capture the selfie. Please try again.');
+            return;
+          }
+
+          const file = new File([blob], `selfie-${Date.now()}.jpg`, { type: 'image/jpeg' });
+          const dataTransfer = new DataTransfer();
+          dataTransfer.items.add(file);
+          fileInput.files = dataTransfer.files;
+
+          const imageUrl = URL.createObjectURL(blob);
+          document.getElementById('profilePreview').src = imageUrl;
+          closeCamera();
+        }, 'image/jpeg', 0.92);
       }
     </script>
   </body>

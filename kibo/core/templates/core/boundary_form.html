@@ -1,0 +1,54 @@
+{% extends "core/base.html" %}
+{% block title %}{{ action }} Boundary{% endblock %}
+{% block page_title %}<i class="bi bi-plus-circle me-2"></i>{{ action }} Boundary{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-lg-7">
+    <div class="form-card">
+      <div style="margin-bottom:22px">
+        <h5 class="fw-bold mb-1">Register New Boundary</h5>
+        <p class="text-muted mb-0" style="font-size:.86rem">Create a new international boundary record in IBIS</p>
+      </div>
+      <form method="post">
+        {% csrf_token %}
+        <div class="row g-3">
+          <div class="col-12">
+            <label class="form-label-ibis">Boundary Name *</label>
+            <input name="name" required class="form-control-ibis" placeholder="e.g. Kenya–Tanzania Boundary"/>
+          </div>
+          <div class="col-md-6">
+            <label class="form-label-ibis">Country A *</label>
+            <input name="country_a" required class="form-control-ibis" placeholder="e.g. Kenya"/>
+          </div>
+          <div class="col-md-6">
+            <label class="form-label-ibis">Country B *</label>
+            <input name="country_b" required class="form-control-ibis" placeholder="e.g. Tanzania"/>
+          </div>
+          <div class="col-md-6">
+            <label class="form-label-ibis">Total Length (km)</label>
+            <input name="total_length_km" type="number" step="0.1" class="form-control-ibis" placeholder="e.g. 769"/>
+          </div>
+          <div class="col-md-6">
+            <label class="form-label-ibis">Status</label>
+            <select name="status" class="form-control-ibis">
+              <option value="active">Active</option>
+              <option value="disputed">Disputed</option>
+              <option value="demarcating">Under Demarcation</option>
+              <option value="historical">Historical</option>
+            </select>
+          </div>
+          <div class="col-12">
+            <label class="form-label-ibis">Legal Basis / Description</label>
+            <textarea name="legal_basis" class="form-control-ibis" rows="3" placeholder="Treaty reference, legal instruments or notes…"></textarea>
+          </div>
+          <div class="col-12 d-flex gap-2 mt-2">
+            <button type="submit" class="btn-ibis"><i class="bi bi-check-lg"></i>Save Boundary</button>
+            <a href="{% url 'boundary_list' %}" class="btn-ibis-outline">Cancel</a>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}

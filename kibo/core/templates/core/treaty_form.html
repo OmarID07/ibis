@@ -1,0 +1,68 @@
+{% extends "core/base.html" %}
+{% block title %}Add Treaty{% endblock %}
+{% block page_title %}<i class="bi bi-journal-plus me-2"></i>Add Treaty{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-lg-7">
+    <div class="form-card">
+      <h5 class="fw-bold mb-1">Add Treaty or Protocol</h5>
+      <p class="text-muted mb-4" style="font-size:.86rem">Record a bilateral or multilateral treaty in the IBIS treaty store</p>
+      <form method="post">
+        {% csrf_token %}
+        <div class="row g-3">
+          <div class="col-12">
+            <label class="form-label-ibis">Treaty Title *</label>
+            <input name="title" required class="form-control-ibis" placeholder="e.g. Treaty on the Delimitation of the Kenya-Tanzania Boundary"/>
+          </div>
+          <div class="col-md-6">
+            <label class="form-label-ibis">Treaty Type</label>
+            <input name="treaty_type" class="form-control-ibis" placeholder="e.g. Bilateral, Multilateral, Protocol"/>
+          </div>
+          <div class="col-md-6">
+            <label class="form-label-ibis">Ratification Status</label>
+            <select name="ratification_status" class="form-control-ibis">
+              <option value="signed">Signed</option>
+              <option value="ratified">Ratified</option>
+              <option value="in_force">In Force</option>
+              <option value="superseded">Superseded</option>
+              <option value="pending">Pending</option>
+            </select>
+          </div>
+          <div class="col-12">
+            <label class="form-label-ibis">Signatory Countries *</label>
+            <input name="signatory_countries" required class="form-control-ibis" placeholder="e.g. Kenya, Tanzania"/>
+          </div>
+          <div class="col-md-6">
+            <label class="form-label-ibis">Date Signed</label>
+            <input name="signed_date" type="date" class="form-control-ibis"/>
+          </div>
+          <div class="col-md-6">
+            <label class="form-label-ibis">Entry Into Force</label>
+            <input name="entry_into_force" type="date" class="form-control-ibis"/>
+          </div>
+          <div class="col-md-6">
+            <label class="form-label-ibis">Depositary</label>
+            <input name="depositary" class="form-control-ibis" placeholder="e.g. African Union"/>
+          </div>
+          <div class="col-md-6">
+            <label class="form-label-ibis">Linked Boundary (optional)</label>
+            <select name="boundary" class="form-control-ibis">
+              <option value="">— None —</option>
+              {% for b in boundaries %}<option value="{{ b.pk }}">{{ b.name }}</option>{% endfor %}
+            </select>
+          </div>
+          <div class="col-12">
+            <label class="form-label-ibis">Description / Notes</label>
+            <textarea name="description" class="form-control-ibis" rows="3" placeholder="Summary, amendments, annexes…"></textarea>
+          </div>
+          <div class="col-12 d-flex gap-2 mt-2">
+            <button type="submit" class="btn-ibis"><i class="bi bi-check-lg"></i>Save Treaty</button>
+            <a href="{% url 'treaty_list' %}" class="btn-ibis-outline">Cancel</a>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}

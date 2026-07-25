@@ -97,3 +97,27 @@ class PatternDetectionView(APIView):
                 {'error': str(e)},
                 status=status.HTTP_400_BAD_REQUEST
             )
+
+
+from django.shortcuts import render
+from django.contrib.auth.decorators import login_required
+
+@login_required
+def dashboard_view(request):
+    """Data Fusion Dashboard"""
+    try:
+        from intelligence.models import DataSource, Entity, Pattern, Relationship
+        context = {
+            'page_title': 'Data Fusion Dashboard',
+            'description': 'Multi-Source Intelligence Fusion & Correlation',
+            'total_sources': DataSource.objects.count(),
+            'active_sources': DataSource.objects.filter(status='active').count(),
+            'total_entities': Entity.objects.count(),
+            'total_relationships': Relationship.objects.count(),
+            'total_patterns': Pattern.objects.count(),
+            'recent_sources': DataSource.objects.order_by('-last_sync')[:5],
+            'recent_patterns': Pattern.objects.order_by('-created_at')[:5],
+        }
+    except Exception as e:
+        context = {'page_title': 'Data Fusion Dashboard', 'error': str(e)}
+    return render(request, 'data_fusion/dashboard.html', context)

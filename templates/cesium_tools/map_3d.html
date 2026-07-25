@@ -717,21 +717,48 @@ async function selectBasemap(type) {
   document.getElementById('basemap-btn-label').textContent = meta.label;
   if (meta.thumb) document.getElementById('basemap-thumb').src = meta.thumb;
   const urlOf = svc => `https://server.arcgisonline.com/ArcGIS/rest/services/${svc}/MapServer/tile/{z}/{y}/{x}`;
-  switch(type) {
-    case 'osm':         activeImageryLayer = viewer.imageryLayers.addImageryProvider(new Cesium.OpenStreetMapImageryProvider({url:'https://tile.openstreetmap.org/',credit:'© OpenStreetMap'})); break;
-    case 'esri':        activeImageryLayer = viewer.imageryLayers.addImageryProvider(new Cesium.UrlTemplateImageryProvider({url:urlOf('World_Imagery'),credit:'© Esri'})); break;
-    case 'esri-topo':   activeImageryLayer = viewer.imageryLayers.addImageryProvider(new Cesium.UrlTemplateImageryProvider({url:urlOf('World_Topo_Map'),credit:'© Esri'})); break;
-    case 'esri-street': activeImageryLayer = viewer.imageryLayers.addImageryProvider(new Cesium.UrlTemplateImageryProvider({url:urlOf('World_Street_Map'),credit:'© Esri'})); break;
-    case 'esri-gray':   activeImageryLayer = viewer.imageryLayers.addImageryProvider(new Cesium.UrlTemplateImageryProvider({url:urlOf('Canvas/World_Light_Gray_Base'),credit:'© Esri'})); break;
-    case 'esri-dark':   activeImageryLayer = viewer.imageryLayers.addImageryProvider(new Cesium.UrlTemplateImageryProvider({url:urlOf('Canvas/World_Dark_Gray_Base'),credit:'© Esri'})); break;
-    case 'bing':
-      if (!HAS_TOKEN) { alert('Bing requires a Cesium Ion token.'); selectBasemap('esri'); return; }
-      try { activeImageryLayer = viewer.imageryLayers.addImageryProvider(await Cesium.IonImageryProvider.fromAssetId(2)); } catch { selectBasemap('esri'); return; }
-      break;
-    case 'google':
-      if (!HAS_TOKEN) { alert('Google 3D requires a Cesium Ion token.'); selectBasemap('esri'); return; }
-      try { activeImageryLayer = viewer.imageryLayers.addImageryProvider(await Cesium.IonImageryProvider.fromAssetId(2275207)); } catch { selectBasemap('esri'); return; }
-      break;
+  try {
+    switch(type) {
+      case 'osm':
+        activeImageryLayer = viewer.imageryLayers.addImageryProvider(
+          new Cesium.UrlTemplateImageryProvider({
+            url: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+            credit: '© OpenStreetMap',
+            maximumLevel: 19,
+          })
+        );
+        break;
+      case 'esri':        activeImageryLayer = viewer.imageryLayers.addImageryProvider(new Cesium.UrlTemplateImageryProvider({url:urlOf('World_Imagery'),credit:'© Esri'})); break;
+      case 'esri-topo':   activeImageryLayer = viewer.imageryLayers.addImageryProvider(new Cesium.UrlTemplateImageryProvider({url:urlOf('World_Topo_Map'),credit:'© Esri'})); break;
+      case 'esri-street': activeImageryLayer = viewer.imageryLayers.addImageryProvider(new Cesium.UrlTemplateImageryProvider({url:urlOf('World_Street_Map'),credit:'© Esri'})); break;
+      case 'esri-gray':   activeImageryLayer = viewer.imageryLayers.addImageryProvider(new Cesium.UrlTemplateImageryProvider({url:urlOf('Canvas/World_Light_Gray_Base'),credit:'© Esri'})); break;
+      case 'esri-dark':   activeImageryLayer = viewer.imageryLayers.addImageryProvider(new Cesium.UrlTemplateImageryProvider({url:urlOf('Canvas/World_Dark_Gray_Base'),credit:'© Esri'})); break;
+      case 'bing':
+        if (!HAS_TOKEN) { alert('Bing requires a Cesium Ion token.'); selectBasemap('esri'); return; }
+        try { activeImageryLayer = viewer.imageryLayers.addImageryProvider(await Cesium.IonImageryProvider.fromAssetId(2)); } catch { selectBasemap('esri'); return; }
+        break;
+      case 'google':
+        if (!HAS_TOKEN) { alert('Google 3D requires a Cesium Ion token.'); selectBasemap('esri'); return; }
+        try { activeImageryLayer = viewer.imageryLayers.addImageryProvider(await Cesium.IonImageryProvider.fromAssetId(2275207)); } catch { selectBasemap('esri'); return; }
+        break;
+      default:
+        activeImageryLayer = viewer.imageryLayers.addImageryProvider(
+          new Cesium.UrlTemplateImageryProvider({
+            url: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+            credit: '© OpenStreetMap',
+            maximumLevel: 19,
+          })
+        );
+        break;
+    }
+  } catch (err) {
+    console.error('Unable to load basemap:', err);
+    activeImageryLayer = viewer.imageryLayers.addImageryProvider(
+      new Cesium.UrlTemplateImageryProvider({
+        url: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
+        credit: '© Esri',
+      })
+    );
   }
   document.getElementById('basemap-panel').classList.remove('open');
 }
@@ -739,7 +766,7 @@ document.addEventListener('click', e => {
   const p = document.getElementById('basemap-panel'), b = document.getElementById('basemap-btn');
   if (p.classList.contains('open') && !p.contains(e.target) && !b.contains(e.target)) p.classList.remove('open');
 });
-selectBasemap('osm');
+selectBasemap('esri-topo');
 function setLayerBrightness(v) { if (activeImageryLayer) activeImageryLayer.brightness = v; }
 function setLayerContrast(v)   { if (activeImageryLayer) activeImageryLayer.contrast   = v; }
 

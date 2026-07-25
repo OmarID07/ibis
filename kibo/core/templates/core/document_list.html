@@ -1,0 +1,77 @@
+{% extends "core/base.html" %}
+{% block title %}Documents{% endblock %}
+{% block page_title %}<i class="bi bi-file-earmark-text me-2"></i>Document Repository{% endblock %}
+
+{% block content %}
+<div class="d-flex align-items-center justify-content-between mb-3">
+  <h5 class="fw-bold mb-0">All Documents</h5>
+  <a href="{% url 'document_create' %}" class="btn-ibis"><i class="bi bi-upload"></i>Upload Document</a>
+</div>
+
+<div class="ibis-card mb-3">
+  <div class="p-3">
+    <form method="get" class="row g-2 align-items-end">
+      <div class="col-md-5">
+        <div class="search-bar">
+          <i class="bi bi-search"></i>
+          <input type="text" name="q" value="{{ q }}" class="form-control" placeholder="Search title or description…"/>
+        </div>
+      </div>
+      <div class="col-md-3">
+        <select name="doc_type" class="form-select" style="border-radius:8px;border:1px solid #d1d5db;font-size:.88rem">
+          <option value="">All Types</option>
+          <option value="survey_report" {% if doc_type == 'survey_report' %}selected{% endif %}>Survey Report</option>
+          <option value="map" {% if doc_type == 'map' %}selected{% endif %}>Map</option>
+          <option value="photograph" {% if doc_type == 'photograph' %}selected{% endif %}>Photograph</option>
+          <option value="legal" {% if doc_type == 'legal' %}selected{% endif %}>Legal Instrument</option>
+          <option value="other" {% if doc_type == 'other' %}selected{% endif %}>Other</option>
+        </select>
+      </div>
+      <div class="col-auto d-flex gap-2">
+        <button type="submit" class="btn-ibis"><i class="bi bi-funnel"></i>Filter</button>
+        <a href="{% url 'document_list' %}" class="btn-ibis-outline">Clear</a>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div class="row g-3">
+  {% for d in documents %}
+  <div class="col-md-6 col-lg-4">
+    <div class="ibis-card h-100">
+      <div class="p-4">
+        <div style="width:44px;height:44px;border-radius:10px;background:#e0e7ff;color:#4f46e5;display:flex;align-items:center;justify-content:center;font-size:1.3rem;margin-bottom:14px">
+          {% if d.doc_type == 'map' %}<i class="bi bi-map"></i>
+          {% elif d.doc_type == 'photograph' %}<i class="bi bi-image"></i>
+          {% elif d.doc_type == 'legal' %}<i class="bi bi-scale"></i>
+          {% elif d.doc_type == 'survey_report' %}<i class="bi bi-clipboard-data"></i>
+          {% else %}<i class="bi bi-file-earmark"></i>{% endif %}
+        </div>
+        <div style="font-weight:700;font-size:.92rem;margin-bottom:4px">{{ d.title|truncatechars:55 }}</div>
+        <div style="font-size:.78rem;color:#6b7280;margin-bottom:10px">{{ d.description|truncatechars:80|default:"No description" }}</div>
+        <div class="d-flex flex-wrap gap-1">
+          <span class="ibis-badge" style="background:#e0e7ff;color:#3730a3">{{ d.get_doc_type_display }}</span>
+          {% if d.year %}<span class="ibis-badge" style="background:#f3f4f6;color:#374151">{{ d.year }}</span>{% endif %}
+          <span class="ibis-badge" style="background:#f3f4f6;color:#374151">v{{ d.version }}</span>
+        </div>
+        {% if d.boundary %}
+        <div style="margin-top:10px;font-size:.78rem;color:#6b7280"><i class="bi bi-globe me-1"></i>{{ d.boundary.name }}</div>
+        {% endif %}
+      </div>
+      <div style="padding:10px 16px;border-top:1px solid #f0f3fa;font-size:.76rem;color:#9ca3af">
+        Uploaded {{ d.uploaded_at|date:"d M Y" }}{% if d.uploaded_by %} by {{ d.uploaded_by }}{% endif %}
+      </div>
+    </div>
+  </div>
+  {% empty %}
+  <div class="col-12">
+    <div class="ibis-card text-center py-5">
+      <i class="bi bi-folder2-open" style="font-size:2.5rem;color:#d1d5db;display:block;margin-bottom:10px"></i>
+      <div class="fw-bold">No documents yet</div>
+      <div class="text-muted" style="font-size:.86rem">Upload survey reports, maps and legal instruments</div>
+      <a href="{% url 'document_create' %}" class="btn-ibis mt-3 d-inline-flex"><i class="bi bi-upload"></i>Upload First Document</a>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+{% endblock %}

@@ -1,0 +1,64 @@
+{% extends "core/base.html" %}
+{% block title %}Upload Document{% endblock %}
+{% block page_title %}<i class="bi bi-upload me-2"></i>Upload Document{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-lg-7">
+    <div class="form-card">
+      <h5 class="fw-bold mb-1">Upload Document</h5>
+      <p class="text-muted mb-4" style="font-size:.86rem">Add a survey report, map, photograph or legal instrument to the repository</p>
+      <form method="post">
+        {% csrf_token %}
+        <div class="row g-3">
+          <div class="col-12">
+            <label class="form-label-ibis">Document Title *</label>
+            <input name="title" required class="form-control-ibis" placeholder="e.g. Kenya-Tanzania Joint Survey Report 2019"/>
+          </div>
+          <div class="col-md-6">
+            <label class="form-label-ibis">Document Type</label>
+            <select name="doc_type" class="form-control-ibis">
+              <option value="survey_report">Survey Report</option>
+              <option value="map">Map</option>
+              <option value="photograph">Photograph</option>
+              <option value="legal">Legal Instrument</option>
+              <option value="other">Other</option>
+            </select>
+          </div>
+          <div class="col-md-6">
+            <label class="form-label-ibis">Version</label>
+            <input name="version" class="form-control-ibis" placeholder="1.0" value="1.0"/>
+          </div>
+          <div class="col-md-6">
+            <label class="form-label-ibis">Boundary (optional)</label>
+            <select name="boundary" class="form-control-ibis">
+              <option value="">— None —</option>
+              {% for b in boundaries %}<option value="{{ b.pk }}">{{ b.name }}</option>{% endfor %}
+            </select>
+          </div>
+          <div class="col-md-3">
+            <label class="form-label-ibis">Year</label>
+            <input name="year" type="number" class="form-control-ibis" placeholder="2024"/>
+          </div>
+          <div class="col-md-3">
+            <label class="form-label-ibis">Uploaded By</label>
+            <input name="uploaded_by" class="form-control-ibis" placeholder="Your name"/>
+          </div>
+          <div class="col-12">
+            <label class="form-label-ibis">Country Pair</label>
+            <input name="country_pair" class="form-control-ibis" placeholder="e.g. Kenya / Tanzania"/>
+          </div>
+          <div class="col-12">
+            <label class="form-label-ibis">Description</label>
+            <textarea name="description" class="form-control-ibis" rows="3" placeholder="Brief description of the document contents…"></textarea>
+          </div>
+          <div class="col-12 d-flex gap-2 mt-2">
+            <button type="submit" class="btn-ibis"><i class="bi bi-check-lg"></i>Save Document</button>
+            <a href="{% url 'document_list' %}" class="btn-ibis-outline">Cancel</a>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}

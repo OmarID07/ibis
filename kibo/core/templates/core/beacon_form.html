@@ -1,0 +1,78 @@
+{% extends "core/base.html" %}
+{% block title %}Add Beacon{% endblock %}
+{% block page_title %}<i class="bi bi-geo-alt me-2"></i>Add Beacon{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-lg-7">
+    <div class="form-card">
+      <h5 class="fw-bold mb-1">Register New Beacon</h5>
+      <p class="text-muted mb-4" style="font-size:.86rem">Enter GPS coordinates and details for the boundary pillar or marker</p>
+      <form method="post">
+        {% csrf_token %}
+        <div class="row g-3">
+          <div class="col-12">
+            <label class="form-label-ibis">Boundary *</label>
+            <select name="boundary" required class="form-control-ibis">
+              <option value="">— Select Boundary —</option>
+              {% for b in boundaries %}<option value="{{ b.pk }}">{{ b.name }}</option>{% endfor %}
+            </select>
+          </div>
+          <div class="col-md-6">
+            <label class="form-label-ibis">Beacon Code *</label>
+            <input name="beacon_code" required class="form-control-ibis" placeholder="e.g. KT-001"/>
+          </div>
+          <div class="col-md-6">
+            <label class="form-label-ibis">Year Placed</label>
+            <input name="year_placed" type="number" class="form-control-ibis" placeholder="e.g. 1998"/>
+          </div>
+          <div class="col-md-4">
+            <label class="form-label-ibis">Latitude *</label>
+            <input name="latitude" type="number" step="any" required class="form-control-ibis" placeholder="-1.2921"/>
+          </div>
+          <div class="col-md-4">
+            <label class="form-label-ibis">Longitude *</label>
+            <input name="longitude" type="number" step="any" required class="form-control-ibis" placeholder="36.8219"/>
+          </div>
+          <div class="col-md-4">
+            <label class="form-label-ibis">Elevation (m)</label>
+            <input name="elevation_m" type="number" step="0.1" class="form-control-ibis" placeholder="1700"/>
+          </div>
+          <div class="col-md-6">
+            <label class="form-label-ibis">Material</label>
+            <select name="material" class="form-control-ibis">
+              <option value="concrete">Concrete</option>
+              <option value="metal">Metal</option>
+              <option value="stone">Stone</option>
+              <option value="composite">Composite</option>
+              <option value="other">Other</option>
+            </select>
+          </div>
+          <div class="col-md-6">
+            <label class="form-label-ibis">Condition</label>
+            <select name="condition" class="form-control-ibis">
+              <option value="good">Good</option>
+              <option value="fair">Fair</option>
+              <option value="damaged">Damaged</option>
+              <option value="missing">Missing</option>
+              <option value="reinstated">Reinstated</option>
+            </select>
+          </div>
+          <div class="col-12">
+            <label class="form-label-ibis">Responsible Authority</label>
+            <input name="responsible_authority" class="form-control-ibis" placeholder="e.g. Kenya Survey Department"/>
+          </div>
+          <div class="col-12">
+            <label class="form-label-ibis">Remarks</label>
+            <textarea name="remarks" class="form-control-ibis" rows="2" placeholder="Field notes, observations…"></textarea>
+          </div>
+          <div class="col-12 d-flex gap-2 mt-2">
+            <button type="submit" class="btn-ibis"><i class="bi bi-check-lg"></i>Save Beacon</button>
+            <a href="{% url 'beacon_list' %}" class="btn-ibis-outline">Cancel</a>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}

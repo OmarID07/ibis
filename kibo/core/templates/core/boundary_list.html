@@ -1,0 +1,78 @@
+{% extends "core/base.html" %}
+{% block title %}Boundaries{% endblock %}
+{% block page_title %}<i class="bi bi-globe-americas me-2"></i>Boundary Registry{% endblock %}
+
+{% block content %}
+<div class="d-flex align-items-center justify-content-between mb-3">
+  <h5 class="fw-bold mb-0">All Boundaries</h5>
+  <a href="{% url 'boundary_create' %}" class="btn-ibis"><i class="bi bi-plus-lg"></i>Register Boundary</a>
+</div>
+
+<!-- Filters -->
+<div class="ibis-card mb-3">
+  <div class="p-3">
+    <form method="get" class="row g-2 align-items-end">
+      <div class="col-md-5">
+        <div class="search-bar">
+          <i class="bi bi-search"></i>
+          <input type="text" name="q" value="{{ q }}" class="form-control" placeholder="Search by name or country…"/>
+        </div>
+      </div>
+      <div class="col-md-3">
+        <select name="status" class="form-select" style="border-radius:8px;border:1px solid #d1d5db;font-size:.88rem">
+          <option value="">All Statuses</option>
+          <option value="active" {% if status == 'active' %}selected{% endif %}>Active</option>
+          <option value="disputed" {% if status == 'disputed' %}selected{% endif %}>Disputed</option>
+          <option value="demarcating" {% if status == 'demarcating' %}selected{% endif %}>Under Demarcation</option>
+          <option value="historical" {% if status == 'historical' %}selected{% endif %}>Historical</option>
+        </select>
+      </div>
+      <div class="col-auto d-flex gap-2">
+        <button type="submit" class="btn-ibis"><i class="bi bi-funnel"></i>Filter</button>
+        <a href="{% url 'boundary_list' %}" class="btn-ibis-outline">Clear</a>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div class="ibis-card">
+  <div class="card-head">
+    <span>{{ boundaries.count }} Boundar{{ boundaries.count|pluralize:"y,ies" }} Found</span>
+  </div>
+  <table class="ibis-table">
+    <thead>
+      <tr>
+        <th>Name</th>
+        <th>Country A</th>
+        <th>Country B</th>
+        <th>Length (km)</th>
+        <th>Status</th>
+        <th>Beacons</th>
+        <th>Treaties</th>
+        <th></th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for b in boundaries %}
+      <tr>
+        <td><a href="{% url 'boundary_detail' b.pk %}" style="font-weight:600;color:var(--ibis-accent);text-decoration:none">{{ b.name }}</a></td>
+        <td><span class="ibis-badge" style="background:#f0f9ff;color:#0369a1">{{ b.country_a }}</span></td>
+        <td><span class="ibis-badge" style="background:#f0f9ff;color:#0369a1">{{ b.country_b }}</span></td>
+        <td>{% if b.total_length_km %}{{ b.total_length_km|floatformat:1 }} km{% else %}<span class="text-muted">—</span>{% endif %}</td>
+        <td><span class="ibis-badge badge-{{ b.status }}">{{ b.get_status_display }}</span></td>
+        <td><span class="ibis-badge" style="background:#f0f9ff;color:#0369a1"><i class="bi bi-geo-alt me-1"></i>{{ b.num_beacons }}</span></td>
+        <td><span class="ibis-badge" style="background:#fef3c7;color:#92400e"><i class="bi bi-journal me-1"></i>{{ b.num_treaties }}</span></td>
+        <td><a href="{% url 'boundary_detail' b.pk %}" class="btn-ibis-outline" style="padding:4px 12px;font-size:.78rem">View</a></td>
+      </tr>
+      {% empty %}
+      <tr>
+        <td colspan="8" class="text-center py-5">
+          <i class="bi bi-globe" style="font-size:2rem;color:#d1d5db;display:block;margin-bottom:8px"></i>
+          No boundaries found. <a href="{% url 'boundary_create' %}">Register the first one →</a>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}
