@@ -26,4 +26,4 @@
 and lastly is for the satellite
 
 ##### Note
-- Sir i have used free APIs for the map and i can see our camps ain't safe we have the logitudes and latitude for the camps which is not okay i guess this shouldn't be able to be seen on the satellite map from both google and ESiri.
+- Sir i have used free APIs for the map and i can see our camps ain't safe we have the logitudes and latitude for the camps which is not okay i guess this shouldn't be able to be seen on the satellite map from both google and ESiri.# ibis
